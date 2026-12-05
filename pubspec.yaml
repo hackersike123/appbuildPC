@@ -1,5 +1,5 @@
-name: appbuildpc
-description: "A new Flutter project."
+name: pcbuild
+description: "Ứng dụng PCBuild đa nền tảng để xây dựng và kiểm tra cấu hình máy tính."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -63,10 +63,10 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/figma/hero.jpg
-    - assets/figma/gpu1.jpeg
-    - assets/figma/gpu2.png
-    - assets/figma/scan.jpg
+    - assets/hinh_minh_hoa/hero.jpg
+    - assets/hinh_minh_hoa/gpu1.jpeg
+    - assets/hinh_minh_hoa/gpu2.png
+    - assets/hinh_minh_hoa/scan.jpg
 
   # To add assets to your application, add an assets section, like this:
   # assets:

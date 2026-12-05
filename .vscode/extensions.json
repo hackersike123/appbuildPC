@@ -2,6 +2,7 @@
   "recommendations": [
     "Dart-Code.flutter",
     "Dart-Code.dart-code",
+    "google.colab",
     "ms-python.python",
     "ms-python.vscode-pylance",
     "ms-mssql.mssql",

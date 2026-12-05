@@ -60,14 +60,40 @@ training/cache/
 .env
 .env.*
 !.env.example
-backend/.env.*
+backend/.env*
 !backend/.env.example
 *.pem
 *.key
 *.p12
 *.pfx
+*.secret
+*.credentials
+**/credentials*.json
+**/service-account*.json
+**/*-firebase-adminsdk-*.json
+**/*secrets*.json
+
+# Local tunnel configuration may contain an ngrok authentication token
+/.ngrok/
+/ngrok.yml
+/ngrok.yaml
+/ngrok*.yml
+/ngrok*.yaml
+**/tuan.yaml
+**/minh.yaml
+
+# Local database exports and backups
+*.bak
+*.backup
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+/backups/
+**/backups/
 
 # Local training data and model artifacts
 training/data/
 training/output/
+training/colab-bundles/
 

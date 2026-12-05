@@ -1,4 +1,4 @@
-"""Package only the reviewed training sources, datasets, and v11 seed adapter."""
+"""Package the approved Colab QLoRA sources, datasets, and v11 seed adapter."""
 
 import argparse
 import hashlib
@@ -10,6 +10,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 SEED_ADAPTER = ROOT / "output" / "pcbuild-qwen3.5-2b-qlora-v11"
+COLAB_DATA_FILES = (
+    "pc_sft.jsonl",
+    "pc_safety_v12.jsonl",
+    "pc_safety_v13.jsonl",
+    "pc_safety_v14.jsonl",
+)
 SOURCE_SCRIPTS = {
     "convert_coco_pc.py",
     "evaluate_adapter.py",
@@ -18,7 +24,6 @@ SOURCE_SCRIPTS = {
     "prepare_dataset.py",
     "prepare_safety_v10_dataset.py",
     "prepare_safety_v11_dataset.py",
-    "prepare_targeted_dataset.py",
     "serve_adapter.py",
     "train_lora.py",
     "train_pc_vision.py",
@@ -38,7 +43,10 @@ def collect_files() -> list[Path]:
     files = {ROOT / name for name in SOURCE_SCRIPTS if (ROOT / name).is_file()}
     files.update(ROOT.glob("*.md"))
     files.update(ROOT.glob("*.txt"))
-    files.update((ROOT / "data").glob("*.jsonl"))
+    missing_data = [name for name in COLAB_DATA_FILES if not (ROOT / "data" / name).is_file()]
+    if missing_data:
+        raise FileNotFoundError(f"Approved Colab training data is missing: {missing_data}")
+    files.update(ROOT / "data" / name for name in COLAB_DATA_FILES)
     if not (SEED_ADAPTER / "adapter_model.safetensors").is_file():
         raise FileNotFoundError(f"The v11 seed adapter is missing: {SEED_ADAPTER}")
     files.update(path for path in SEED_ADAPTER.iterdir() if path.is_file())
@@ -56,8 +64,9 @@ def main() -> None:
     members = collect_files()
     manifest = {
         "format": 1,
-        "purpose": "PCBUILD offline AI training bundle for Google Colab",
+        "purpose": "PCBUILD offline QLoRA bundle for Google Colab using approved data only",
         "included_seed_adapter": "training/output/pcbuild-qwen3.5-2b-qlora-v11",
+        "included_training_data": [f"training/data/{name}" for name in COLAB_DATA_FILES],
         "files": {
             path.relative_to(ROOT.parent).as_posix(): digest(path)
             for path in members

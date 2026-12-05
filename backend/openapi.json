@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "PCBUILD LOCAL API",
+    "title": "PCBuild API",
     "version": "1.0.0",
-    "description": "JWT protected API for PC configurations."
+    "description": "API có bảo vệ JWT cho cấu hình máy tính PCBuild."
   },
   "servers": [{ "url": "/" }],
   "components": {

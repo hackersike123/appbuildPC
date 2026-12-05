@@ -1,0 +1,179 @@
+PCBUILD MARKETPLACE
+FIGMA DESIGN BRIEF — MVP WEBSITE
+
+MỤC TIÊU
+Thiết kế website responsive để người dùng tìm, bán, đổi hoặc tặng linh kiện PC,
+đọc/chia sẻ kinh nghiệm và mở cấu hình PC trên website hoặc ứng dụng PCBUILD.
+Website phải tự sử dụng được bằng trình duyệt; cài ứng dụng không phải điều kiện
+để xem tin, tìm linh kiện hay đọc nội dung cộng đồng.
+
+HIỆN TRẠNG VÀ RÀNG BUỘC
+- Ứng dụng hiện tại là Flutter Web/Android, có trang chủ, build PC, linh kiện,
+  so giá, quét linh kiện, tư vấn AI, tài khoản và cấu hình đã lưu.
+- Backend hiện tại là Node.js REST API. SQL Server là nguồn chuẩn của tài khoản,
+  catalog, giá, build và tương thích. LM Studio chỉ phục vụ tác vụ AI hiện có.
+- Marketplace listing, offer, tin nhắn mua bán và cộng đồng chưa có trong API
+  runtime. Các màn hình marketplace trong Figma là thiết kế MVP mới, không giả
+  định rằng các API đó đã được triển khai.
+- Giá người bán đăng là GIÁ CHÀO. Không trình bày giá chào như giá thị trường;
+  giá từ dbo.market (nếu API trả về) phải có nhãn nguồn riêng.
+- Không để model AI tự xác nhận giá, SKU, tình trạng sản phẩm hoặc quyền giao dịch.
+- Không thiết kế checkout, thanh toán, ví, escrow, vận chuyển hay hoàn tiền trong
+  MVP. Người mua gửi đề nghị và tự thỏa thuận với người bán.
+
+NGUYÊN TẮC LIÊN KẾT WEBSITE VỚI APP
+- Website và app là hai frontend độc lập, triển khai và phát hành riêng.
+- Cả hai tích hợp qua REST API có version; không dùng chung UI nội bộ, không gọi
+  SQL Server hoặc LM Studio trực tiếp từ trình duyệt/app.
+- Website vẫn cho phép duyệt tin công khai khi người dùng chưa đăng nhập hoặc
+  chưa cài app. Nếu app/web còn lại tạm ngừng, phần cốt lõi của frontend đang chạy
+  vẫn hoạt động; trạng thái lỗi phải rõ ràng và có cách thử lại.
+- Dùng cùng tài khoản qua backend sau khi chốt cơ chế xác thực web. Thiết kế web
+  theo session cookie an toàn qua BFF; không để token trong URL hoặc bundle client.
+- Deep link mở đúng listing hoặc build khi app đã cài. Nếu chưa cài app, giữ người
+  dùng ở trang web tương ứng, không chuyển sang màn hình lỗi/trống.
+- Chia sẻ build tạo snapshot công khai đã lọc dữ liệu cá nhân; build riêng tư không
+  tự biến thành tin đăng. Chỉ tạo bản nháp listing sau khi chủ build xác nhận.
+- Lối vào marketplace trong app có thể là thẻ “Chợ PC” trên trang chủ/tài khoản.
+  Nếu marketplace/API không khả dụng, chỉ trạng thái hoặc thẻ marketplace bị ảnh
+  hưởng; build, quét, giá, tài khoản và tư vấn hiện tại vẫn dùng được.
+
+NGƯỜI DÙNG CHÍNH
+1. Khách: tìm linh kiện/tin bán, xem giá tham khảo có nguồn, đọc bài cộng đồng.
+2. Người mua: lưu tin, hỏi người bán, gửi đề nghị mua hoặc đổi.
+3. Người bán: tạo, sửa, ẩn, đóng tin; xem và phản hồi đề nghị.
+4. Điều phối viên: xem báo cáo, ẩn nội dung vi phạm và ghi lý do xử lý.
+
+SƠ ĐỒ ĐIỀU HƯỚNG
+Trang chủ
+  ├─ Chợ PC → danh sách/tìm kiếm/lọc → chi tiết tin → gửi offer → hội thoại
+  ├─ Cộng đồng → chủ đề → bài viết → bình luận/báo cáo
+  ├─ Build PC → mở builder hoặc xem snapshot build được chia sẻ
+  └─ Tài khoản → tin của tôi / đề nghị / tin nhắn / bài viết / cài đặt
+
+MÀN HÌNH CẦN THIẾT KẾ
+
+01. TRANG CHỦ WEBSITE
+- Header: logo PCBUILD, tìm kiếm toàn site, khu vực, Chợ PC, Cộng đồng, Build PC,
+  nút Đăng tin, đăng nhập/avatar.
+- Hero: thông điệp ngắn, ô tìm linh kiện/tin đăng và CTA “Khám phá tin đăng”.
+- Chip danh mục: CPU, Mainboard, GPU, RAM, SSD, PSU, Case, Tản nhiệt.
+- Khối tin mới, tin theo khu vực và bài cộng đồng nổi bật.
+- Thẻ tin cho biết ảnh, model, tình trạng, khu vực, hình thức bán/đổi/tặng và giá
+  chào; không tạo huy hiệu xác minh/đánh giá nếu dữ liệu chưa có.
+
+02. CHỢ PC — TÌM KIẾM VÀ KẾT QUẢ
+- Desktop: bộ lọc bên trái, kết quả dạng lưới hoặc danh sách, số kết quả và sort.
+- Mobile: bộ lọc mở bằng bottom sheet, chip bộ lọc đang áp dụng, nút đăng tin dễ
+  chạm.
+- Bộ lọc: danh mục, từ khóa/model, bán/đổi/tặng, tình trạng, khu vực, giá chào,
+  mới nhất/giá tăng/giá giảm.
+- Hỗ trợ trạng thái loading, không có kết quả, API lỗi, mất mạng và nút xóa bộ lọc.
+- Không dùng giá catalog ước tính làm giá thị trường; nếu giá SQL chưa có thì ghi
+  “Chưa có giá tham khảo”, không tự điền con số.
+
+03. CHI TIẾT TIN ĐĂNG
+- Gallery ảnh, tiêu đề/model, tình trạng, mô tả, khu vực, giá chào và trạng thái.
+- Hồ sơ người bán tối thiểu: tên hiển thị, khu vực, ngày tham gia hoặc tin còn mở
+  khi dữ liệu hỗ trợ. Không bịa điểm uy tín, chứng nhận hay lượt giao dịch.
+- CTA: “Gửi đề nghị”, “Nhắn người bán”, lưu tin, chia sẻ và báo cáo.
+- Khi liên kết SKU catalog, hiển thị model đã xác nhận và CTA “Xem linh kiện” /
+  “Kiểm tra trong Build PC”. Nếu không khớp chắc chắn, giữ nguyên mô tả tự do.
+- Nếu có giá thị trường, đặt trong khối riêng với nhãn “Giá thị trường tham khảo”
+  và nguồn/thời điểm; luôn phân biệt với giá chào của người bán.
+- Tin đã đóng/bán vẫn xem được nhưng CTA chuyển sang trạng thái không khả dụng.
+
+04. TẠO TIN ĐĂNG — WIZARD
+- Bước 1: chọn bán, đổi hoặc tặng.
+- Bước 2: chọn danh mục; tìm SKU catalog tùy chọn, cho phép tin không có SKU.
+- Bước 3: điền model, tình trạng, mô tả và các thông tin cần thiết.
+- Bước 4: nhập giá chào nếu là bán, khu vực và ảnh theo giới hạn upload backend.
+- Bước 5: xem trước, sửa, lưu nháp hoặc xác nhận đăng.
+- Luôn hiện tiến độ, lỗi validation, upload đang chạy/thất bại và xác nhận rời trang.
+- Không tự lấy build riêng làm nội dung tin. Nếu đi từ build sang, yêu cầu chủ build
+  duyệt từng thông tin và giá trước khi lưu bản nháp.
+
+05. ĐỀ NGHỊ VÀ HỘI THOẠI MUA BÁN
+- Inbox chia trạng thái: mới, đang trao đổi, đã chấp nhận, từ chối, đã đóng.
+- Chi tiết hội thoại luôn gắn với listing và hiển thị bên mua/bên bán.
+- Offer mua gồm giá đề nghị và lời nhắn; offer đổi gồm mô tả món muốn đổi.
+- Có nút chấp nhận/từ chối/đóng, chặn và báo cáo; yêu cầu xác nhận trước thao tác
+  đổi trạng thái quan trọng.
+- Hội thoại marketplace là module riêng; không dùng giao diện/lịch sử chat AI hiện có.
+- Thiết kế empty state khi chưa có tin nhắn và cảnh báo chống chia sẻ thông tin nhạy
+  cảm nếu sản phẩm có chính sách đó.
+
+06. CỘNG ĐỒNG
+- Danh sách chủ đề/bài viết, tác giả, ngày đăng, bình luận và trạng thái công khai.
+- Chi tiết bài viết có nội dung dễ đọc, câu trả lời, CTA bình luận và menu báo cáo.
+- Tạo bài viết có preview, validation và xác nhận gửi.
+- Nội dung bị ẩn/xóa cần thông báo trung tính; không lộ dữ liệu người báo cáo.
+
+07. BUILD ĐƯỢC CHIA SẺ
+- Trang snapshot chỉ đọc: tên build, danh sách linh kiện, tổng giá nếu backend cho
+  phép và nhãn nguồn giá phù hợp.
+- Ẩn thông tin cá nhân, token nội bộ và build chưa được chủ sở hữu công khai.
+- CTA “Mở trong PCBUILD” dùng deep link khi có app; fallback là tiếp tục xem web.
+- CTA “Tạo tin từ build” chỉ xuất hiện cho chủ sở hữu và tạo bản nháp sau xác nhận.
+
+08. TRANG TÀI KHOẢN NGƯỜI BÁN
+- Tab tin đang mở/đã đóng, đề nghị, tin nhắn, bài cộng đồng và cài đặt.
+- Có trạng thái chưa đăng tin, tin đang chờ duyệt, tin bị ẩn và tin đã đóng.
+- Không hiển thị thông tin tài khoản hoặc liên hệ riêng trên trang công khai khi chưa
+  có lựa chọn rõ ràng của chủ tài khoản.
+
+09. ĐIỀU PHỐI NỘI DUNG (DESKTOP)
+- Hàng đợi báo cáo theo loại listing/bài viết, lý do, thời điểm và trạng thái xử lý.
+- Xem nội dung/ảnh, ẩn hoặc khôi phục, ghi lý do và xem lịch sử thao tác.
+- Chỉ thiết kế quyền moderator; không dùng chung với quyền người bán.
+
+HỆ THỐNG HÌNH ẢNH VÀ THÀNH PHẦN
+- Đồng bộ tinh thần app hiện có: nền #070A0F, panel #10161F/#171E28, viền #263140,
+  mint #63E6BE, chữ phụ #8D99A8. Dùng mint cho CTA/chọn trạng thái, không phủ neon
+  lên toàn bộ nội dung marketplace.
+- Sans hỗ trợ tiếng Việt, phân cấp rõ: tiêu đề tin, model, giá, metadata.
+- Dùng ảnh sản phẩm thật/chụp linh kiện, nền tối vừa phải; ảnh giữ đúng tỷ lệ, có
+  placeholder và fallback khi ảnh lỗi.
+- Components: header, search, category chip, listing card, seller identity, price
+  block, condition badge, offer status, filter drawer, dialog xác nhận, snackbar,
+  pagination, empty/error/loading state.
+- Tạo variants cho hover/focus/pressed/disabled/loading, trạng thái tin và quyền
+  khách/thành viên/người bán/moderator.
+- Mọi trạng thái phải đọc được khi không phân biệt màu; đảm bảo tương phản, focus
+  bàn phím, nhãn form, vùng chạm tối thiểu 44 px và text tiếng Việt không tràn.
+
+RESPONSIVE VÀ PROTOTYPE
+- Frame ưu tiên: desktop 1440 px, tablet 1024 px, mobile 390 px.
+- Dùng Auto Layout, component variants và design tokens; kiểm tra card dài, tiêu đề
+  model nhiều ký tự, giá VND, mô tả dài và ảnh dọc/ngang.
+- Prototype flow 1: trang chủ → tìm GPU → lọc khu vực/tình trạng → chi tiết → gửi offer.
+- Prototype flow 2: đăng nhập → tạo tin bán → chọn SKU tùy chọn → thêm ảnh → preview
+  → xác nhận đăng → quản lý tin của tôi.
+- Prototype flow 3: mở build chia sẻ → xem snapshot → mở app hoặc tiếp tục trên web.
+- Prototype flow 4: báo cáo listing → moderator xem → ẩn tin và ghi lý do.
+- Tạo prototype nhánh cho khách chưa đăng nhập, API lỗi, không có tin và tin đã đóng.
+
+QUY TẮC NỘI DUNG VÀ NHÃN
+- Dùng tiếng Việt, tiền tệ VND, dấu phân tách hàng nghìn nhất quán.
+- Luôn phân biệt “Giá chào” với “Giá thị trường tham khảo”.
+- Không tự khẳng định bảo hành, tình trạng, tương thích, xác minh người bán hay thanh
+  toán an toàn nếu backend chưa có dữ liệu/quy trình chứng minh.
+- Listing là nội dung do người bán khai báo; SKU catalog chỉ là tham chiếu đã chọn.
+- Trạng thái API lỗi phải nói rõ website chưa tải được dữ liệu và cho phép thử lại.
+
+ĐẦU RA FIGMA
+1. Sitemap và user flow cho khách, người mua, người bán, moderator.
+2. Desktop/mobile cho trang chủ, kết quả, chi tiết tin, đăng tin, offer/chat, cộng
+   đồng, build share, tài khoản người bán và moderation.
+3. Design system/tokens, components/variants, states và prototype 4 luồng chính.
+4. Ghi chú API/data dependency trên từng màn; đánh dấu các API marketplace/community
+   là endpoint mới cần backend triển khai, không nhầm với route hiện có.
+
+RANH GIỚI KỸ THUẬT ĐỂ GIỮ WEB VÀ APP ĐỘC LẬP
+- Website: frontend riêng, có thể SSR cho trang listing/bài viết công khai và SEO.
+- Ứng dụng hiện tại: giữ nguyên trải nghiệm build, scan, so giá, tư vấn và tài khoản.
+- Tích hợp: REST API dùng chung, link sâu có fallback, snapshot build có xác nhận.
+- Không làm website thành lớp bắt buộc để app khởi động; không làm app thành điều
+  kiện để website browse; không để marketplace thay đổi giá/catalog chuẩn trong SQL.
+- API marketplace/community và dữ liệu mới cần namespace/schema riêng, kiểm tra quyền
+  ở backend và test ownership/validation trước khi phát hành.

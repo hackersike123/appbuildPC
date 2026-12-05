@@ -1,32 +1,29 @@
-# PCBUILD LOCAL API
+# API PCBuild
 
-API Node.js native HTTP. Runtime hiện tại truy cập SQL Server qua
-`sql-models.js` và cần các bảng quan hệ được tạo bởi `ensure_schema.js`.
+API Node.js native HTTP. Runtime hiện tại truy cập SQL Server qua facade
+`kho_sql.js` và các truy vấn trong `kho_sql/`.
 `data.json` không còn là fallback runtime.
 
 ## Cấu trúc backend
 
 - `server.js` khởi tạo HTTP server và bootstrap schema runtime.
-- `routes/` chia endpoint thành system/public, account, builds, scans, AI và
-  alerts/support; `routes/index.js` điều phối request.
-- `auth.js`, `http-utils.js`, `ai-service.js` và `build-service.js` tách bảo mật,
-  HTTP helpers, provider AI và logic build/compatibility.
-- `sql-models.js` là facade của `sql/connection.js`, `sql/users.js`,
-  `sql/products.js`, `sql/builds.js`, `sql/alerts.js`, `sql/activity.js` và
-  `sql/market.js`; SQL vẫn là nguồn có thẩm quyền cho catalog, giá, builds và
-  tài khoản.
+- `duong_dan_api/` chia endpoint theo hệ thống, tài khoản, cấu hình, quét, tư vấn và hỗ trợ; `dieu_phoi.js` điều phối request.
+- `dich_vu/` chứa bảo mật/tài khoản, HTTP, AI và logic cấu hình/tương thích.
+- `kho_sql.js` là facade; `kho_sql/` chia truy vấn theo tài khoản, linh kiện, cấu hình, cảnh báo, hoạt động và thị trường.
+- `kiem_thu/` chứa kiểm thử backend không ghi vào database.
 
-## Khởi động backend đầy đủ trên Windows
+## Khởi động backend trên Windows
 
-Từ thư mục gốc, chạy [start-full-backend.bat](../start-full-backend.bat):
+Sau khi cấu hình `.env` và cài dependencies, chạy từ thư mục backend:
 
 ```powershell
-.\start-full-backend.bat
+npm start
 ```
 
-Launcher kiểm tra file `.env`, dependencies và SQL Server từ xa, rồi mở Node API
-ở cổng `3000`. Model LM Studio cần được nạp sẵn qua Local Server theo cấu hình
-`LM_STUDIO_URL`; launcher không khởi động model tự huấn luyện.
+Node API kết nối SQL Server từ xa và nghe ở cổng `3000`. Chỉ chạy với database
+đích đã xác nhận vì runtime tự kiểm tra/nâng schema tính năng khi khởi động.
+Model LM Studio cần được nạp sẵn qua Local Server theo cấu hình `LM_STUDIO_URL`;
+backend không khởi động model tự huấn luyện.
 
 Để chạy thủ công:
 
@@ -52,8 +49,18 @@ cd backend
 npm test
 ```
 
-`npm test` chạy smoke test `/health`, OpenAPI và xác thực chặn debug headers
-bằng cổng ngẫu nhiên; test không ghi vào SQL database.
+`npm test` chạy kiểm thử HTTP, nghiệp vụ tương thích/AI, đăng nhập, băm mật khẩu
+và khôi phục mật khẩu bằng mock; các test này không kết nối hoặc ghi vào SQL.
+
+Sau khi nạp corpus tham khảo vào SQL, kiểm tra riêng luồng SQL → backend prompt:
+
+```powershell
+npm run test:sql-integration
+```
+
+Test này chỉ đọc SQL và dùng mock cho LM Studio; nó xác nhận backend lấy bản ghi
+tham khảo từ SQL, đưa đúng nguồn/ngày snapshot/thông số vào prompt, nhưng không
+chạy suy luận trên model thật.
 
 Swagger UI mở tại `http://localhost:3000/docs`. OpenAPI JSON ở
 `http://localhost:3000/openapi.json`.
@@ -90,7 +97,8 @@ Biến môi trường:
 | Biến | Mặc định | Ý nghĩa |
 |---|---:|---|
 | `PORT` | `3000` | Cổng HTTP |
-| `JWT_SECRET` | secret dev | Bắt buộc đổi khi public |
+| `JWT_SECRET` | secret phát triển | Production bắt buộc đặt secret riêng ngẫu nhiên, tối thiểu 32 byte |
+| `NODE_ENV` | - | Khi là `production`, backend từ chối khởi động nếu JWT secret thiếu/yếu hoặc còn là giá trị mẫu |
 | `JWT_EXPIRES_IN` | `3600` | Thời hạn JWT, tính bằng giây |
 | `MSSQL_SERVER` | - | Hostname SQL Server |
 | `MSSQL_PORT` | - | Cổng SQL Server |
@@ -117,8 +125,13 @@ SKU khi ID cuối cùng khớp catalog SQL, confidence >= 0,9 và nội dung kh�
 Ảnh quá lớn được báo lỗi 413/422 rõ ràng thay vì lỗi parse chung.
 
 Chat nhận catalog, build hiện tại và ví dụ hướng dẫn PC lưu trong
-`dbo.ai_pc_examples`; build được ghép từ SQL trước, LM Studio chỉ tạo phương án
-dự phòng khi SQL không có cấu hình hợp lệ. Với câu hỏi nguồn của build đã lưu, backend trả tóm
+`dbo.ai_pc_examples`. Snapshot tham khảo tĩnh được lưu riêng trong
+`dbo.ai_external_parts_reference`, còn dữ liệu SFT trong
+`dbo.ai_training_examples`; hai bảng này không thay thế `dbo.products`, giá
+`dbo.market`, hay logic tương thích. Chỉ dùng snapshot khi người dùng hỏi rõ về
+bộ tham khảo; luôn giữ provenance và không coi snapshot là giá/catalog hiện hành.
+Build được ghép từ SQL trước, LM Studio chỉ tạo phương án dự phòng khi SQL
+không có cấu hình hợp lệ. Với câu hỏi nguồn của build đã lưu, backend trả tóm
 tắt theo `powerAssessment` SQL để giữ đúng khoảng dư/thiếu; không lấy `marginW`
 thay cho margin hãng. Route scan chỉ nhận ID trong catalog khi confidence >=
 0,9 và nội dung không báo mơ hồ, kể cả khi LM Studio là provider cuối cùng.
@@ -160,7 +173,7 @@ cho `dbo.scans`; không cần lưu dữ liệu nghiệp vụ trong file trên m�
 
 `sql-store.js`, `sql-schema.sql` và `migrate-json-to-sql.js` vẫn thuộc nhánh
 persistence cũ dùng một bảng `dbo.pcbuild_app_state`; nhánh này không khớp với
-`sql-models.js` mà runtime hiện gọi. Không chạy migration đó trước khi thống
+`kho_sql.js` mà runtime hiện gọi. Không chạy migration đó trước khi thống
 nhất lại mô hình dữ liệu.
 
 Kiểm tra kết nối:
@@ -169,6 +182,25 @@ Kiểm tra kết nối:
 cd backend
 node --env-file=.env -e "const sql=require('mssql'); sql.connect({server:process.env.MSSQL_SERVER,port:Number(process.env.MSSQL_PORT),user:process.env.MSSQL_USER,password:process.env.MSSQL_PASSWORD,database:process.env.MSSQL_DATABASE,options:{encrypt:process.env.MSSQL_ENCRYPT==='true',trustServerCertificate:process.env.MSSQL_TRUST_SERVER_CERTIFICATE==='true'}}).then(async pool=>{console.log('SQL Server connected'); await pool.close()}).catch(error=>{console.error(error.message);process.exit(1)})"
 ```
+
+### Corpus tham khảo/training AI
+
+`training/data/external_parts_2026/pc_parts_reference_full.jsonl` được nhập
+vào `dbo.ai_external_parts_reference`; các ví dụ SFT được nhập riêng vào
+`dbo.ai_training_examples`. Importer kiểm tra SHA-256/row count theo manifest,
+giữ nguồn/commit/license/ngày snapshot, từ chối trường giá/chi phí, ghi trong
+transaction và kiểm tra lại số dòng. Trước khi chạy, tạo full backup trên SQL
+Server và xác nhận nó bằng `RESTORE VERIFYONLY ... WITH CHECKSUM`.
+
+```powershell
+cd backend
+node import_ai_training_data.js --target PCBuildLocal --verified-backup-path /var/opt/mssql/backup/<verified-backup>.bak --apply
+npm run test:sql-integration
+```
+
+Importer chỉ cho phép database `PCBuildLocal` hoặc `PCBuildLocal_AIDataTest`;
+không ghi corpus vào catalog thương mại. Integration test xác nhận SQL read và
+prompt routing, không gọi model thật.
 
 Khởi động API:
 
@@ -252,7 +284,7 @@ Thiết lập Gmail:
 1. Bật xác minh 2 bước cho tài khoản Gmail.
 2. Vào Google Account → **Security** → **2-Step Verification** →
    **App passwords**.
-3. Tạo App Password mới, chọn tên `PCBUILD LOCAL`.
+3. Tạo App Password mới, chọn tên `PCBuild`.
 4. Sao chép mật khẩu 16 ký tự. Đây là mật khẩu SMTP, không phải mật khẩu
    Gmail thông thường.
 5. Tạo file `backend/.env` (không commit file này) với:
@@ -319,9 +351,17 @@ Content-Type: application/json
 ```
 
 Token chỉ có hiệu lực 15 phút và bị xóa sau khi sử dụng. Nếu SMTP lỗi với
-tài khoản tồn tại, API trả `503 SMTP_UNAVAILABLE` và token tạm thời bị xóa để
-người dùng có thể yêu cầu lại.
+tài khoản tồn tại, token tạm thời bị xóa; API vẫn trả cùng phản hồi `202` để
+không tiết lộ email có đăng ký hay không. Nhật ký backend chỉ ghi mã/loại lỗi,
+không ghi email hoặc token. Sau khi đặt lại thành công, token được đánh dấu đã
+dùng trong cùng transaction cập nhật mật khẩu nên không thể dùng lại.
 
 Không gửi mật khẩu qua email, không lưu reset token dạng rõ trong database,
 không đưa `SMTP_PASS` lên GitHub. Khi test, dùng hộp thư riêng và xóa App
 Password nếu không tiếp tục sử dụng.
+
+Mật khẩu tài khoản mới được lưu bằng scrypt có salt riêng. Tài khoản cũ dùng
+SHA-256 vẫn đăng nhập được; sau lần đăng nhập thành công đầu tiên, hash được
+nâng cấp sang scrypt. Cột `dbo.users.passwordHash` cần đủ chỗ cho định dạng mới;
+schema runtime tự nâng độ rộng và tạo `dbo.password_reset_tokens` khi backend
+khởi động. Hãy chỉ khởi động backend với database đích đã xác nhận.

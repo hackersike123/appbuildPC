@@ -3,15 +3,15 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-import 'config/ai_config.dart';
+import 'cau_hinh/ai_cau_hinh.dart';
 
-part 'api_client/auth.dart';
-part 'api_client/notifications_alerts.dart';
-part 'api_client/catalog.dart';
-part 'api_client/builds.dart';
-part 'api_client/ai_scans.dart';
-part 'api_client/market_support.dart';
-part 'api_client/chat.dart';
+part 'dich_vu/api/tai_khoan.dart';
+part 'dich_vu/api/thong_bao_canh_bao.dart';
+part 'dich_vu/api/danh_muc_linh_kien.dart';
+part 'dich_vu/api/cau_hinh_pc.dart';
+part 'dich_vu/api/quet_linh_kien_ai.dart';
+part 'dich_vu/api/gia_ho_tro.dart';
+part 'dich_vu/api/tu_van_ai.dart';
 
 class ApiException implements Exception {
   ApiException(this.message, {this.statusCode});

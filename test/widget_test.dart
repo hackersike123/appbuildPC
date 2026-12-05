@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:appbuildpc/api_client.dart';
-import 'package:appbuildpc/main.dart';
+import 'package:pcbuild/api_client.dart';
+import 'package:pcbuild/main.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -29,7 +29,7 @@ void main() {
       await tester.pump();
 
       expect(calls.map((call) => call.method), contains('moveToBackground'));
-      expect(find.text('PCBUILD LOCAL'), findsOneWidget);
+      expect(find.text('PCBuild'), findsOneWidget);
     } finally {
       debugDefaultTargetPlatformOverride = previousPlatformOverride;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -47,7 +47,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const PcBuildApp());
-    expect(find.text('PCBUILD LOCAL'), findsOneWidget);
+    expect(find.text('PCBuild'), findsOneWidget);
     final start = find.text('Bắt đầu với vị trí của tôi');
     await tester.ensureVisible(start);
     await tester.tap(start);
@@ -77,8 +77,14 @@ void main() {
   });
 
   testWidgets('does not show catalog products without the API', (tester) async {
+    tester.view.physicalSize = const Size(800, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: BuildTab()));
-    await tester.tap(find.text('Chọn GPU'));
+    final chooseGpu = find.text('Chọn GPU');
+    await tester.ensureVisible(chooseGpu);
+    await tester.tap(chooseGpu);
     await tester.pumpAndSettle();
     expect(find.text('Chọn GPU'), findsOneWidget);
     expect(find.text('ASUS Dual GeForce RTX 4060 OC 8GB'), findsNothing);
@@ -97,6 +103,46 @@ void main() {
     await tester.tap(find.text('Đăng nhập'));
     await tester.pumpAndSettle();
     expect(find.text('Xin chào, Minh 👋'), findsNothing);
+  });
+
+  testWidgets('forgot-password closes the dialog after an accepted request', (
+    tester,
+  ) async {
+    final paths = <String>[];
+    ApiClient.instance.logout();
+    ApiClient.instance.setClientFactoryForTesting(
+      () => MockClient((request) async {
+        paths.add(request.url.path);
+        return http.Response(
+          jsonEncode({
+            'accepted': true,
+            'message':
+                'Nếu tài khoản tồn tại, hướng dẫn sẽ được gửi đến email.',
+          }),
+          202,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    addTearDown(() {
+      ApiClient.instance.setClientFactoryForTesting(() => http.Client());
+      ApiClient.instance.logout();
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+    await tester.tap(find.text('Quên mật khẩu?'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField).last,
+      'qa-reset-probe@example.invalid',
+    );
+    await tester.tap(find.text('Gửi hướng dẫn'));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(paths, ['/api/v1/auth/forgot-password']);
+    expect(find.text('Khôi phục mật khẩu'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('validates and creates a demo account', (tester) async {
@@ -140,6 +186,45 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('saved-build screen does not expose the signed-in email', (
+    tester,
+  ) async {
+    const privateEmail = 'video-demo@example.invalid';
+    ApiClient.instance.logout();
+    ApiClient.instance.token = 'test-token';
+    ApiClient.instance.currentUser = {'email': privateEmail};
+    ApiClient.instance.setClientFactoryForTesting(
+      () => MockClient((request) async {
+        expect(request.url.path, '/api/v1/builds');
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 'demo-build',
+              'name': 'Build demo',
+              'components': <String, dynamic>{},
+              'totalPrice': 0,
+              'completion': 100,
+              'priceComplete': true,
+              'areaId': 'hcm',
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+    addTearDown(() {
+      ApiClient.instance.setClientFactoryForTesting(() => http.Client());
+      ApiClient.instance.logout();
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: SavedTab()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đã lưu vào tài khoản'), findsOneWidget);
+    expect(find.textContaining(privateEmail), findsNothing);
   });
 
   testWidgets('main screens fit a compact phone viewport', (tester) async {

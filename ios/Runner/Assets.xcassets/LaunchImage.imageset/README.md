@@ -1,7 +1,7 @@
-# iOS launch image assets
+# Ảnh khởi chạy iOS
 
-This asset catalog contains the iOS launch-screen image variants referenced by
-`Contents.json`. Keep those filenames and scale declarations in sync when
-replacing the images. The Flutter app's runtime services are started separately
-from the repository root with `start-full-backend.bat` on Windows; this folder
-only affects the native iOS launch screen.
+Thư mục tài nguyên chứa các biến thể ảnh màn hình khởi chạy iOS được khai báo
+trong `Contents.json`. Khi thay ảnh, giữ tên tệp và khai báo kích thước đồng bộ.
+
+Backend và LM Studio chạy riêng theo hướng dẫn trong [README dự án](../../../../README.md).
+Thư mục này chỉ chứa tài nguyên cho màn hình khởi chạy iOS.

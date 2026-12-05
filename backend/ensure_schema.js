@@ -25,7 +25,7 @@ const sql = require('mssql');
       name NVARCHAR(100) NOT NULL,
       email NVARCHAR(255) NOT NULL UNIQUE,
       areaId NVARCHAR(16) NOT NULL,
-      passwordHash NVARCHAR(64) NOT NULL,
+      passwordHash NVARCHAR(255) NOT NULL,
       preferences NVARCHAR(MAX) NULL
     );`);
     addTable('areas', `CREATE TABLE dbo.areas (
@@ -100,7 +100,7 @@ const sql = require('mssql');
       userId NVARCHAR(64) NOT NULL REFERENCES dbo.users(id) ON DELETE CASCADE,
       title NVARCHAR(200) NOT NULL,
       message NVARCHAR(MAX) NOT NULL,
-      read BIT NOT NULL DEFAULT 0,
+      [read] BIT NOT NULL DEFAULT 0,
       createdAt DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
       sourceKey NVARCHAR(128) NULL
     );`);
@@ -142,6 +142,41 @@ const sql = require('mssql');
       enabled BIT NOT NULL DEFAULT 1,
       createdAt DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME()
     );`);
+    addTable('ai_external_parts_reference', `CREATE TABLE dbo.ai_external_parts_reference (
+      datasetName NVARCHAR(64) NOT NULL,
+      id NVARCHAR(64) NOT NULL,
+      category NVARCHAR(32) NOT NULL,
+      name NVARCHAR(300) NOT NULL,
+      specsJson NVARCHAR(MAX) NOT NULL,
+      sourceDataset NVARCHAR(200) NOT NULL,
+      sourceUrl NVARCHAR(1000) NULL,
+      sourceCommit NVARCHAR(40) NOT NULL,
+      snapshotDate DATE NOT NULL,
+      lastVerified DATE NULL,
+      license NVARCHAR(32) NOT NULL,
+      contentHash CHAR(64) NOT NULL,
+      enabled BIT NOT NULL DEFAULT 1,
+      createdAt DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+      CONSTRAINT PK_ai_external_parts_reference PRIMARY KEY (datasetName, id),
+      CONSTRAINT CK_ai_external_parts_reference_specsJson CHECK (ISJSON(specsJson) = 1)
+    );`);
+    addTable('ai_training_examples', `CREATE TABLE dbo.ai_training_examples (
+      datasetName NVARCHAR(64) NOT NULL,
+      id NVARCHAR(64) NOT NULL,
+      ordinal INT NOT NULL,
+      category NVARCHAR(32) NOT NULL,
+      userPrompt NVARCHAR(MAX) NOT NULL,
+      assistantResponse NVARCHAR(MAX) NOT NULL,
+      sourceDataset NVARCHAR(200) NOT NULL,
+      sourceUrl NVARCHAR(1000) NULL,
+      provenanceJson NVARCHAR(MAX) NOT NULL,
+      contentHash CHAR(64) NOT NULL,
+      enabled BIT NOT NULL DEFAULT 1,
+      createdAt DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+      CONSTRAINT PK_ai_training_examples PRIMARY KEY (datasetName, id),
+      CONSTRAINT UQ_ai_training_examples_dataset_ordinal UNIQUE (datasetName, ordinal),
+      CONSTRAINT CK_ai_training_examples_provenanceJson CHECK (ISJSON(provenanceJson) = 1)
+    );`);
     const batch = cmds.join('\n');
     await sql.query(batch);
     await sql.query(`
@@ -157,6 +192,10 @@ const sql = require('mssql');
     await sql.query(`
       IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_notifications_sourceKey' AND object_id = OBJECT_ID(N'dbo.notifications'))
         CREATE UNIQUE INDEX UX_notifications_sourceKey ON dbo.notifications(userId, sourceKey) WHERE sourceKey IS NOT NULL;
+      IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ai_external_parts_reference_search' AND object_id = OBJECT_ID(N'dbo.ai_external_parts_reference'))
+        CREATE INDEX IX_ai_external_parts_reference_search ON dbo.ai_external_parts_reference(datasetName, enabled, category, name);
+      IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ai_training_examples_enabled_ordinal' AND object_id = OBJECT_ID(N'dbo.ai_training_examples'))
+        CREATE INDEX IX_ai_training_examples_enabled_ordinal ON dbo.ai_training_examples(datasetName, enabled, ordinal);
     `);
     console.log('✅ All tables ensured/created');
     await sql.close();

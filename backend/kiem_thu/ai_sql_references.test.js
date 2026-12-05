@@ -1,0 +1,61 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+const { extractReferenceSearchTerms, buildReferenceSearchQuery } = require('../kho_sql/ai_du_lieu');
+const { pcKnowledgePrompt } = require('../dich_vu/cau_hinh_pc');
+
+test('reference search extracts model identifiers instead of budget numbers', () => {
+  assert.deepEqual(
+    extractReferenceSearchTerms('Từ dữ liệu tham khảo, socket Ryzen 7 7700X là gì? Ngân sách 20 triệu.'),
+    ['7700x'],
+  );
+});
+
+test('reference lookup is parameterized and scoped to the static reference dataset', () => {
+  const query = buildReferenceSearchQuery('GPU RTX 5060 Ti', 4);
+
+  assert.ok(query);
+  assert.match(query.text, /dbo\.ai_external_parts_reference/);
+  assert.match(query.text, /datasetName = @datasetName/);
+  assert.doesNotMatch(query.text, /5060/i);
+  assert.equal(query.params.datasetName, 'open_parts_2026_v1');
+  assert.ok(query.params.limit <= 5);
+  assert.ok(Object.values(query.params).some((value) => String(value).includes('5060')));
+});
+
+test('AI prompt labels external SQL rows as static and keeps live catalog authoritative', () => {
+  const prompt = pcKnowledgePrompt(
+    [],
+    'hcm',
+    [],
+    null,
+    [{ role: 'user', content: 'Theo bộ tham khảo, Ryzen 7 7700X dùng socket nào?' }],
+    [{
+      category: 'cpu',
+      name: 'AMD Ryzen 7 7700X',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/7700x',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      specsJson: '{"socket":"AM5","cores":8}',
+    }],
+  );
+
+  assert.match(prompt, /AMD Ryzen 7 7700X/);
+  assert.match(prompt, /AM5/);
+  assert.match(prompt, /iBlessi\/pc-builder-parts/);
+  assert.match(prompt, /https:\/\/example\.invalid\/7700x/);
+  assert.match(prompt, /abc123def456/);
+  assert.match(prompt, /2026-10-01/);
+  assert.match(prompt, /tham khảo tĩnh/i);
+  assert.match(prompt, /không phải catalog/i);
+  assert.match(prompt, /dbo\.products/);
+  assert.match(prompt, /giá hiện tại/);
+  assert.match(prompt, /tương thích/);
+});
+
+test('AI prompt omits the external section when SQL found no matching rows', () => {
+  const prompt = pcKnowledgePrompt([], 'hcm', [], null, [], []);
+
+  assert.match(prompt, /không tìm thấy bản ghi tham khảo/i);
+});

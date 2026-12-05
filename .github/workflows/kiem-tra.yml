@@ -1,0 +1,96 @@
+name: Kiểm tra PCBuild
+
+on:
+  push:
+    branches: [developer]
+  pull_request:
+    branches: [developer]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pcbuild-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter:
+    name: Flutter trên ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: Linux, Web và Android
+          - os: windows-latest
+            target: Windows
+          - os: macos-latest
+            target: macOS và iOS
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v7
+
+      - name: Cài thư viện Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      - name: Cài Flutter stable
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: stable
+
+      - name: Tải dependency Flutter
+        run: flutter pub get
+
+      - name: Phân tích Flutter
+        run: flutter analyze
+
+      - name: Kiểm thử Flutter
+        run: flutter test
+
+      - name: Build Web, Android và Linux
+        if: runner.os == 'Linux'
+        run: |
+          flutter build web
+          flutter build apk --debug
+          flutter build linux
+
+      - name: Build Windows
+        if: runner.os == 'Windows'
+        run: flutter build windows
+
+      - name: Build macOS và iOS
+        if: runner.os == 'macOS'
+        run: |
+          flutter build macos
+          flutter build ios --no-codesign
+
+  backend:
+    name: Kiểm tra backend
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v7
+
+      - name: Cài Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Cài dependency backend
+        run: npm ci
+
+      - name: Kiểm thử backend
+        run: npm test
+
+      - name: Kiểm tra cú pháp server
+        run: node --check server.js

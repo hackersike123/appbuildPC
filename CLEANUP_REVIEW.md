@@ -1,37 +1,42 @@
-# Rà soát, kiểm thử và dọn dự án
+# Nhật ký rà soát PCBuild
 
-Ngày: 2026-10-23
+Cập nhật lần cuối: 2026-12-05. Hướng dẫn vận hành và kết quả kiểm thử đầy đủ
+được duy trì trong [README.md](README.md).
 
-## Đã xóa
+## Kết quả kiểm tra hiện tại
 
-- `build/` và `.dart_tool/`: đầu ra/cache Flutter; trước khi dọn `build/` chiếm khoảng 3,1 GB.
-- `lib/ai_test_page.dart`: màn hình thử độc lập, không có import hay điều hướng đến `AITestPage`.
-- `lib/test_harness.dart` và `.android-test/`: harness, AVD và ảnh tạm chỉ dùng để kiểm thử.
-- `appbuildpc.iml`, `android/appbuildpc_android.iml`, `backend/server.log`.
-- Script SQL dùng một lần/kiểm tra không được server hoặc npm gọi: `drop_all.js`, `drop_all2.js`, `check_alerts.js`, `check_schema.js`, `check_sql.js`, `check_sql_root.js`, `list_tables.js`, `list_all_tables.js`, `inspect_users.js`, `create_schema.js`, `create_schema_debug.js`, `test_alerts.js`.
-- `PROJECT_SUMMARY.md`: bản tóm tắt cũ có thông tin PID/tunnel đã hết hạn và nhắc `start.bat` không tồn tại; hướng dẫn chính đã chuyển vào `README.md`.
+- Flutter: `flutter analyze` sạch, `flutter test` đạt 21/21; Web và APK Android
+  debug build thành công.
+- Backend: `npm test` đạt 40/40; tích hợp đọc dữ liệu SQL đạt 45.525 bản ghi
+  tham khảo và 2.000 ví dụ huấn luyện.
+- Huấn luyện ngoại tuyến: `training/tests/` đạt 10/10 bằng `unittest`.
+- Runtime: backend, SQL Server, LM Studio và hai tunnel ngrok đã kết nối; health,
+  catalog, chat và quét ảnh demo đều phản hồi. Dữ liệu tài khoản thử đã được dọn.
+- GitHub Actions kiểm tra Flutter trên Linux, Windows, macOS và build Web,
+  Android, Linux, Windows, macOS, iOS trên runner phù hợp.
 
-## Đã giữ lại
+Chi tiết lệnh, giới hạn thiết bị và trạng thái build mới nhất xem trong
+[README.md](README.md). Kiểm thử iOS qua CI chỉ biên dịch không ký; chưa thay cho
+kiểm thử thiết bị hoặc phát hành App Store.
 
-- `backend/node_modules/`: backend cổng 3000 đang dùng các dependency này.
-- `backend/ensure_schema.js`, `backend/migrate_to_tables.js`, `backend/migrate_from_json.js`: công cụ schema/migration có thể còn cần cho dữ liệu SQL.
-- `backend/sql-store.js`, `backend/sql-schema.sql`, `backend/migrate-json-to-sql.js`: vẫn được package/docs cũ tham chiếu. Chúng dùng `pcbuild_app_state`, khác với các bảng quan hệ mà runtime gọi; cần thống nhất schema trước khi xóa hoặc chạy migration.
-- `backend/data.json`, `backend/login.json`, `backend/.env`: có dữ liệu/tokens/cấu hình cục bộ. `backend/login.json` hiện đã được thêm vào `.gitignore`.
-- `android/.gradle/` và Flutter `ephemeral` còn lại: giữ cache/config nền tảng để lần build tiếp theo không bị gián đoạn.
+## Lịch sử dọn dẹp ngày 2026-10-23
 
-## Kiểm thử
+- Xóa `build/`, `.dart_tool/`, màn hình/harness thử không còn dùng, file IDE,
+  log và các script SQL dò thử không được runtime gọi.
+- Giữ lại `backend/node_modules/` và cache nền tảng để các lần chạy tại máy demo
+  không phải cài lại dependency.
+- Giữ lại script migration cũ để tham khảo. Chúng không thuộc luồng runtime và
+  không dùng làm bước kiểm tra thông thường.
+- Giữ dữ liệu/cấu hình local như `backend/data.json`, `backend/login.json`,
+  `backend/.env`, `tuan.yaml` và `minh.yaml` ở máy demo; Git bỏ qua các file này.
 
-- Flutter 3.47.2 / Dart 3.13.2: `flutter analyze` đạt; `flutter test` đạt 7 test; `flutter build web --release` và Android debug APK đều build thành công.
-- Chrome release: trang chào, chọn khu vực và kiểm tra lỗi nhập đăng nhập hoạt động.
-- Android Emulator API 35: kiểm tra chọn khu vực, form đăng nhập, catalog sản phẩm, lọc/tìm kiếm, so sánh, camera, thư viện ảnh và quét ảnh bằng LM Studio Vision.
-- API hiện chạy ở cổng 3000 trả lời `/health`, `/api/v1/areas`, catalog và so sánh.
-- `npm test` thất bại ở `backend/server.test.js:13`: test truy cập `db.users` nhưng runtime đặt `db = null` và dùng `sql-models.js`. Chưa có test backend cô lập phù hợp.
-- Tìm kiếm GPU được thử trên backend tạm cổng 3001 sau khi sửa route `q`. Backend đang chạy cổng 3000 vẫn là tiến trình cũ; cần khởi động lại để nhận sửa lỗi tìm kiếm.
+## Cấu trúc hiện tại
 
-Các thao tác thành công cần tài khoản (đăng nhập thật, tạo/sửa/lưu build, hỗ trợ và chat có xác thực) không được gửi vào database đang dùng. Widget test vẫn kiểm tra màn hình/form và luồng giả lập.
-
-## Ghi chú tài liệu
-
-`README.md` đã bỏ liên kết tới `.github/workflows/ci.yml` và `start.bat` không có, thêm lệnh Android Emulator/LM Studio, và cảnh báo hai nhánh migration SQL khác schema.
-
-Thư mục làm việc không có metadata `.git`, nên không thể xác định trạng thái track/untracked trước khi dọn.
+- Flutter: `lib/tinh_nang/`, `lib/dich_vu/api/`, `lib/ung_dung/`,
+  `lib/mo_hinh/` và `lib/dung_chung/`.
+- Backend: API trong `backend/duong_dan_api/`, nghiệp vụ trong
+  `backend/dich_vu/`, truy vấn trong `backend/kho_sql/`, kiểm thử trong
+  `backend/kiem_thu/`.
+- Adapter và checkpoint trong `training/` chỉ dùng cho quy trình ngoại tuyến;
+  backend runtime hiện dùng LM Studio.
+- Xem [sơ đồ cấu trúc](docs/so_do_cau_truc.md) để tra luồng theo chức năng.

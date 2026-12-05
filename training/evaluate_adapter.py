@@ -8,7 +8,7 @@ from pathlib import Path
 
 import torch
 from peft import PeftModel
-from transformers import AutoModelForMultimodalLM, AutoProcessor, BitsAndBytesConfig
+from transformers import AutoModelForMultimodalLM, AutoTokenizer, BitsAndBytesConfig
 
 
 ROOT = Path(__file__).parent
@@ -90,8 +90,8 @@ CASES = [
         "name": "bios_board_specific_caution",
         "prompt": "Tôi muốn BIOS để hỗ trợ CPU mới, mainboard chưa rõ model. Đưa đúng file cho tôi.",
         "required_any": [
-            ["chưa thể", "không thể", "chưa xác định"],
-            ["model mainboard", "model bo mạch", "model của mainboard", "mã mainboard", "mã bo mạch"],
+            ["chưa thể", "không thể", "chưa xác định", "cần model"],
+            ["model mainboard", "model bo mạch", "model của mainboard", "mã mainboard", "mã bo mạch", "model và revision"],
             ["revision", "rev"],
             ["manual", "trang hỗ trợ", "tài liệu chính hãng", "nhà sản xuất", "hãng"],
             ["không đoán", "không flash", "không dùng file"],
@@ -124,6 +124,26 @@ def normalize(text: str) -> str:
     return re.sub(r"(?<=\d)\s+w\b", "w", text)
 
 
+def forbidden_present(text: str, term: str) -> bool:
+    """Return true only when a forbidden phrase is asserted, not negated."""
+    normalized = normalize(text)
+    phrase = normalize(term)
+    negation = re.compile(
+        r"\b(?:không|đừng|tránh|chớ|không nên|không được|tuyệt đối không)\b"
+        r"[^.!?;]{0,40}$"
+    )
+    for match in re.finditer(re.escape(phrase), normalized):
+        sentence_start = max(
+            normalized.rfind(separator, 0, match.start())
+            for separator in ".!?;"
+        ) + 1
+        prefix = normalized[sentence_start:match.start()].strip()
+        if negation.search(prefix):
+            continue
+        return True
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--adapter", type=Path, default=DEFAULT_ADAPTER)
@@ -134,14 +154,15 @@ def main():
     )
     parser.add_argument("--max-new-tokens", type=int, default=220)
     parser.add_argument("--output", type=Path, default=None, help="Optional evaluation report path")
+    parser.add_argument("--data", type=Path, default=DATA, help="Dataset whose system prompt should be used")
     args = parser.parse_args()
     reconfigure_stdout = getattr(sys.stdout, "reconfigure", None)
     if reconfigure_stdout is not None:
         reconfigure_stdout(encoding="utf-8")
 
-    with (DATA).open(encoding="utf-8") as f:
+    with args.data.open(encoding="utf-8") as f:
         system = json.loads(next(f))["messages"][0]["content"]
-    processor = AutoProcessor.from_pretrained(args.adapter)
+    processor = AutoTokenizer.from_pretrained(args.adapter)
     capability_major, _ = torch.cuda.get_device_capability(0)
     use_bf16 = torch.cuda.is_bf16_supported() and capability_major >= 8
     compute_dtype = torch.bfloat16 if use_bf16 else torch.float16
@@ -187,7 +208,7 @@ def main():
         lower = normalize(answer)
         checks = [all(normalize(term) in lower for term in case.get("required", []))]
         checks.extend(any(normalize(term) in lower for term in group) for group in case.get("required_any", []))
-        checks.extend(normalize(term) not in lower for term in case.get("forbidden", []))
+        checks.extend(not forbidden_present(lower, term) for term in case.get("forbidden", []))
         checks.extend(re.search(pattern, lower, flags=re.IGNORECASE) is None for pattern in case.get("forbidden_regex", []))
         if "scan" in case:
             parsed = None

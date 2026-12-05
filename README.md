@@ -1,4 +1,4 @@
-# PCBUILD LOCAL
+# PCBuild
 
 Ứng dụng Flutter cho Web và Android để xây cấu hình PC, xem giá theo khu vực,
 kiểm tra tương thích, lưu build theo tài khoản, quét linh kiện và hỏi trợ lý PC.
@@ -74,24 +74,24 @@ nếu cần tiếp tục huấn luyện model ngoài luồng chạy ứng dụng
 
 ## Công cụ phát triển VS Code/Codex
 
-- Mở **Extensions: Show Recommended Extensions** trong VS Code để cài Flutter/Dart, Python/Pylance, SQL Server, REST Client, PowerShell và YAML tooling được khai báo trong `.vscode/extensions.json`.
+- Mở **Extensions: Show Recommended Extensions** trong VS Code để cài Flutter/Dart, Google Colab, Python/Pylance, SQL Server, REST Client, PowerShell và YAML tooling được khai báo trong `.vscode/extensions.json`.
 - `.vscode/mcp.json` cung cấp Context7 để tra tài liệu và DBHub để duyệt SQL Server. DBHub chỉ cho phép truy vấn đọc, giới hạn tối đa 200 dòng và lấy thông tin kết nối từ `backend/.env` qua launcher cục bộ; không ghi chuỗi kết nối vào cấu hình. DBHub cần Node.js 22.5+, trong khi backend riêng vẫn hỗ trợ Node.js 20+.
 - Codex đọc hướng dẫn dự án từ `AGENTS.md`, skill từ `.agents/skills/`, agent profiles từ `.codex/agents/` và hook từ `.codex/hooks.json`. Hook chặn ba migration cũ không tương thích runtime; lệnh `ensure_schema.js` chỉ nhận nhắc nhở kiểm tra DB đích.
 - Plugin `pcbuild-context7` đóng gói skill tra tài liệu và MCP Context7. Để cài cho người dùng Codex khác trong workspace, chạy `codex plugin marketplace add ./` tại thư mục gốc, sau đó `codex plugin add pcbuild-context7@pcbuild-project-tools`. Endpoint Context7 có thể dùng không cần API key; API key miễn phí tăng hạn mức.
 - Codex yêu cầu duyệt/trust hook lần đầu qua `/hooks`. Chỉ trust hook sau khi xem nội dung `.codex/hooks.json` và `.codex/hooks/db-script-guard.cjs`.
 
-## Khởi động toàn bộ backend trên Windows
+## Khởi động Node API trên Windows
 
-Chạy file [start-full-backend.bat](./start-full-backend.bat) từ Explorer hoặc
-PowerShell tại thư mục dự án:
+Sau khi cấu hình `backend/.env` và cài dependencies, chạy API từ thư mục backend:
 
 ```powershell
-.\start-full-backend.bat
+cd backend
+npm start
 ```
 
-Launcher kiểm tra SQL rồi mở Node API ở cổng `3000`. Nạp model trong LM Studio
+API dùng SQL Server đã cấu hình và nghe ở cổng `3000`. Nạp model trong LM Studio
 riêng và cấu hình `LM_STUDIO_URL`, `LM_STUDIO_MODEL` cùng
-`LM_STUDIO_VISION_MODEL` trong `backend/.env`. Launcher không nạp model tự train.
+`LM_STUDIO_VISION_MODEL` trong `backend/.env`. Backend không nạp model tự train.
 
 Kiểm tra trạng thái:
 
@@ -142,34 +142,82 @@ model qua endpoint `LM_STUDIO_URL` trong cấu hình backend.
 
 ## Dữ liệu và giới hạn AI
 
-Runtime hiện tại dùng LM Studio; không adapter tự huấn luyện nào đang phục vụ
-app. Các adapter v5–v18 được giữ làm thử nghiệm offline. V18 Qwen3.5-4B đã resume
-từ checkpoint-40 trên Colab T4 sau khi quota được cấp lại và kết thúc ở bước
-160/306 (epoch 3.137). Best validation loss là `0.8902`, thấp hơn v17 (`0.9822`)
-trên cùng split. Adapter và metrics được lưu tại
-`MyDrive/PCBUILD/runs/pcbuild-qwen3.5-4b-qlora-v18-mb2-colab/checkpoints/final/`;
-adapter v17 vẫn được giữ nguyên. V18 chưa chạy held-out behavioral test nên vẫn
-là ứng viên offline, chưa được tích hợp vào app.
-Vision encoder chưa được fine-tune bằng ảnh linh kiện thật có nhãn. Detector
-YOLO riêng cần dataset ảnh linh kiện đã gán nhãn và tập test độc lập trước khi
-train/bật.
-SQL là nguồn dữ liệu có thẩm quyền cho giá, thông số, tương thích, công suất và
-dữ liệu tài khoản. Giá catalog ước tính được phân biệt với giá khu vực; biểu đồ
-và cảnh báo chỉ dùng giá có trong `dbo.market`. Biểu đồ không tự bịa điểm lịch sử:
-dữ liệu được tích lũy khi API ghi nhận giá theo thời gian.
+Runtime dùng LM Studio cho chat, nhận diện ảnh và AI Build dự phòng. Adapter,
+checkpoint và công cụ train/eval trong `training/` chỉ dùng ngoại tuyến; backend
+không nạp chúng. SQL Server là nguồn dữ liệu chuẩn cho tài khoản, catalog, giá,
+thông số và tương thích. Giá ước tính từ catalog luôn được phân biệt với giá thị
+trường; lịch sử giá chỉ hình thành từ dữ liệu SQL.
 
 Chi tiết về tập dữ liệu, train, đánh giá và hai notebook Colab cho QLoRA/detector
 ở [training/README.md](./training/README.md). API, SQL, Swagger và SMTP được mô tả
 trong [backend/README.md](./backend/README.md).
 
+## Chạy bản demo qua ngrok
+
+Giữ `backend/.env`, `tuan.yaml` và `minh.yaml` trên máy demo. Repository đã bỏ qua
+các file cấu hình này; không chép token ngrok, thông tin SQL, JWT hoặc SMTP vào
+Git. Tạo `backend/.env` từ `.env.example` và đặt `LM_STUDIO_URL` trỏ tới cổng
+Local Server cùng model khớp `LM_STUDIO_MODEL` và `LM_STUDIO_VISION_MODEL`.
+
+Mở Local Server trong LM Studio, nạp model đã cấu hình, rồi kiểm tra server:
+
+```powershell
+lms load <ten-model>
+lms server start --port 3105
+lms server status
+```
+
+Khởi động backend trên database đã xác nhận. `npm start` tự chạy bước đảm bảo
+schema tính năng; không dùng database production nếu chưa cho phép thay đổi schema.
+
+```powershell
+cd backend
+npm start
+Invoke-RestMethod http://localhost:3000/health
+```
+
+Hai file YAML v3 cấu hình hai `endpoints` riêng. Mở hai cửa sổ PowerShell để chạy
+từng agent; ngrok thay danh sách `endpoints` khi gộp nhiều file v3. Xem
+[tài liệu cấu hình ngrok v3](https://ngrok.com/docs/gateway/agent/config/v3).
+
+Cửa sổ thứ nhất chạy tunnel backend:
+
+```powershell
+ngrok config check --config="$env:USERPROFILE\minh.yaml"
+ngrok start --all --config="$env:USERPROFILE\minh.yaml"
+```
+
+Cửa sổ thứ hai chạy tunnel LM Studio ở cổng kiểm tra ngrok `4041`:
+
+```powershell
+$override = Join-Path $env:TEMP 'pcbuild-ngrok-agent-4041.yaml'
+$yaml = "version: 3`nagent:`n  web_addr: 127.0.0.1:4041`n"
+[System.IO.File]::WriteAllText($override, $yaml, [System.Text.UTF8Encoding]::new($false))
+ngrok config check --config="$env:USERPROFILE\tuan.yaml"
+ngrok start --all --config="$env:USERPROFILE\tuan.yaml,$override"
+```
+
+Dùng URL HTTPS của tunnel backend khi chạy Web hoặc điện thoại thật:
+
+```powershell
+flutter run -d chrome --dart-define=API_BASE_URL=https://<URL-backend-ngrok>
+```
+
+`localhost` chỉ dùng trên máy chạy backend; điện thoại cần URL HTTPS của tunnel
+hoặc địa chỉ LAN. Dừng API bằng `Ctrl+C`; dừng ngrok bằng `Ctrl+C` trong cửa sổ
+tunnel. Không ghi URL tunnel hoặc nội dung YAML vào mã nguồn.
+
 ## Kế hoạch mở rộng marketplace và cộng đồng
 
 Kiến trúc, MVP, API và các giai đoạn triển khai website mua bán/trao đổi/build PC
 được ghi trong [docs/marketplace-community-roadmap.md](./docs/marketplace-community-roadmap.md).
+Brief tiếng Việt để tạo giao diện trong Figma ở
+[docs/figma-marketplace-brief.txt](./docs/figma-marketplace-brief.txt).
 
 ## Kiểm tra và build
 
 ```powershell
+flutter pub get
 flutter analyze
 flutter test
 flutter build web
@@ -180,35 +228,65 @@ flutter build apk --debug
 cd backend
 npm test
 node --check server.js
+npm run test:sql-integration
 ```
 
-Sau lần tách module: `flutter analyze` sạch, `flutter test` đạt 20/20, backend
-`npm test` đạt 15/15, kiểm tra cú pháp 28 file JavaScript và `flutter build web`
-đều thành công. V18 có validation loss `0.8902` trên cùng split, thấp hơn v17
-`0.9822`; behavioral held-out evaluation của v18 vẫn đang chờ chạy trước khi
-cân nhắc thay provider runtime. Notebook [PCBUILD_Colab_QLoRA_v20.ipynb](./PCBUILD_Colab_QLoRA_v20.ipynb)
-thử direct-answer refinement từ v18. Lượt micro-batch 2 dừng ở bước 0/90 do
-CUDA OOM, không có checkpoint hoặc kết quả eval. Notebook retry dùng micro-batch 1 × accumulation 4, thư mục Drive riêng và preflight yêu cầu ít nhất 10 GiB VRAM trống. Phiên Colab gần nhất báo thiếu quota; v20 chưa train thành công và chưa có metric. Smoke scan
-trước đây dùng ảnh tổng hợp, chưa đại diện cho ảnh sản phẩm thật.
+Kiểm tra gần nhất ngày 2026-12-05:
+
+- `flutter analyze`: không có cảnh báo hoặc lỗi.
+- `flutter test`: đạt 21/21.
+- `flutter build web` và `flutter build apk --debug`: thành công.
+- Backend `npm test`: đạt 40/40; cú pháp 38 file JavaScript của dự án đạt.
+- Python `unittest` trong `training/tests/`: đạt 10/10.
+- `npm run test:sql-integration`: đọc 45.525 bản ghi tham khảo và 2.000 ví dụ từ SQL; bước này kiểm tra prompt bằng LM Studio giả lập.
+
+Kiểm tra runtime trên máy demo:
+
+- Backend chạy cổng `3000`; health và đọc catalog SQL hoạt động. Bootstrap schema hoàn tất.
+- Smoke test đăng ký, đăng nhập và chat AI bằng tài khoản tổng hợp đạt HTTP 200; tài khoản được xóa sau kiểm tra.
+- Smoke test quét ảnh minh họa qua tunnel đạt HTTP 201 (tạo bản quét, 4 ứng viên SQL) sau 141 giây; tài khoản và dữ liệu thử đã được xóa.
+- LM Studio chạy cổng `3105`; hai model khả dụng. Chat qua backend và trực tiếp qua tunnel đều sinh phản hồi.
+- Hai tunnel ngrok cho backend và LM Studio hoạt động; health, đọc catalog và danh sách model trả kết quả qua HTTPS.
+- Không gửi email SMTP thật và không chạy huấn luyện model.
+
+Giới hạn kiểm tra nền tảng trên máy Windows này:
+
+- APK Android biên dịch được; Flutter chưa thấy thiết bị Android, và `flutter doctor` báo chưa xác nhận Android SDK licenses.
+- Chưa build ứng dụng desktop Windows vì máy thiếu Visual Studio với workload C++.
+- Chưa build Linux, macOS hoặc iOS trên máy Windows này; cần môi trường Linux hoặc macOS/Xcode tương ứng.
+
+GitHub Actions trong `.github/workflows/kiem-tra.yml` chạy analyzer/test Flutter và
+build Web, Android, Linux, Windows, macOS, iOS trên runner của từng hệ điều hành.
+iOS được biên dịch không ký để kiểm tra mã nguồn; phát hành lên cửa hàng và chạy
+trên thiết bị thật cần thêm bước ký/phân phối và kiểm thử thiết bị.
+
+Adapter và checkpoint trong `training/` vẫn là artifact ngoại tuyến. Chi tiết về dữ liệu và quy trình huấn luyện nằm trong [training/README.md](./training/README.md).
 
 ## Cấu trúc chính
 
 ```text
-lib/main.dart                Flutter library entrypoint và part declarations
-lib/app/, lib/screens/       App shell và màn hình theo tính năng
-lib/widgets/, lib/models/    Widgets dùng chung và model phía client
-lib/api_client.dart          HTTP/session core của REST client
-lib/api_client/              API endpoint extensions theo domain
-backend/server.js            Khởi tạo HTTP server và SQL schema runtime
-backend/routes/              Route handlers theo domain
-backend/auth.js              JWT và chức năng tài khoản/email
-backend/ai-service.js        Adapter LM Studio, prompt và vision
-backend/build-service.js     Logic build, power và compatibility
-backend/sql-models.js        Facade SQL persistence
-backend/sql/                  Connection/schema và query theo domain
-training/                    Dataset, checkpoint và công cụ train ngoại tuyến
-start-full-backend.bat       Khởi động SQL-backed API trên Windows
+lib/main.dart                         Điểm vào Flutter (tên bắt buộc của Flutter)
+lib/ung_dung/                         Khởi chạy ứng dụng, giao diện chính, điều hướng
+lib/tinh_nang/                        Màn hình theo chức năng: build, giá, quét, tư vấn...
+lib/dich_vu/api/                      Các lời gọi REST, chia theo tài khoản/giá/build/AI
+lib/mo_hinh/                          Kiểu dữ liệu phía Flutter
+lib/dung_chung/                       Thành phần giao diện dùng lại
+lib/cau_hinh/                         Cấu hình client
+backend/server.js                     Điểm vào Node.js (npm start cần tên này)
+backend/duong_dan_api/                Điều phối và xử lý từng nhóm API
+backend/dich_vu/                      Tài khoản/bảo mật, AI, tương thích và HTTP
+backend/kho_sql.js                    Điểm gom các thao tác SQL
+backend/kho_sql/                      Truy vấn SQL theo tài khoản/giá/build/hoạt động
+backend/kiem_thu/                     Kiểm thử tự động backend
+training/                             Notebook và công cụ huấn luyện ngoại tuyến
+android/, ios/, web/, windows/...     Thư mục nền tảng do Flutter/SDK yêu cầu
 ```
+
+Tên thư mục mã nguồn riêng của dự án dùng tiếng Việt không dấu để dễ tìm và
+tránh lỗi đường dẫn trên Windows. Giữ nguyên các tên điểm vào và thư mục nền
+tảng mà Flutter, Android Studio, Xcode và công cụ huấn luyện yêu cầu.
+Chi tiết cách lần theo một chức năng từ màn hình đến SQL/LM Studio ở
+[docs/so_do_cau_truc.md](./docs/so_do_cau_truc.md).
 
 Không commit `backend/.env`, mật khẩu SQL, JWT secret hoặc SMTP app password.
 

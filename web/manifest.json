@@ -1,11 +1,11 @@
 {
-    "name": "appbuildpc",
-    "short_name": "appbuildpc",
+    "name": "PCBuild",
+    "short_name": "PCBuild",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "PCBuild giúp bạn xây dựng và kiểm tra cấu hình máy tính.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

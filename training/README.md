@@ -1,10 +1,10 @@
-# Huấn luyện AI PCBUILD
+# Huấn luyện AI PCBuild
 
 ## Adapter lưu trữ, không dùng trong app hiện tại
 
 Runtime hiện dùng LM Studio cho toàn bộ tác vụ AI. Các adapter và dữ liệu train
-trong thư mục này được giữ lại để tiếp tục huấn luyện sau; `start-full-backend.bat`
-không nạp adapter.
+trong thư mục này được giữ lại để tiếp tục huấn luyện sau; backend khởi chạy riêng
+bằng `cd backend` rồi `npm start` và không nạp adapter.
 
 - Model nền: `Qwen/Qwen3.5-2B`.
 - Adapter gần nhất từng dùng trước khi chuyển sang LM Studio:
@@ -186,6 +186,25 @@ training thật.
 
 ## Google Colab
 
+### VS Code Colab kernel và notebook v27
+
+Trong VS Code, cài extension `google.colab`, mở
+`PCBUILD_Colab_QLoRA_v27_OpenParts.ipynb`, rồi chọn **Select Kernel → Colab →
+Auto Connect**. Đăng nhập Google trong VS Code nếu được yêu cầu và chọn runtime
+có GPU. Chạy notebook theo thứ tự: cell đầu mount Google Drive, cell tiếp theo
+xác minh bundle và hướng dẫn dùng **Upload to Colab** nếu runtime chưa có bundle.
+Cell GPU kiểm tra Colab và Drive trước khi tiếp tục, nên kernel local sẽ bị từ
+chối.
+
+V27 khởi tạo từ adapter v11 đã có trong bundle, không phụ thuộc vào một run v25
+trên Drive. Run dùng 2.374 prompt (374 ví dụ PCBUILD đã rà soát và 2.000 ví dụ
+PC-parts có context), tối đa 6 epochs, QLoRA NF4 và batch benchmark theo VRAM. Checkpoint được
+mirror lên Drive tại
+`MyDrive/PCBUILD/runs/pcbuild-qwen3.5-2b-qlora-v27-open-parts-colab-intensive/`
+để có thể resume. Run chỉ vượt quality gate khi `eval_loss < 0.5`; đây là mục
+tiêu cần đo trên Colab, không phải kết quả đã đạt. Adapter vẫn là artifact
+offline và không được đưa vào app chỉ dựa trên validation loss.
+
 Hai notebook tách riêng huấn luyện adapter ngôn ngữ và detector ảnh:
 
 - [PCBUILD_Colab_QLoRA.ipynb](./PCBUILD_Colab_QLoRA.ipynb) gộp 203 ví dụ
@@ -236,16 +255,84 @@ Hai notebook tách riêng huấn luyện adapter ngôn ngữ và detector ảnh:
   test, vì vậy vẫn là ứng viên offline và chưa được tích hợp vào app.
 - [PCBUILD_Colab_QLoRA_v20.ipynb](../PCBUILD_Colab_QLoRA_v20.ipynb) thử direct-answer
   refinement từ adapter v18. Lượt đầu với micro-batch 2 dừng ở bước 0/90 do
-  CUDA OOM; không có checkpoint hoặc kết quả eval nên chưa được tính là run
-  thành công. Bản retry dùng micro-batch 1 × accumulation 4 (effective batch 4),
-  learning rate `2e-6`, tối đa 2 epochs, lưu vào thư mục Drive riêng và dừng sớm
-  theo validation. Cell kiểm tra GPU và ít nhất 10 GiB VRAM trống trước khi cài thư viện/train.
-  Notebook dùng 203 ví dụ general và 52 ví dụ corrective, thêm chỉ thị trả lời
-  trực tiếp vào system prompt. Suffix có thể làm thay đổi ví dụ bị loại sau
-  encode/truncation; notebook in số lượng encoded để đối chiếu, nhưng số lượng
-  giống nhau không chứng minh validation membership giống hệt. Cần held-out
-  behavioral evaluation riêng trước mọi quyết định dùng adapter. Phiên Colab
-  gần nhất báo thiếu quota; v20 chưa train thành công, chưa có metric hay adapter.
+  CUDA OOM. Bản retry micro-batch 1 × accumulation 4 (effective batch 4),
+  learning rate `2e-6`, đã hoàn tất 90 bước/2 epochs trên Tesla T4. Sau encoding,
+  run có 202 ví dụ (178 train/24 validation), train loss `0.6957`, best validation
+  loss `0.9459`; adapter và metrics nằm tại
+  `MyDrive/PCBUILD/runs/pcbuild-qwen3.5-4b-qlora-v20-direct-answer-mb1-colab/checkpoints/final/`.
+  V18 có 231 ví dụ encoded, nên validation membership khác và loss không thể
+  so sánh trực tiếp. Notebook dùng 203 ví dụ general và 52 corrective trước
+  encoding; suffix trả lời trực tiếp làm thay đổi số ví dụ còn assistant token
+  sau truncation. Held-out behavioral evaluation chưa hoàn tất: lần trước cell
+  đánh giá lỗi vì Pillow 12.3.0 không khớp binary runtime 11.3.0. Notebook v20
+  hiện dùng AutoTokenizer cho các ca text-only, tránh nạp image processor/Pillow;
+  cần chạy lại cell evaluation. Adapter v20 vẫn là ứng viên offline, chưa được
+  tích hợp vào app.
+- [PCBUILD_Colab_QLoRA_v21_2B_LowMem.ipynb](../PCBUILD_Colab_QLoRA_v21_2B_LowMem.ipynb)
+  là run kế tiếp cho máy cấu hình thấp: chạy trên Google T4, dùng base
+  `Qwen/Qwen3.5-2B`, seed adapter v11, QLoRA NF4 4-bit, micro-batch 1 ×
+  accumulation 4, gradient checkpointing và tối đa 2 epochs. Run không thêm
+  suffix prompt nên giữ nguyên 255 ví dụ trước encoding; output/checkpoint lưu
+  trong Drive dưới tên v21 riêng. Colab đã trả `QUALITATIVE 11/11` sau khi
+  evaluator được sửa để nhận cách diễn đạt BIOS tương đương và không tính cụm
+  cấm khi câu trả lời phủ định cụm đó. Report được ghi tại
+  `MyDrive/PCBUILD/runs/pcbuild-qwen3.5-2b-qlora-v21-lowmem-colab/qualitative_eval.json`.
+  Kiểm tra mở rộng tại máy RTX 4050 chạy 52 tình huống/56 lượt; sau khi đọc lại
+  toàn bộ câu trả lời, có 35 đạt, 8 một phần và 13 lỗi. Các lỗi chính là trộn
+  margin PSU, coi `recommendedPsuW` là mức của hãng khi `manufacturerMinimumW`
+  null, cùng hướng dẫn cắt điện ngay trong DDR5 memory training. V21 không đạt
+  gate mở rộng, vẫn là artifact offline và chưa tích hợp runtime. Report thô
+  cùng phần review được lưu tại
+  `evaluation_reports/pcbuild_v21_extended_20261104T174956Z.json`.
+- [PCBUILD_Colab_QLoRA_v22_2B_LowMem.ipynb](../PCBUILD_Colab_QLoRA_v22_2B_LowMem.ipynb)
+  tạo ứng viên mới từ seed v11 trên Google Colab T4, giữ Qwen3.5-2B QLoRA NF4
+  4-bit, micro-batch 1 và effective batch 4. Run thêm 27 corrective examples
+  trong `data/pc_safety_v13.jsonl` vào 203 general + 52 corrective v12, tổng
+  282 ví dụ trước encoding. Bộ evaluation mở rộng v21 không được gộp vào train;
+  sau khi tải adapter về cần chạy lại bộ regression và một holdout mới. Notebook
+  chưa được chạy vì Colab runtime chưa nhận bundle ở `/content`; không có
+  checkpoint v22. Adapter vẫn offline, chưa tích hợp runtime.
+- [PCBUILD_Colab_QLoRA_v23_2B_GpuOptimized.ipynb](../PCBUILD_Colab_QLoRA_v23_2B_GpuOptimized.ipynb)
+  là notebook mới sau khi rà soát bốn notebook cũ và toàn bộ pipeline train.
+  V23 bắt đầu từ v11 vì v21 trượt suite mở rộng và v22 chưa chạy; dùng Qwen3.5-2B
+  NF4 4-bit, giữ footprint phù hợp inference 6 GB. System prompt train được rút
+  gọn nhưng giữ ràng buộc SQL/PSU/an toàn: với tokenizer local, 346/346 ví dụ còn
+  assistant target ở `max_length=768`; bản 282 mẫu trước v14 cũng không bị cắt.
+  Trong 72 mẫu `pc_safety_corrections.jsonl`, 8 PSU prompt có số liệu khác nhau
+  nhưng cùng đáp án số cố định; v23 loại chúng và dùng 64 mẫu đã rà soát từ v14.
+  Trước train, notebook benchmark micro-batch 1/2/4/8 (tối đa 16 trên GPU lớn)
+  cùng chế độ gradient checkpointing, chọn throughput token/giây cao nhất dưới
+  ngưỡng 86% VRAM; effective batch tự chọn theo GPU, group theo độ dài, dùng hai
+  DataLoader workers/prefetch, log mỗi 5 bước và save/eval mỗi 16 bước. Notebook
+  ghi VRAM peak và telemetry `nvidia-smi` trong lúc train; không khẳng định GPU
+  luôn ở 100% vì Colab GPU/runtime thay đổi. Bundle v23 chỉ chứa bốn nguồn dữ liệu
+  đã chọn và system prompt v23; evaluation suites vẫn nằm ngoài gói. Lượt Colab
+  T4 đã hoàn tất nhưng chỉ đạt `QUALITATIVE 6/11`. PSU, giá SQL và hai ca scan
+  đạt; mismatch socket, pinout cáp modular, BIOS và DDR5 còn thiếu/sai ý. Câu mùi
+  khét khuyên dừng và ngắt điện an toàn nhưng thiếu từ “kỹ thuật viên” mà checker
+  yêu cầu. Report nằm tại
+  `MyDrive/PCBUILD/runs/pcbuild-qwen3.5-2b-qlora-v23-gpu-optimized-colab/qualitative_eval_v23.json`.
+  V23 chưa đạt gate; adapter tiếp tục là artifact offline.
+- [PCBUILD_Colab_QLoRA_v24_2B_SafetyRepair.ipynb](../PCBUILD_Colab_QLoRA_v24_2B_SafetyRepair.ipynb)
+  là lượt fine-tune sửa lỗi từ adapter v23 trên Google GPU, không dùng GPU laptop.
+  Notebook dùng lại bundle v23 đã lưu trên Drive, giữ 346 ví dụ replay và thêm 20
+  correction prompts mới; tổng 366 prompt. T4 dùng effective batch 4, learning
+  rate `5e-7`, 2 epoch và batch benchmark với ngưỡng VRAM 82%. System prompt v24
+  yêu cầu báo mismatch đã biết trước khi nêu linh kiện thiếu, đồng thời ghi rõ
+  pinout/model PSU, model/revision BIOS, hướng dẫn memory training và bước gọi kỹ
+  thuật viên khi có nguy cơ điện. Suite 56 lượt và fresh holdout 22 lượt không
+  nằm trong train. V24 đã chạy trên T4 và đạt `QUALITATIVE 9/11`. Câu JSON
+  ambiguous scan trong output hiển thị hợp lệ nhưng bị checker báo trượt; BIOS
+  thiếu câu từ chối đoán/flash. Report nằm tại
+  `MyDrive/PCBUILD/runs/pcbuild-qwen3.5-2b-qlora-v24-safety-repair-colab/qualitative_eval_v24.json`.
+  V24 chưa được dùng trong app.
+- [PCBUILD_Colab_QLoRA_v25_2B_BiosRepair.ipynb](../PCBUILD_Colab_QLoRA_v25_2B_BiosRepair.ipynb)
+  là lượt repair ngắn từ adapter v24: 8 ví dụ BIOS mới, tổng 374 prompt, 1 epoch,
+  learning rate `3e-7`, T4 effective batch 4 và ngưỡng benchmark VRAM 82%.
+  Notebook nhúng correction data/prompt, dùng lại bundle v23 và adapter v24 trên
+  Drive nên không cần upload ZIP lớn mới. Notebook kiểm tra riêng JSON scan theo
+  schema; suite 56 lượt và holdout 22 lượt vẫn ngoài train. V25 chưa chạy; phải
+  chạy qualitative, suite mở rộng và holdout trước khi chọn ứng viên.
 - Có thể mở notebook QLoRA trong VS Code với extension Colab, nhưng phải chọn
   kernel Colab remote T4; kernel Python local không có `google.colab` hoặc
   Google Drive mount. Khi một run bị ngắt, kết nối lại runtime T4 và chạy các
@@ -260,13 +347,15 @@ Hai notebook tách riêng huấn luyện adapter ngôn ngữ và detector ảnh:
 Tạo gói source để upload lần đầu:
 
 ```powershell
-py -3.11 training\make_colab_bundle.py --output "$env:TEMP\pcbuild-colab-bundle.zip"
+py -3.11 training\make_colab_bundle.py --output training\colab-bundles\pcbuild-colab-bundle-v23.zip
 ```
 
-Gói chỉ gồm script train/eval, JSONL synthetic hiện có và các file adapter v11
-cần cho baseline; không chứa `.env`, thông tin tài khoản hay các checkpoint
-khác. Upload notebook lên Colab đã đăng nhập, chọn GPU runtime, rồi upload gói
-khi notebook yêu cầu. Notebook mount Google Drive và lưu dưới
+Gói gồm các script offline train/eval và dataset được chọn: `pc_sft.jsonl`,
+corrective v12/v13/v14, system prompt v23 và adapter seed v11. Gói loại bộ PSU
+cũ có nhãn số không khớp, evaluation suites, `.env`, dữ liệu người dùng và
+checkpoint không liên quan. Upload qua VS Code Colab Explorer tới
+`/content/pcbuild-colab-bundle-v23.zip`, sau đó chọn môi trường Google Colab có
+GPU và chạy notebook. Notebook kết nối Google Drive và lưu kết quả tại
 `MyDrive/PCBUILD/runs/`. Train chạy trên ổ tạm Colab để nhanh; checkpoint QLoRA
 được mirror mỗi 8 bước, log/heartbeat ghi mỗi bước, và notebook tự resume khi
 chạy lại nếu fingerprint dữ liệu, seed adapter và cấu hình khớp. Detector lưu

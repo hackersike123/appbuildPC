@@ -1,11 +1,12 @@
 {
-  "name": "pcbuild-local-api",
+  "name": "pcbuild-api",
   "private": true,
   "version": "1.0.0",
-  "description": "PCBUILD LOCAL API with SQL Server persistence",
+  "description": "API PCBuild dùng SQL Server để lưu trữ dữ liệu.",
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
+    "test:sql-integration": "node kiem_thu/ai_sql_integration.js",
     "migrate:json-to-sql": "node migrate-json-to-sql.js"
   },
   "dependencies": {
