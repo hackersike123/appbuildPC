@@ -75,6 +75,13 @@ function pcChatNeedsExpertReview(messages, completion) {
   const latestQuestion = [...messages].reverse().find((item) => item?.role === 'user')?.content;
   const question = String(latestQuestion || '').toLowerCase();
   const answer = completionText(completion).toLowerCase();
+  const normalizedQuestion = question.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  const normalizedAnswer = answer.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  if (/gpu|vga|rtx|gtx|card man hinh|card do hoa/.test(normalizedQuestion)) {
+    const claimsGpuSocket = /(?:gpu|vga|graphics card|card man hinh|card do hoa).{0,100}(?:can|phai|dung|tuong thich).{0,60}socket|socket.{0,80}(?:cua gpu|cho gpu|gpu)/i.test(normalizedAnswer);
+    const deniesGpuSocket = /(?:gpu|vga|graphics card|card man hinh|card do hoa).{0,50}(?:khong can|khong dung|khong phu thuoc).{0,40}socket/i.test(normalizedAnswer);
+    if (claimsGpuSocket && !deniesGpuSocket) return true;
+  }
   if (/modular.{0,35}(psu|nguồn|power supply)|(psu|nguồn).{0,35}modular|dây.{0,35}(modular|nguồn)/i.test(question)) {
     return !/pinout|sơ đồ chân|đúng model|đúng sku|nhà sản xuất xác nhận/i.test(answer);
   }
@@ -124,6 +131,7 @@ function removeHandoffMarker(completion) {
 async function requestProjectLmStudio(messages, {
   task = 'chat',
   requestOptions = {},
+  shouldFallback,
 } = {}) {
   const lmStudioUrl = String(process.env.LM_STUDIO_URL || '').replace(/\/$/, '');
   const lmStudioModel = String((task === 'scan'
@@ -138,14 +146,38 @@ async function requestProjectLmStudio(messages, {
     error.statusCode = 503;
     throw error;
   }
-  return requestOpenAICompatibleChat({
+  const request = (promptMessages, options = lmStudioRequestOptions) => requestOpenAICompatibleChat({
     url: lmStudioUrl,
     model: lmStudioModel,
-    messages: addLmStudioExpertInstructions(messages, task),
-    requestOptions: lmStudioRequestOptions,
+    messages: promptMessages,
+    requestOptions: options,
     provider: 'LM Studio',
     apiKey: process.env.LM_STUDIO_API_KEY
   });
+  const promptedMessages = addLmStudioExpertInstructions(messages, task);
+  const completion = await request(promptedMessages);
+  if (typeof shouldFallback !== 'function' || !shouldFallback(messages, completion)) return completion;
+
+  const reviewed = await request([
+    ...promptedMessages,
+    { role: 'assistant', content: completionText(completion) },
+    {
+      role: 'user',
+      content: 'Hãy rà soát câu trả lời vừa rồi trước khi gửi: loại bỏ mọi khẳng định không có căn cứ hoặc sai quan hệ kỹ thuật; dùng đúng dữ liệu SQL; nếu thiếu mã/thông số thì hỏi người dùng. Với GPU, socket chỉ dùng cho CPU với mainboard/tản nhiệt, không gán socket CPU cho GPU. Hãy viết lại câu trả lời ngắn gọn bằng tiếng Việt.'
+    }
+  ], { ...lmStudioRequestOptions, temperature: 0.15 });
+  if (!shouldFallback(messages, reviewed)) return reviewed;
+
+  const latestQuestion = [...messages].reverse().find((message) => message?.role === 'user')?.content || '';
+  const userQuestion = String(latestQuestion || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
+  const safeMessage = /modular|pinout|day nguon/.test(userQuestion)
+    ? 'Mình chưa thể xác nhận dây modular an toàn nếu chưa biết đúng model PSU và sơ đồ pinout của nhà sản xuất. Vui lòng gửi mã đầy đủ trên PSU và dây; đừng cắm dây chưa được xác minh.'
+    : /gpu|vga|rtx|gtx|card man hinh|card do hoa/.test(userQuestion)
+      ? 'Để kiểm tra nâng cấp GPU, vui lòng gửi model GPU định lắp cùng model CPU, mainboard, PSU và case hiện tại. Socket là tiêu chí ghép CPU với mainboard/tản nhiệt; GPU cần khe PCIe và phải vừa case, còn công suất/đầu cấp điện PSU cần đối chiếu. Mình sẽ đánh dấu rõ phần nào SQL còn thiếu.'
+      : 'Mình chưa đủ dữ liệu SQL để xác nhận chính xác. Bạn gửi model/mã linh kiện liên quan và cấu hình hiện tại, mình sẽ đối chiếu từng tiêu chí và nói rõ thông số nào còn thiếu.';
+  const fallbackMessage = reviewed?.choices?.[0]?.message;
+  if (fallbackMessage) fallbackMessage.content = safeMessage;
+  return reviewed;
 }
 
 function appendSystemContext(messages, context) {
@@ -194,7 +226,7 @@ function hasVisibleSkuEvidence(product, vision) {
 function addLmStudioInitialVisionInstructions(messages) {
   return appendSystemContext(messages, [
     'Bạn là bộ nhận diện hình ảnh PC của PCBUILD. Phân loại linh kiện; đọc nguyên văn mọi chữ/model/SKU rõ; nhận diện hãng, họ sản phẩm và mô tả đặc điểm nhìn thấy để lượt sau so với catalog SQL.',
-    'Không khẳng định model cụ thể nếu không nhìn thấy bằng chứng. Nếu ảnh chỉ thấy hãng hoặc dòng chung, vẫn ghi brand/modelFamily/visualDescription để tạo danh sách gợi ý gần giống, nhưng giảm confidence và nêu giới hạn.',
+    'Chỉ ghi nguyên văn những chữ nhìn thấy rõ. Với chữ nhỏ/mờ hoặc các ký tự dễ nhầm, ghi rõ OCR chưa chắc hoặc để trống; không tự sửa chữ thành tên công nghệ/thông số. Không khẳng định model cụ thể nếu không nhìn thấy bằng chứng. Nếu ảnh chỉ thấy hãng hoặc dòng chung, vẫn ghi brand/modelFamily/visualDescription để tạo danh sách gợi ý gần giống, nhưng giảm confidence và nêu giới hạn.',
     'Chỉ trả JSON đúng schema: {"componentType":string|null,"visibleText":string,"brand":string|null,"modelFamily":string|null,"visualDescription":string,"confidence":number,"summary":string}. componentType chỉ dùng CPU, MAINBOARD, GPU, RAM, SSD, PSU, CASE, TẢN NHIỆT hoặc null. Không thêm markdown hay văn bản ngoài JSON.'
   ].join('\n'));
 }

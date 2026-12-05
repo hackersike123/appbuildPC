@@ -185,10 +185,15 @@ class MarketCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Nhịp giá thị trường',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                const Expanded(
+                  child: Text(
+                    'Nhịp giá thị trường',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
+                const SizedBox(width: 8),
                 const Tag('HÔM NAY'),
               ],
             ),
@@ -274,7 +279,9 @@ class QuickCard extends StatelessWidget {
         children: [
           Icon(icon, color: mint),
           const SizedBox(width: 10),
-          Text(text),
+          Expanded(
+            child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
         ],
       ),
     ),
@@ -879,9 +886,49 @@ class ChatBubble extends StatelessWidget {
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [Text(text, style: const TextStyle(fontSize: 12))],
+      children: [
+        Text.rich(
+          _chatMessageSpan(text),
+          style: const TextStyle(fontSize: 12),
+        ),
+      ],
     ),
   );
+}
+
+TextSpan _chatMessageSpan(String source) {
+  final normalized = source
+      .replaceAllMapped(RegExp(r'^\s*#{1,6}\s+', multiLine: true), (_) => '')
+      .replaceAllMapped(RegExp(r'^\s*[-*]\s+', multiLine: true), (_) => '• ');
+  final spans = <InlineSpan>[];
+  final pattern = RegExp(r'\*\*([^*\n]+)\*\*|`([^`\n]+)`|\*([^*\n]+)\*');
+  var offset = 0;
+  for (final match in pattern.allMatches(normalized)) {
+    if (match.start > offset) {
+      spans.add(TextSpan(text: normalized.substring(offset, match.start)));
+    }
+    final bold = match.group(1);
+    final code = match.group(2);
+    final italic = match.group(3);
+    spans.add(
+      TextSpan(
+        text: bold ?? code ?? italic ?? match.group(0),
+        style: bold != null
+            ? const TextStyle(fontWeight: FontWeight.bold)
+            : code != null
+            ? const TextStyle(
+                fontFamily: 'monospace',
+                backgroundColor: Color(0x2235E0C1),
+              )
+            : const TextStyle(fontStyle: FontStyle.italic),
+      ),
+    );
+    offset = match.end;
+  }
+  if (offset < normalized.length) {
+    spans.add(TextSpan(text: normalized.substring(offset)));
+  }
+  return TextSpan(children: spans);
 }
 
 class SavedCard extends StatelessWidget {

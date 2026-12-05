@@ -202,20 +202,28 @@ class _HomeTabState extends State<HomeTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Xin chào, ${ApiClient.instance.currentUser?['name'] ?? 'bạn'} 👋',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Sẵn sàng lên cấu hình mới?',
-                    style: TextStyle(color: muted, fontSize: 12),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Xin chào, ${ApiClient.instance.currentUser?['name'] ?? 'bạn'} 👋',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Sẵn sàng lên cấu hình mới?',
+                      style: TextStyle(color: muted, fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 12),
               InkWell(
                 onTap: _openNotifications,
                 borderRadius: BorderRadius.circular(20),
@@ -280,15 +288,24 @@ class _HomeTabState extends State<HomeTab> {
           ),
           const SizedBox(height: 18),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Lối vào nhanh',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              const Expanded(
+                child: Text(
+                  'Lối vào nhanh',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
               ),
-              Text(
-                'Tối ưu một tay',
-                style: TextStyle(color: muted, fontSize: 11),
+              const SizedBox(width: 8),
+              const Flexible(
+                child: Text(
+                  'Tối ưu một tay',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(color: muted, fontSize: 11),
+                ),
               ),
             ],
           ),

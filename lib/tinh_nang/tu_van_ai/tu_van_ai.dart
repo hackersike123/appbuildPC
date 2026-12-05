@@ -79,7 +79,7 @@ class _ChatTabState extends State<ChatTab> {
 
   @override
   Widget build(BuildContext context) => Shell(
-    title: 'BuildMate AI',
+    title: 'PCBuild Coach',
     subtitle: '● Trực tuyến • hiểu giá địa phương',
     action: TextButton(
       onPressed: sending ? null : _clearConversation,
@@ -138,7 +138,7 @@ class _ChatTabState extends State<ChatTab> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         ),
                         SizedBox(width: 10),
-                        Text('Đang chờ BuildMate trả lời…'),
+                        Text('Đang chờ PCBuild Coach trả lời…'),
                       ],
                     ),
                   ),
@@ -258,7 +258,7 @@ class _ChatTabState extends State<ChatTab> {
         final message = firstChoice is Map ? firstChoice['message'] : null;
         final content = message is Map ? message['content'] : null;
         if (content is! String || content.trim().isEmpty) {
-          throw ApiException('BuildMate không trả về nội dung hợp lệ.');
+          throw ApiException('PCBuild Coach không trả về nội dung hợp lệ.');
         }
         answer = content;
       } else {
@@ -430,7 +430,7 @@ class _ChatTabState extends State<ChatTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${proposal['name'] ?? 'BuildMate'} • ${components.length}/8 linh kiện',
+                  '${proposal['name'] ?? 'PCBuild'} • ${components.length}/8 linh kiện',
                 ),
                 if (proposalBudget > budget) ...[
                   const SizedBox(height: 4),
@@ -487,7 +487,7 @@ class _ChatTabState extends State<ChatTab> {
     String? createdBuildId;
     try {
       final created = await ApiClient.instance.createBuild(
-        name: proposal['name']?.toString() ?? 'BuildMate AI',
+        name: proposal['name']?.toString() ?? 'PCBuild',
         budget: (parseApiNumber(proposal['budget']) ?? budget).round(),
         areaId: areaId,
       );

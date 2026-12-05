@@ -6,7 +6,7 @@ API Node.js native HTTP. Runtime hiện tại truy cập SQL Server qua facade
 
 ## Cấu trúc backend
 
-- `server.js` khởi tạo HTTP server và bootstrap schema runtime.
+- `server.js` kiểm tra schema tiếng Việt và chỉ mở HTTP khi SQL sẵn sàng.
 - `duong_dan_api/` chia endpoint theo hệ thống, tài khoản, cấu hình, quét, tư vấn và hỗ trợ; `dieu_phoi.js` điều phối request.
 - `dich_vu/` chứa bảo mật/tài khoản, HTTP, AI và logic cấu hình/tương thích.
 - `kho_sql.js` là facade; `kho_sql/` chia truy vấn theo tài khoản, linh kiện, cấu hình, cảnh báo, hoạt động và thị trường.
@@ -20,8 +20,8 @@ Sau khi cấu hình `.env` và cài dependencies, chạy từ thư mục backend
 npm start
 ```
 
-Node API kết nối SQL Server từ xa và nghe ở cổng `3000`. Chỉ chạy với database
-đích đã xác nhận vì runtime tự kiểm tra/nâng schema tính năng khi khởi động.
+Node API kết nối SQL Server từ xa và nghe ở cổng `3000`. Runtime kiểm tra schema
+tiếng Việt và từ chối khởi động nếu còn thiếu bảng hoặc view tương thích.
 Model LM Studio cần được nạp sẵn qua Local Server theo cấu hình `LM_STUDIO_URL`;
 backend không khởi động model tự huấn luyện.
 
@@ -124,12 +124,12 @@ prompt vision. Chỉ lưu
 SKU khi ID cuối cùng khớp catalog SQL, confidence >= 0,9 và nội dung không mơ hồ.
 Ảnh quá lớn được báo lỗi 413/422 rõ ràng thay vì lỗi parse chung.
 
-Chat nhận catalog, build hiện tại và ví dụ hướng dẫn PC lưu trong
-`dbo.ai_pc_examples`. Snapshot tham khảo tĩnh được lưu riêng trong
-`dbo.ai_external_parts_reference`, còn dữ liệu SFT trong
-`dbo.ai_training_examples`; hai bảng này không thay thế `dbo.products`, giá
-`dbo.market`, hay logic tương thích. Chỉ dùng snapshot khi người dùng hỏi rõ về
-bộ tham khảo; luôn giữ provenance và không coi snapshot là giá/catalog hiện hành.
+Chat nhận catalog, build hiện tại và ví dụ hướng dẫn PC lưu trong các bảng tiếng
+Việt `linh_kien`, `cau_hinh` và `vi_du_tu_van_ai`. Snapshot tham khảo tĩnh được
+lưu riêng trong `tham_khao_linh_kien_ai`, còn dữ liệu SFT trong
+`du_lieu_huan_luyen_ai`; hai nguồn AI này không thay thế catalog, giá hay logic
+tương thích. Các view có tên tiếng Anh chỉ duy trì tương thích với API và công
+cụ đọc dữ liệu cũ.
 Build được ghép từ SQL trước, LM Studio chỉ tạo phương án dự phòng khi SQL
 không có cấu hình hợp lệ. Với câu hỏi nguồn của build đã lưu, backend trả tóm
 tắt theo `powerAssessment` SQL để giữ đúng khoảng dư/thiếu; không lấy `marginW`
@@ -142,7 +142,7 @@ YOLO và adapter train được giữ ngoại tuyến; app không nạp chúng.
 Ví dụ cấu hình hai model local trong `backend/.env`:
 
 ```env
-LM_STUDIO_URL=http://127.0.0.1:3106/v1
+LM_STUDIO_URL=http://127.0.0.1:3105/v1
 LM_STUDIO_MODEL=qwen3-vl-8b-instruct
 LM_STUDIO_VISION_MODEL=qwen3-vl-8b-instruct
 LM_STUDIO_TIMEOUT_MS=240000
@@ -158,23 +158,53 @@ kiểm tra PSU lấy mức lớn nhất giữa khuyến nghị của đúng mode
 trong catalog nhân 1,3 cộng 100W dự phòng, và mức sàn 450W. API trả riêng tải
 ước tính, mức đề nghị, PSU đang chọn, watt dư/thiếu và nguồn dữ liệu hãng.
 
+### Cấu trúc SQL Server
+
+Schema vận hành có 13 bảng vật lý với tên và cột tiếng Việt không dấu:
+`nguoi_dung`, `khu_vuc`, `linh_kien`, `cau_hinh`, `canh_bao_gia`,
+`gia_thi_truong`, `hoi_thoai_tin_nhan`, `ket_qua_quet`, `thong_bao`,
+`yeu_cau_ho_tro`, `vi_du_tu_van_ai`, `tham_khao_linh_kien_ai` và
+`du_lieu_huan_luyen_ai`.
+
+`gia_thi_truong` gộp giá hiện tại với lịch sử; `hoi_thoai_tin_nhan` gộp dòng
+hội thoại với tin nhắn; `ket_qua_quet.ung_vien_json` lưu ứng viên cùng lượt quét;
+token đặt lại mật khẩu nằm trong `nguoi_dung`. Ví dụ hướng dẫn, tham khảo tĩnh
+và dữ liệu huấn luyện vẫn là các bảng riêng.
+
+Các view tương thích như `dbo.products`, `dbo.market`, `dbo.messages` và
+`dbo.ai_training_examples` không phải bảng vật lý, không làm tăng số bảng.
+
+Với database PCBuild cũ, dừng backend trước khi chạy migration có đích được xác
+nhận. Script so sánh số dòng của từng bảng đã gộp rồi giữ bảng cũ dưới tiền tố
+`legacy_` để ứng dụng được kiểm tra trước khi xóa:
+
+```powershell
+node backend/migrate_schema_tieng_viet.js --target=PCBuildLocal
+node backend/cleanup_legacy_sql_tables.js --target=PCBuildLocal --drop-verified-legacy
+```
+
+Với database mới, schema chỉ được tạo trên database trống và cần xác nhận đích:
+
+```powershell
+node backend/ensure_schema.js --target=<TEN_DATABASE_TREN_MSSQL>
+```
+
 ### Kết nối SQL Server
 
 Tạo `backend/.env` từ `.env.example`, sau đó đặt mật khẩu cục bộ. Không commit
-file `.env`. Server hiện dùng các bảng quan hệ mà `ensure_schema.js` tạo. Chạy
-script từ thư mục gốc dự án để nó đọc đúng `backend/.env`:
+file `.env`. Server hiện dùng các bảng vật lý tiếng Việt trong `sql-schema.sql`.
+Chạy lệnh từ thư mục gốc để nó đọc đúng `backend/.env`; script từ chối database
+đã có bảng và yêu cầu khớp tên database:
 
 ```powershell
-node backend/ensure_schema.js
+node backend/ensure_schema.js --target=<TEN_DATABASE_TREN_MSSQL>
 ```
 
-Khi khởi động, API tự thêm `dbo.market_history` và các cột lưu ảnh/phân tích
-cho `dbo.scans`; không cần lưu dữ liệu nghiệp vụ trong file trên máy.
+Khi khởi động, API chỉ kiểm tra schema và seed các ví dụ AI/PSU đã duyệt theo
+cách lặp an toàn; API không tự đổi cấu trúc database.
 
-`sql-store.js`, `sql-schema.sql` và `migrate-json-to-sql.js` vẫn thuộc nhánh
-persistence cũ dùng một bảng `dbo.pcbuild_app_state`; nhánh này không khớp với
-`kho_sql.js` mà runtime hiện gọi. Không chạy migration đó trước khi thống
-nhất lại mô hình dữ liệu.
+`migrate-json-to-sql.js`, `migrate_from_json.js` và `migrate_to_tables.js` là
+các migration cũ, không dùng với runtime hiện tại.
 
 Kiểm tra kết nối:
 
@@ -362,6 +392,5 @@ Password nếu không tiếp tục sử dụng.
 
 Mật khẩu tài khoản mới được lưu bằng scrypt có salt riêng. Tài khoản cũ dùng
 SHA-256 vẫn đăng nhập được; sau lần đăng nhập thành công đầu tiên, hash được
-nâng cấp sang scrypt. Cột `dbo.users.passwordHash` cần đủ chỗ cho định dạng mới;
-schema runtime tự nâng độ rộng và tạo `dbo.password_reset_tokens` khi backend
-khởi động. Hãy chỉ khởi động backend với database đích đã xác nhận.
+nâng cấp sang scrypt. Hash nằm trong `nguoi_dung.mat_khau_bam`; token khôi phục
+được băm và lưu trên cùng dòng người dùng. Hãy chỉ nâng cấp đúng database đích.

@@ -5,7 +5,8 @@ async function createConversation(conv) {
   await pool.request()
     .input('id', sql.NVarChar, conv.id)
     .input('userId', sql.NVarChar, conv.userId)
-    .query('INSERT INTO dbo.conversations (id, userId) VALUES (@id, @userId);');
+    .query(`INSERT INTO dbo.hoi_thoai_tin_nhan (ma, ma_hoi_thoai, ma_nguoi_dung, vai_tro, noi_dung)
+            VALUES (@id, @id, @userId, NULL, NULL);`);
   return conv;
 }
 
@@ -14,7 +15,9 @@ async function getConversationById(conversationId, userId) {
   const result = await pool.request()
     .input('id', sql.NVarChar, conversationId)
     .input('userId', sql.NVarChar, userId)
-    .query('SELECT id, userId FROM dbo.conversations WHERE id = @id AND userId = @userId');
+    .query(`SELECT ma AS id, ma_nguoi_dung AS userId FROM dbo.hoi_thoai_tin_nhan
+            WHERE ma = @id AND ma_hoi_thoai = @id AND ma_nguoi_dung = @userId
+              AND vai_tro IS NULL AND noi_dung IS NULL`);
   return result.recordset[0];
 }
 
@@ -23,7 +26,7 @@ async function deleteConversation(conversationId, userId) {
   const result = await pool.request()
     .input('id', sql.NVarChar, conversationId)
     .input('userId', sql.NVarChar, userId)
-    .query('DELETE FROM dbo.conversations WHERE id = @id AND userId = @userId');
+    .query('DELETE FROM dbo.hoi_thoai_tin_nhan WHERE ma_hoi_thoai = @id AND ma_nguoi_dung = @userId');
   return (result.rowsAffected?.[0] ?? 0) > 0;
 }
 
@@ -33,14 +36,21 @@ async function addMessage(message) {
     .input('conversationId', sql.NVarChar, message.conversationId)
     .input('role', sql.NVarChar, message.role)
     .input('content', sql.NVarChar, message.content)
-    .query('INSERT INTO dbo.messages (conversationId, role, content, createdAt) VALUES (@conversationId, @role, @content, SYSUTCDATETIME());');
+    .query(`INSERT INTO dbo.hoi_thoai_tin_nhan (ma_hoi_thoai, ma_nguoi_dung, vai_tro, noi_dung)
+            SELECT @conversationId, ma_nguoi_dung, @role, @content
+            FROM dbo.hoi_thoai_tin_nhan
+            WHERE ma = @conversationId AND ma_hoi_thoai = @conversationId
+              AND vai_tro IS NULL AND noi_dung IS NULL;`);
 }
 
 async function listMessages(conversationId) {
   const pool = await getPool();
   const result = await pool.request()
     .input('cid', sql.NVarChar, conversationId)
-    .query('SELECT role, content, createdAt FROM dbo.messages WHERE conversationId = @cid ORDER BY createdAt');
+    .query(`SELECT vai_tro AS role, noi_dung AS content, tao_luc AS createdAt
+            FROM dbo.hoi_thoai_tin_nhan
+            WHERE ma_hoi_thoai = @cid AND vai_tro IS NOT NULL
+            ORDER BY tao_luc, ma`);
   return result.recordset;
 }
 
@@ -56,19 +66,13 @@ async function createScan(scan) {
     .input('analysis', sql.NVarChar(sql.MAX), scan.analysis || null)
     .input('imageMimeType', sql.NVarChar(32), scan.imageMimeType || null)
     .input('imageData', sql.NVarChar(sql.MAX), scan.imageData || null)
-    .query(`INSERT INTO dbo.scans
-              (id, userId, status, detectedProductId, confirmedByUser, confirmedAt, analysis, imageMimeType, imageData)
+    .input('candidatesJson', sql.NVarChar(sql.MAX), JSON.stringify(scan.candidates || []))
+    .query(`INSERT INTO dbo.ket_qua_quet
+              (ma_luot_quet, ma_nguoi_dung, trang_thai, ma_linh_kien_nhan_dien, da_xac_nhan,
+               xac_nhan_luc, phan_tich_ai, mime_anh, du_lieu_anh, ung_vien_json)
             VALUES
-              (@id, @userId, @status, @detectedProductId, @confirmedByUser, @confirmedAt, @analysis, @imageMimeType, @imageData);`);
-  for (const candidate of scan.candidates || []) {
-    await pool.request()
-      .input('scanId', sql.NVarChar, scan.id)
-      .input('productId', sql.NVarChar, candidate.productId)
-      .input('model', sql.NVarChar(200), candidate.model || null)
-      .input('confidence', sql.Float, candidate.confidence)
-      .query(`INSERT INTO dbo.scan_candidates (scanId, productId, model, confidence)
-              VALUES (@scanId, @productId, @model, @confidence);`);
-  }
+              (@id, @userId, @status, @detectedProductId, @confirmedByUser,
+               @confirmedAt, @analysis, @imageMimeType, @imageData, @candidatesJson);`);
   return scan;
 }
 
@@ -77,13 +81,17 @@ async function getScanById(scanId, userId) {
   const result = await pool.request()
     .input('id', sql.NVarChar, scanId)
     .input('userId', sql.NVarChar, userId)
-    .query('SELECT * FROM dbo.scans WHERE id = @id AND userId = @userId');
+    .query(`SELECT ma_luot_quet AS id, ma_nguoi_dung AS userId, trang_thai AS status,
+                   ma_linh_kien_nhan_dien AS detectedProductId, da_xac_nhan AS confirmedByUser,
+                   tao_luc AS createdAt, xac_nhan_luc AS confirmedAt, phan_tich_ai AS analysis,
+                   mime_anh AS imageMimeType, du_lieu_anh AS imageData, ung_vien_json AS candidatesJson
+            FROM dbo.ket_qua_quet WHERE ma_luot_quet = @id AND ma_nguoi_dung = @userId`);
   const scan = result.recordset[0];
   if (!scan) return null;
-  const candidates = await pool.request()
-    .input('scanId', sql.NVarChar, scanId)
-    .query('SELECT productId, model, confidence FROM dbo.scan_candidates WHERE scanId = @scanId');
-  return { ...scan, candidates: candidates.recordset };
+  let candidates = [];
+  try { candidates = JSON.parse(scan.candidatesJson || '[]'); } catch { candidates = []; }
+  delete scan.candidatesJson;
+  return { ...scan, candidates: Array.isArray(candidates) ? candidates : [] };
 }
 
 async function deleteScan(scanId, userId) {
@@ -100,14 +108,16 @@ async function listScansByUser(userId, limit = 50) {
   const result = await pool.request()
     .input('userId', sql.NVarChar, userId)
     .input('limit', sql.Int, Math.min(100, Math.max(1, Number(limit) || 50)))
-    .query(`SELECT TOP (@limit) s.id, s.userId, s.status, s.detectedProductId,
-                   s.confirmedByUser, s.createdAt, s.confirmedAt, s.analysis,
-                   CASE WHEN s.imageData IS NULL THEN 0 ELSE 1 END AS hasImage,
-                   p.name AS productName, p.type AS productType
-            FROM dbo.scans s
-            LEFT JOIN dbo.products p ON p.id = s.detectedProductId
-            WHERE s.userId = @userId
-            ORDER BY s.createdAt DESC`);
+    .query(`SELECT TOP (@limit) s.ma_luot_quet AS id, s.ma_nguoi_dung AS userId,
+                   s.trang_thai AS status, s.ma_linh_kien_nhan_dien AS detectedProductId,
+                   s.da_xac_nhan AS confirmedByUser, s.tao_luc AS createdAt,
+                   s.xac_nhan_luc AS confirmedAt, s.phan_tich_ai AS analysis,
+                   CASE WHEN s.du_lieu_anh IS NULL THEN 0 ELSE 1 END AS hasImage,
+                   p.ten_linh_kien AS productName, p.nhom AS productType
+            FROM dbo.ket_qua_quet s
+            LEFT JOIN dbo.linh_kien p ON p.ma_linh_kien = s.ma_linh_kien_nhan_dien
+            WHERE s.ma_nguoi_dung = @userId
+            ORDER BY s.tao_luc DESC`);
   return result.recordset;
 }
 
@@ -117,10 +127,10 @@ async function confirmScan(scanId, userId, productId) {
     .input('scanId', sql.NVarChar, scanId)
     .input('userId', sql.NVarChar, userId)
     .input('productId', sql.NVarChar, productId)
-    .query(`UPDATE dbo.scans
-            SET detectedProductId = @productId, confirmedByUser = 1,
-                status = 'confirmed', confirmedAt = SYSUTCDATETIME()
-            WHERE id = @scanId AND userId = @userId`);
+    .query(`UPDATE dbo.ket_qua_quet
+            SET ma_linh_kien_nhan_dien = @productId, da_xac_nhan = 1,
+                trang_thai = N'confirmed', xac_nhan_luc = SYSUTCDATETIME()
+            WHERE ma_luot_quet = @scanId AND ma_nguoi_dung = @userId`);
   return (result.rowsAffected?.[0] ?? 0) > 0;
 }
 

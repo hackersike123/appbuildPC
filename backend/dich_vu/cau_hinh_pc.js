@@ -1,6 +1,134 @@
 const sqlModels = require('../kho_sql');
 const money = (value) => Math.round(Number(value) || 0);
 
+function normalizeQuestion(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
+}
+
+function parseMoneyAmount(raw, unit = '') {
+  const separators = (raw.match(/[.,]/g) || []).length;
+  const lastGroup = raw.split(/[.,]/).at(-1) || '';
+  const isGroupedAmount = separators > 1 || (separators === 1 && lastGroup.length === 3);
+  const amount = Number(isGroupedAmount ? raw.replace(/[.,]/g, '') : raw.replace(',', '.'));
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const multiplier = ['trieu', 'tr'].includes(unit)
+    ? 1_000_000
+    : ['nghin', 'ngan', 'k'].includes(unit) ? 1_000 : 1;
+  return Math.round(amount * multiplier);
+}
+
+function parseQuestionMoney(question) {
+  const normalized = normalizeQuestion(question);
+  const range = normalized.match(/\b(?:tu|from)\s+(\d[\d.,]*)\s*(trieu|tr|nghin|ngan|k|vnd|dong|d)?\s+(?:den|toi|to)\s+(\d[\d.,]*)\s*(trieu|tr|nghin|ngan|k|vnd|dong|d)?\b/);
+  if (range) {
+    const lowerUnit = range[2] || range[4] || '';
+    const upperUnit = range[4] || range[2] || '';
+    return {
+      amount: parseMoneyAmount(range[3], upperUnit),
+      range: [parseMoneyAmount(range[1], lowerUnit), parseMoneyAmount(range[3], upperUnit)]
+    };
+  }
+  const withUnit = [...normalized.matchAll(/\b(\d[\d.,]*)\s*(trieu|tr|nghin|ngan|k|vnd|dong|d)\b/g)];
+  const match = withUnit.at(-1);
+  if (match) return { amount: parseMoneyAmount(match[1], match[2]), range: null };
+
+  // Bare numbers are prices only when attached to an explicit price/filter
+  // marker. Otherwise CPU/GPU model numbers (for example Ryzen 7 7700X) were
+  // incorrectly treated as a budget and short-circuited the AI answer.
+  const explicitAmount = normalized.match(/\b(?:gia|duoi|tren|nho hon|lon hon|it nhat|toi da|khong qua|tam|khoang|ngan sach|budget|under|over|below|above|tu|from)\s+(?:(?:la|toi|den|muc)\s+)?(\d[\d.,]*)\b/);
+  if (!explicitAmount) return { amount: null, range: null };
+  return { amount: parseMoneyAmount(explicitAmount[1]), range: null };
+}
+
+function catalogTypeFromQuestion(question) {
+  const normalized = normalizeQuestion(question);
+  const matches = [
+    ['GPU', /\b(gpu|vga|rtx|gtx|radeon|card man hinh|card do hoa)\b/],
+    ['CPU', /\b(cpu|ryzen|xeon|processor|bo vi xu ly)\b/],
+    ['MAINBOARD', /\b(mainboard|motherboard|bo mach chu)\b/],
+    ['RAM', /\b(ram|ddr[45]?|memory|bo nho ram)\b/],
+    ['SSD', /\b(ssd|nvme|m\.2|o cung the ran)\b/],
+    ['PSU', /\b(psu|power supply|nguon may tinh)\b/],
+    ['CASE', /\b(case|vo may|thung may)\b/],
+    ['TẢN NHIỆT', /\b(tan nhiet|cpu cooler|cooler|aio)\b/]
+  ].filter(([, pattern]) => pattern.test(normalized));
+  return matches.length === 1 ? matches[0][0] : null;
+}
+
+function formatCatalogQuestionAnswer(question, catalog) {
+  const sourceText = Array.isArray(question)
+    ? question.map((part) => typeof part === 'string' ? part : String(part?.text || '')).join(' ')
+    : String(question || '');
+  const normalized = normalizeQuestion(sourceText);
+  const type = catalogTypeFromQuestion(sourceText);
+  if (!type) return null;
+
+  const moneyQuery = parseQuestionMoney(sourceText);
+  const hasComparison = /\b(duoi|tren|nho hon|lon hon|it hon|it nhat|toi da|khong qua|tam|khoang|ngan sach|gia|gia ca|under|over|below)\b|<=|>=|[<>]/.test(normalized);
+  const hasListingIntent = /\b(bao nhieu|liet ke|danh sach|goi y|tim|co nhung|cac loai|gia|duoi|tren|toi da|khong qua|tam|khoang|ngan sach|under|below)\b|<=|>=|[<>]/.test(normalized)
+    || moneyQuery.amount != null;
+  if (!hasComparison && !hasListingIntent) return null;
+
+  const amount = moneyQuery.amount;
+  const maximum = /\b(duoi|nho hon|it hon|toi da|khong qua|be hon|tam|khoang|ngan sach|under|below)\b|</.test(normalized)
+    || (amount != null && !/\b(tren|lon hon|it nhat|khong duoi|tu)\b|>/.test(normalized) && !/\b(?:rtx|gtx|rx)\s*\d{3,4}/.test(normalized));
+  const minimum = /\b(tren|lon hon|it nhat|khong duoi|over|above)\b|\btu\s+\d|>/.test(normalized);
+  const modelMatch = normalized.match(/\b(?:rtx|gtx|rx)\s*\d{3,4}(?:\s*(?:ti|super|xt))?\b/)
+    || normalized.match(/\b\d{3,4}\s*(?:ti|super|xt)\b/);
+  const modelTerms = modelMatch?.[0].replace(/\s+/g, ' ').trim();
+  let results = catalog.filter((item) => item.type === type && Number(item.price) > 0);
+  if (modelTerms) {
+    const model = normalizeQuestion(modelTerms).replace(/\s+/g, '');
+    results = results.filter((item) => normalizeQuestion(item.name).replace(/\s+/g, '').includes(model));
+  }
+  if (moneyQuery.range?.[0] && moneyQuery.range?.[1]) {
+    const [lower, upper] = moneyQuery.range;
+    results = results.filter((item) => Number(item.price) >= lower && Number(item.price) <= upper);
+  } else if (amount && maximum && minimum) {
+    results = results.filter((item) => Number(item.price) === amount);
+  } else if (amount && maximum) {
+    const exactPriceSearch = Boolean(modelTerms) && !/\b(duoi|nho hon|it hon|toi da|khong qua|under|below)\b|</.test(normalized);
+    results = results.filter((item) => exactPriceSearch
+      ? Math.abs(Number(item.price) - amount) <= amount * 0.05
+      : Number(item.price) <= amount);
+  } else if (amount && minimum) results = results.filter((item) => Number(item.price) >= amount);
+  results.sort((a, b) => Number(a.price) - Number(b.price) || String(a.name).localeCompare(String(b.name), 'vi'));
+
+  const requestedCount = normalized.match(/\b(?:liet ke|goi y|chon|dua ra|cho toi|top|co)\s+(\d{1,2})\b/)
+    || normalized.match(/\b(\d{1,2})\s+(?:gpu|vga|card|mau|lua chon|san pham)\b/);
+  const requestedLimit = requestedCount ? Number(requestedCount[1]) : null;
+  const displayLimit = requestedLimit > 0 && requestedLimit <= 12 ? requestedLimit : 12;
+
+  const labelByType = {
+    GPU: 'GPU', CPU: 'CPU', MAINBOARD: 'mainboard', RAM: 'RAM', SSD: 'SSD',
+    PSU: 'nguồn máy tính', CASE: 'case', 'TẢN NHIỆT': 'tản nhiệt'
+  };
+  const qualifier = moneyQuery.range?.[0] && moneyQuery.range?.[1]
+    ? ` trong khoảng ${money(moneyQuery.range[0]).toLocaleString('vi-VN')}–${money(moneyQuery.range[1]).toLocaleString('vi-VN')} ₫`
+    : amount && maximum && minimum
+      ? ` quanh mốc ${money(amount).toLocaleString('vi-VN')} ₫`
+      : amount && maximum
+    ? ` có giá không quá ${money(amount).toLocaleString('vi-VN')} ₫`
+    : amount && minimum
+      ? ` có giá từ ${money(amount).toLocaleString('vi-VN')} ₫`
+      : modelTerms ? ` thuộc dòng ${modelTerms.toUpperCase()}` : '';
+  const count = results.length;
+  const shown = results.slice(0, displayLimit);
+  const lines = shown.map((item, index) => {
+    const price = `${money(item.price).toLocaleString('vi-VN')} ₫`;
+    const source = item.priceSource === 'market' ? 'giá thị trường SQL' : 'giá ước tính trong catalog SQL';
+    return `${index + 1}. ${item.name} — ${price} (${source})`;
+  });
+  const noResult = count === 0
+    ? `SQL hiện chưa có ${labelByType[type]}${qualifier} trong catalog giá của khu vực này.`
+    : `SQL tìm thấy ${count} ${labelByType[type]}${qualifier}${requestedLimit && count > requestedLimit ? `; dưới đây là ${shown.length} lựa chọn theo giá tăng dần` : ''}.`;
+  const list = count ? `\n${lines.join('\n')}${count > shown.length ? `\n… còn ${count - shown.length} sản phẩm.` : ''}` : '';
+  const followUp = count
+    ? '\nBạn ưu tiên hiệu năng, mức điện tiêu thụ hay giá thấp nhất để mình lọc tiếp?'
+    : '\nBạn có thể tăng/giảm mốc ngân sách hoặc cho biết khu vực để mình tìm lại.';
+  return `${noResult}${list}${followUp}`;
+}
+
 function catalogPromptSelection(catalog, messages = [], activeBuild = null, limit = 32) {
   const userText = messages
     .filter((message) => message?.role === 'user')
@@ -91,9 +219,10 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
     'Luôn trả lời bằng tiếng Việt, ngắn gọn, nêu kết luận trước rồi mới nêu lý do. Nếu câu hỏi ngoài PC, từ chối lịch sự và hướng người dùng về PC.',
     'Catalog vận hành trong dbo.products, giá trong dbo.market, build và mức PSU là nguồn chuẩn duy nhất cho câu trả lời hiện hành của ứng dụng. Bảng dbo.ai_external_parts_reference chỉ là snapshot tham khảo tĩnh, có thể cũ/thiếu/sai; chỉ dùng khi người dùng hỏi rõ về bộ tham khảo, luôn nêu nguồn và ngày snapshot. Không lấy bảng tham khảo để khẳng định sản phẩm đang có trong catalog, giá hiện tại hoặc tương thích của build; nếu xung đột, dữ liệu vận hành SQL được ưu tiên.',
     'Khi đánh giá PSU, chỉ chép số từ powerAssessment: estimatedLoadW là tải; recommendedPsuW là mức đề nghị hệ thống; selectedPsuW là PSU đã chọn; marginW là chênh so với recommendedPsuW; marginFromLoadW là chênh so với tải; marginVsManufacturerW là chênh so với mức hãng. Dấu dương là dư, dấu âm là thiếu. Nếu manufacturerMinimumW hoặc marginVsManufacturerW null thì SQL không có mức hãng: không được ghi một con số dưới nhãn “PSU hãng khuyến nghị” và không được nêu số dư/thiếu theo hãng. Không lấy recommendedPsuW hay marginW thay cho dữ liệu hãng. Không tự tính lại, đổi định nghĩa, thêm phần trăm hoặc nhận xét ngoài dữ liệu.',
-    'Khi đánh giá tương thích: chỉ kết luận những cặp có đủ thông số SQL; linh kiện hoặc thông số còn thiếu phải ghi “chưa kiểm tra/chưa đủ dữ liệu”, tuyệt đối không gọi là đạt.',
+    'Khi đánh giá tương thích: chỉ kết luận những cặp có đủ thông số SQL; linh kiện hoặc thông số còn thiếu phải ghi “chưa kiểm tra/chưa đủ dữ liệu”, tuyệt đối không gọi là đạt. Socket dùng để so CPU với mainboard và tản nhiệt; GPU KHÔNG dùng socket CPU. Khi tư vấn nâng cấp GPU, kiểm tra khe PCIe trên mainboard, chiều dài GPU với khoảng trống case, công suất và đầu cấp điện PSU nếu SQL có dữ liệu. Không có mã/số liệu thì hỏi người dùng, không bịa thông số hay mã linh kiện.',
+    'Khi tư vấn tương thích hoặc nâng cấp, trả lời đúng câu hỏi trước; nếu người dùng hỏi cần cung cấp gì, chỉ hỏi tên/mã model chính xác của linh kiện liên quan. Chỉ nêu ví dụ ID nếu ID đó hiện rõ trong catalog SQL được đưa vào ngữ cảnh.',
     'Khi quét ảnh: chỉ xác nhận model khi khớp catalog SQL; nếu ảnh mờ hoặc chưa chắc, nói rõ và không tự tạo mã sản phẩm.',
-    'Nếu không thể đưa câu trả lời PC hữu ích, có căn cứ từ ngữ cảnh, hãy trả chính xác __PCBUILD_NEED_EXPERT__ để lượt chuyên gia dự phòng kiểm tra; không dùng dấu này chỉ vì SQL thiếu giá hoặc thông số mà cần được giữ ở trạng thái chưa xác nhận.',
+    'Nếu chưa thể kết luận từ SQL, nêu rõ thông số nào còn thiếu và hỏi người dùng cung cấp model; không thay phần thiếu bằng phỏng đoán hoặc mã linh kiện ví dụ không có trong catalog.',
     `Bản ghi tham khảo tĩnh đã đọc từ SQL (không phải catalog vận hành):\n${referenceText}`,
     `Ví dụ hướng dẫn đã duyệt từ SQL:\n${examplesText || 'Không có ví dụ bổ sung.'}`,
     buildText,
@@ -198,32 +327,95 @@ function isPowerQuestion(messages) {
   return /psu|nguồn|nguon|watt|công suất|cong suat/i.test(content);
 }
 
-function selectSqlBuild(catalog, budget, purpose, areaId, pinnedComponents = {}) {
-  const byType = (type) => catalog.filter((item) => item.type === type && hasUsableProductPrice(item)).sort((a, b) => Number(a.price) - Number(b.price));
-  const pick = (type, predicate = () => true) => {
+function buildPurposeWeights(purpose) {
+  const text = normalizeQuestion(purpose);
+  if (/game|gaming|esport|stream/.test(text)) {
+    return { CPU: 0.2, MAINBOARD: 0.06, GPU: 0.38, RAM: 0.1, SSD: 0.08, PSU: 0.08, CASE: 0.06, 'TẢN NHIỆT': 0.04 };
+  }
+  if (/render|dung phim|video|do hoa|3d|sang tao/.test(text)) {
+    return { CPU: 0.24, MAINBOARD: 0.06, GPU: 0.28, RAM: 0.16, SSD: 0.12, PSU: 0.06, CASE: 0.04, 'TẢN NHIỆT': 0.04 };
+  }
+  if (/lap trinh|program|van phong|office|hoc tap|workstation/.test(text)) {
+    return { CPU: 0.28, MAINBOARD: 0.06, GPU: 0.14, RAM: 0.2, SSD: 0.16, PSU: 0.06, CASE: 0.06, 'TẢN NHIỆT': 0.04 };
+  }
+  return { CPU: 0.2, MAINBOARD: 0.08, GPU: 0.22, RAM: 0.12, SSD: 0.12, PSU: 0.1, CASE: 0.08, 'TẢN NHIỆT': 0.08 };
+}
+
+function selectSqlBuild(catalog, budget, purpose, areaId, pinnedComponents = {}, options = {}) {
+  const weights = buildPurposeWeights(purpose);
+  const candidatesByType = new Map();
+  for (const type of componentTypes) {
     const pinnedId = pinnedComponents[type];
-    return pinnedId
-      ? catalog.find((item) => item.id === String(pinnedId) && item.type === type && hasUsableProductPrice(item) && predicate(item))
-      : byType(type).find(predicate);
-  };
-  const cpu = pick('CPU');
-  if (!cpu) return null;
-  const board = pick('MAINBOARD', (item) => item.socket === cpu.socket);
-  if (!board) return null;
-  const ram = pick('RAM', (item) => !board.ram || item.ram === board.ram);
-  const gpu = pick('GPU');
-  const box = pick('CASE', (item) => !gpu || !gpu.length || !item.gpuLength || gpu.length <= item.gpuLength);
-  const ssd = pick('SSD');
-  const cooler = pick('TẢN NHIỆT', (item) => !item.socket || item.socket === cpu.socket);
-  if (!ram || !gpu || !box || !ssd || !cooler) return null;
-  const power = powerAssessment([cpu, gpu]);
-  const psu = pick('PSU', (item) => Number(item.watts || 0) >= power.recommendedPsuW);
-  if (!psu) return null;
-  const chosen = { CPU: cpu, MAINBOARD: board, GPU: gpu, RAM: ram, SSD: ssd, PSU: psu, CASE: box, 'TẢN NHIỆT': cooler };
-  const total = Object.values(chosen).reduce((sum, item) => sum + Number(item.price || 0), 0);
-  if (total > budget) return null;
-  const report = compatibility(Object.fromEntries(Object.entries(chosen).map(([type, item]) => [type, item.id])), catalog);
-  if (report.status === 'incompatible') return null;
+    const available = catalog
+      .filter((item) => item.type === type && hasUsableProductPrice(item))
+      .sort((a, b) => Number(a.price) - Number(b.price));
+    const choices = pinnedId
+      ? available.filter((item) => item.id === String(pinnedId))
+      : available.slice(0, 12);
+    if (!choices.length) return null;
+    candidatesByType.set(type, choices);
+  }
+
+  const rankScore = new Map();
+  for (const [type, choices] of candidatesByType) {
+    choices.forEach((item, index) => {
+      const position = choices.length < 2 ? 0.5 : index / (choices.length - 1);
+      rankScore.set(`${type}:${item.id}`, position);
+    });
+  }
+  const minRemaining = new Array(componentTypes.length + 1).fill(0);
+  for (let index = componentTypes.length - 1; index >= 0; index--) {
+    const type = componentTypes[index];
+    minRemaining[index] = minRemaining[index + 1]
+      + Math.min(...candidatesByType.get(type).map((item) => Number(item.price)));
+  }
+
+  let states = [{ chosen: {}, total: 0, score: 0 }];
+  const beamWidth = 3000;
+  for (let index = 0; index < componentTypes.length; index++) {
+    const type = componentTypes[index];
+    const nextStates = [];
+    for (const state of states) {
+      for (const item of candidatesByType.get(type)) {
+        const total = state.total + Number(item.price);
+        if (!Number.isFinite(total) || total + minRemaining[index + 1] > budget) continue;
+        const chosen = { ...state.chosen, [type]: item };
+        const cpu = chosen.CPU;
+        const board = chosen.MAINBOARD;
+        const gpu = chosen.GPU;
+        if (cpu && board && cpu.socket && board.socket && cpu.socket !== board.socket) continue;
+        if (board && chosen.RAM && board.ram && chosen.RAM.ram && board.ram !== chosen.RAM.ram) continue;
+        if (cpu && chosen['TẢN NHIỆT'] && cpu.socket && chosen['TẢN NHIỆT'].socket && cpu.socket !== chosen['TẢN NHIỆT'].socket) continue;
+        if (gpu && chosen.CASE && gpu.length && chosen.CASE.gpuLength && Number(gpu.length) > Number(chosen.CASE.gpuLength)) continue;
+        if (board && chosen.CASE && board.form && chosen.CASE.form && !caseSupportsBoardForm(chosen.CASE.form, board.form)) continue;
+        if (cpu && gpu && chosen.PSU) {
+          const minimumW = powerAssessment([cpu, gpu]).recommendedPsuW;
+          if (Number(chosen.PSU.watts || psuRatedWatts(chosen.PSU)) < minimumW) continue;
+        }
+        const score = state.score + weights[type] * (rankScore.get(`${type}:${item.id}`) || 0);
+        if (index === componentTypes.length - 1 && compatibility(
+          Object.fromEntries(Object.entries(chosen).map(([partType, product]) => [partType, product.id])),
+          catalog
+        ).status === 'incompatible') continue;
+        nextStates.push({ chosen, total, score });
+      }
+    }
+    if (!nextStates.length) return null;
+    nextStates.sort((a, b) => {
+      const scoreA = a.score + (index === componentTypes.length - 1 ? a.total / budget * 0.12 : 0);
+      const scoreB = b.score + (index === componentTypes.length - 1 ? b.total / budget * 0.12 : 0);
+      return scoreB - scoreA || a.total - b.total;
+    });
+    states = nextStates.slice(0, beamWidth);
+  }
+
+  const finalStates = states.slice(0, options.randomize ? 5 : 1);
+  const random = typeof options.random === 'function' ? options.random() : Math.random();
+  const selected = options.randomize
+    ? finalStates[Math.min(finalStates.length - 1, Math.floor(Math.max(0, random) * finalStates.length))]
+    : finalStates[0];
+  const chosen = selected.chosen;
+  const total = selected.total;
   return {
     name: normalizeBuildName(`PC ${purpose} theo catalog SQL`, 'PC theo catalog SQL'),
     budget,
@@ -452,4 +644,4 @@ function compatibility(components, catalog = []) {
   };
 }
 
-module.exports = { money, catalogPromptSelection, pcKnowledgePrompt, psuRatedWatts, normalizeFormFactor, caseSupportsBoardForm, powerAssessment, formatBuildPowerSummary, isPowerQuestion, selectSqlBuild, parseModelJson, normalizeBuildName, decodePathPart, componentTypes, hasUsableProductPrice, hasMarketProductPrice, buildView, compatibility };
+module.exports = { money, catalogPromptSelection, pcKnowledgePrompt, psuRatedWatts, normalizeFormFactor, caseSupportsBoardForm, powerAssessment, formatBuildPowerSummary, isPowerQuestion, selectSqlBuild, formatCatalogQuestionAnswer, parseModelJson, normalizeBuildName, decodePathPart, componentTypes, hasUsableProductPrice, hasMarketProductPrice, buildView, compatibility };

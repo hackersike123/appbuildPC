@@ -43,7 +43,44 @@ void main() {
     expect(parseApiNumber('not-a-price'), isNull);
   });
 
-  testWidgets('opens the BuildPC app and starts a configuration', (
+  testWidgets('chat bubbles render basic Markdown formatting', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: ChatBubble(
+            text: '**GPU** dưới 10 triệu\n- RTX 4060 · `8.500.000 ₫`',
+            dark: true,
+          ),
+        ),
+      ),
+    );
+
+    final richText = tester.widget<RichText>(find.byType(RichText).first);
+    expect(
+      richText.text.toPlainText(),
+      'GPU dưới 10 triệu\n• RTX 4060 · 8.500.000 ₫',
+    );
+    final spans = <TextSpan>[];
+    void collectSpans(InlineSpan span) {
+      if (span is! TextSpan) return;
+      spans.add(span);
+      for (final child in span.children ?? const <InlineSpan>[]) {
+        collectSpans(child);
+      }
+    }
+
+    collectSpans(richText.text);
+    expect(
+      spans.any((span) => span.style?.fontWeight == FontWeight.bold),
+      isTrue,
+    );
+    expect(
+      spans.any((span) => span.style?.fontFamily == 'monospace'),
+      isTrue,
+    );
+  });
+
+  testWidgets('opens the PCBuild app and starts a configuration', (
     tester,
   ) async {
     await tester.pumpWidget(const PcBuildApp());
@@ -253,6 +290,56 @@ void main() {
       final exception = tester.takeException();
       expect(exception, isNull, reason: '${screen.runtimeType}');
     }
+  });
+
+  testWidgets('home greeting truncates long account names on phone widths', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(375, 812);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    ApiClient.instance.logout();
+    ApiClient.instance.currentUser = {
+      'name': 'PCBuild_QA_Device_With_A_Long_Display_Name',
+    };
+    ApiClient.instance.setClientFactoryForTesting(
+      () => MockClient(
+        (_) async => http.Response(
+          '[]',
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        ),
+      ),
+    );
+    addTearDown(() {
+      ApiClient.instance.setClientFactoryForTesting(() => http.Client());
+      ApiClient.instance.logout();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HomeTab(
+            onOpen: (_) {},
+            onTabOpen: (_) {},
+            onAreaChanged: (_, _) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final greeting = tester.widget<Text>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text && widget.data?.startsWith('Xin chào,') == true,
+      ),
+    );
+    expect(greeting.maxLines, 1);
+    expect(greeting.overflow, TextOverflow.ellipsis);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('new build stays blank and rejects an empty save', (
@@ -493,7 +580,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'AM5');
     await tester.tap(find.byIcon(Icons.arrow_forward));
     await tester.pump();
-    expect(find.text('Đang chờ BuildMate trả lời…'), findsOneWidget);
+    expect(find.text('Đang chờ PCBuild Coach trả lời…'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 40));
     await tester.pumpAndSettle();

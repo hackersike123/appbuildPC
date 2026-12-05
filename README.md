@@ -26,6 +26,23 @@ Node.js API :3000 ------> SQL Server từ xa
 - Model tự huấn luyện không được nạp hoặc gọi trong app/backend hiện tại; adapter
   và tập train được giữ lại để huấn luyện sau này trên phần cứng phù hợp.
 
+## Cấu trúc SQL
+
+Database dùng 13 bảng vật lý với tên và cột tiếng Việt không dấu: `nguoi_dung`,
+`khu_vuc`, `linh_kien`, `cau_hinh`, `canh_bao_gia`, `gia_thi_truong`,
+`hoi_thoai_tin_nhan`, `ket_qua_quet`, `thong_bao`, `yeu_cau_ho_tro`,
+`vi_du_tu_van_ai`, `tham_khao_linh_kien_ai` và `du_lieu_huan_luyen_ai`.
+
+`gia_thi_truong` lưu cả giá hiện tại lẫn lịch sử; `hoi_thoai_tin_nhan` lưu dòng
+hội thoại và tin nhắn; `ket_qua_quet.ung_vien_json` giữ danh sách ứng viên ngay
+cùng kết quả quét. Thông tin đặt lại mật khẩu nằm trên dòng người dùng. Ba bảng
+AI vẫn tách riêng để dữ liệu tham khảo, ví dụ hướng dẫn và dữ liệu huấn luyện
+không bị trộn lẫn.
+
+Các view như `dbo.products`, `dbo.market` và `dbo.ai_training_examples` giữ
+tương thích cho REST API và công cụ đọc dữ liệu cũ. Đây là view, không phải bảng
+vật lý bổ sung.
+
 ## Chức năng
 
 - Tài khoản, đăng nhập JWT, khôi phục mật khẩu qua SMTP.
@@ -102,10 +119,28 @@ Invoke-RestMethod http://localhost:3000/health
 API docs: <http://localhost:3000/docs> · OpenAPI:
 <http://localhost:3000/openapi.json>
 
-SQL Server là máy chủ từ xa nên không cần bật dịch vụ SQL cục bộ. Khi khởi động,
-API tự đảm bảo schema tính năng cần thiết. Chỉ chạy
-`node backend/ensure_schema.js` khi tạo database mới hoặc chủ động chuẩn bị
-schema; không chạy các migration JSON cũ lên database runtime hiện tại.
+SQL Server là máy chủ từ xa nên không cần bật dịch vụ SQL cục bộ. API kiểm tra
+schema đã sẵn sàng rồi mới mở cổng; API không tự tạo bảng khi khởi động.
+
+Với database PCBuild cũ, dừng backend rồi nâng cấp một lần bằng lệnh dưới đây.
+Script xác nhận đúng `PCBuildLocal`, đối chiếu số dòng trong transaction và giữ
+các bảng nguồn đã gộp dưới tên `legacy_*` để kiểm tra. Sau khi API và demo hoạt
+động ổn định, xóa các bảng tạm bằng lệnh dọn riêng:
+
+```powershell
+node backend/migrate_schema_tieng_viet.js --target=PCBuildLocal
+# Chạy sau khi đã kiểm tra dữ liệu và luồng ứng dụng
+node backend/cleanup_legacy_sql_tables.js --target=PCBuildLocal --drop-verified-legacy
+```
+
+Với database mới, script `ensure_schema.js` chỉ chạy khi các bảng dbo còn trống
+và yêu cầu xác nhận đích rõ ràng:
+
+```powershell
+node backend/ensure_schema.js --target=<TEN_DATABASE_TREN_MSSQL>
+```
+
+Không dùng các migration JSON cũ lên database runtime.
 
 LM Studio là provider AI duy nhất của ứng dụng. Catalog, giá, lịch sử giá, build
 SQL và kiểm tra tương thích vẫn truy vấn SQL; tác vụ tạo câu trả lời, nhận diện
@@ -167,8 +202,8 @@ lms server start --port 3105
 lms server status
 ```
 
-Khởi động backend trên database đã xác nhận. `npm start` tự chạy bước đảm bảo
-schema tính năng; không dùng database production nếu chưa cho phép thay đổi schema.
+Khởi động backend sau khi schema SQL tiếng Việt đã được tạo hoặc nâng cấp. `npm
+start` kiểm tra schema rồi mới mở API; không tự thay đổi cấu trúc database.
 
 ```powershell
 cd backend
@@ -221,7 +256,8 @@ flutter pub get
 flutter analyze
 flutter test
 flutter build web
-flutter build apk --debug
+flutter build apk --release
+flutter build windows --release
 ```
 
 ```powershell
@@ -231,36 +267,36 @@ node --check server.js
 npm run test:sql-integration
 ```
 
-Kiểm tra gần nhất ngày 2026-12-05:
+Kết quả kiểm tra trên máy demo ngày 2026-12-05 (Flutter 3.47.2):
 
-- `flutter analyze`: không có cảnh báo hoặc lỗi.
-- `flutter test`: đạt 21/21.
-- `flutter build web` và `flutter build apk --debug`: thành công.
-- Backend `npm test`: đạt 40/40; cú pháp 38 file JavaScript của dự án đạt.
-- Python `unittest` trong `training/tests/`: đạt 10/10.
-- `npm run test:sql-integration`: đọc 45.525 bản ghi tham khảo và 2.000 ví dụ từ SQL; bước này kiểm tra prompt bằng LM Studio giả lập.
+- `flutter analyze`: không có lỗi hoặc cảnh báo.
+- `flutter test`: đạt 23/23.
+- `flutter build web --release`: thành công, cấu hình API qua HTTPS ngrok.
+- `flutter build apk --release`: thành công; đã cài lên Redmi Note 9S Android 13,
+  mở được giao diện PCBuild và đi tới màn hình tài khoản/khu vực qua tunnel.
+- Backend `npm test`: đạt 53/53; `npm run test:sql-integration` đọc trực tiếp SQL,
+  khớp 45.525 bản ghi tham khảo, 2.000 ví dụ SFT và xác nhận prompt dùng nguồn
+  SQL. Model được giả lập trong bài tích hợp này.
+- Backend khởi động mới sau khi dọn schema; SQL có 13 bảng vật lý, không còn bảng
+  `legacy_*`, API đọc 17 linh kiện và 51 giá khu vực.
+- LM Studio chạy cổng `3105`; model chat/thị giác `qwen3-vl-8b-instruct` và model
+  embedding khả dụng. Chat thật và quét ảnh mẫu lấy từ thư viện đã được kiểm tra
+  qua backend/tunnel; ảnh mờ trả bốn ứng viên, không tự xác nhận SKU. Dữ liệu tài
+  khoản và scan QA đã được xóa. Chưa kiểm thử chụp trực tiếp bằng camera vật lý
+  trong lượt này.
+- API local và tunnel ngrok trả health thành công. Không gửi SMTP thật và không
+  chạy huấn luyện model.
 
-Kiểm tra runtime trên máy demo:
+Giới hạn build cục bộ:
 
-- Backend chạy cổng `3000`; health và đọc catalog SQL hoạt động. Bootstrap schema hoàn tất.
-- Smoke test đăng ký, đăng nhập và chat AI bằng tài khoản tổng hợp đạt HTTP 200; tài khoản được xóa sau kiểm tra.
-- Smoke test quét ảnh minh họa qua tunnel đạt HTTP 201 (tạo bản quét, 4 ứng viên SQL) sau 141 giây; tài khoản và dữ liệu thử đã được xóa.
-- LM Studio chạy cổng `3105`; hai model khả dụng. Chat qua backend và trực tiếp qua tunnel đều sinh phản hồi.
-- Hai tunnel ngrok cho backend và LM Studio hoạt động; health, đọc catalog và danh sách model trả kết quả qua HTTPS.
-- Không gửi email SMTP thật và không chạy huấn luyện model.
-
-Giới hạn kiểm tra nền tảng trên máy Windows này:
-
-- APK Android biên dịch được; Flutter chưa thấy thiết bị Android, và `flutter doctor` báo chưa xác nhận Android SDK licenses.
-- Chưa build ứng dụng desktop Windows vì máy thiếu Visual Studio với workload C++.
-- Chưa build Linux, macOS hoặc iOS trên máy Windows này; cần môi trường Linux hoặc macOS/Xcode tương ứng.
-
-GitHub Actions trong `.github/workflows/kiem-tra.yml` khóa Flutter ở phiên bản
-3.50.2, chạy analyzer/test và build Web, Android, Linux, Windows, macOS, iOS
-trên runner của từng hệ điều hành. Mã ứng dụng cũng đã kiểm tra trên Flutter
-3.47.2 tại máy demo.
-iOS được biên dịch không ký để kiểm tra mã nguồn; phát hành lên cửa hàng và chạy
-trên thiết bị thật cần thêm bước ký/phân phối và kiểm thử thiết bị.
+- `flutter build windows --release` chưa chạy được vì máy thiếu Visual Studio với
+  workload Desktop development with C++.
+- Không thể build Linux trên Windows này hoặc build macOS/iOS nếu không có runner
+  Linux/macOS và Xcode tương ứng. GitHub Actions trong
+  `.github/workflows/kiem-tra.yml` chạy analyzer/test cùng Web, Android, Linux,
+  Windows, macOS và iOS trên runner phù hợp mỗi khi đẩy nhánh `developer`.
+- iOS được build không ký trong CI; phát hành hoặc cài trên thiết bị thật cần
+  chứng chỉ, cấu hình phân phối và bước kiểm tra riêng.
 
 Adapter và checkpoint trong `training/` vẫn là artifact ngoại tuyến. Chi tiết về dữ liệu và quy trình huấn luyện nằm trong [training/README.md](./training/README.md).
 

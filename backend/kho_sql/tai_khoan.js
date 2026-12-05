@@ -81,12 +81,12 @@ async function savePasswordResetToken({ tokenHash, userId, expiresAt }) {
       .input('userId', sql.NVarChar(64), userId)
       .input('tokenHash', sql.NVarChar(64), tokenHash)
       .input('expiresAt', sql.BigInt, expiresAt)
-      .query(`DELETE FROM dbo.password_reset_tokens
-              WHERE expiresAt <= @now OR usedAt IS NOT NULL;
-              DELETE FROM dbo.password_reset_tokens
-              WHERE userId = @userId AND usedAt IS NULL;
-              INSERT INTO dbo.password_reset_tokens (tokenHash, userId, expiresAt, usedAt)
-              VALUES (@tokenHash, @userId, @expiresAt, NULL);`);
+      .query(`UPDATE dbo.nguoi_dung
+              SET token_dat_lai = NULL, token_het_han = NULL, token_da_dung = NULL
+              WHERE token_het_han <= @now OR token_da_dung IS NOT NULL;
+              UPDATE dbo.nguoi_dung
+              SET token_dat_lai = @tokenHash, token_het_han = @expiresAt, token_da_dung = NULL
+              WHERE ma_nguoi_dung = @userId;`);
     await transaction.commit();
   } catch (error) {
     await transaction.rollback();
@@ -98,7 +98,9 @@ async function deletePasswordResetToken(tokenHash) {
   const pool = await getPool();
   await pool.request()
     .input('tokenHash', sql.NVarChar(64), tokenHash)
-    .query('DELETE FROM dbo.password_reset_tokens WHERE tokenHash = @tokenHash');
+    .query(`UPDATE dbo.nguoi_dung
+            SET token_dat_lai = NULL, token_het_han = NULL, token_da_dung = NULL
+            WHERE token_dat_lai = @tokenHash`);
 }
 
 async function findValidPasswordResetToken(tokenHash, now = Date.now()) {
@@ -106,9 +108,9 @@ async function findValidPasswordResetToken(tokenHash, now = Date.now()) {
   const result = await pool.request()
     .input('tokenHash', sql.NVarChar(64), tokenHash)
     .input('now', sql.BigInt, now)
-    .query(`SELECT tokenHash, userId
-            FROM dbo.password_reset_tokens
-            WHERE tokenHash = @tokenHash AND expiresAt > @now AND usedAt IS NULL`);
+    .query(`SELECT token_dat_lai AS tokenHash, ma_nguoi_dung AS userId
+            FROM dbo.nguoi_dung
+            WHERE token_dat_lai = @tokenHash AND token_het_han > @now AND token_da_dung IS NULL`);
   return result.recordset[0] || null;
 }
 
@@ -120,10 +122,10 @@ async function consumePasswordResetToken(tokenHash, passwordHash, now = Date.now
     const token = await new sql.Request(transaction)
       .input('tokenHash', sql.NVarChar(64), tokenHash)
       .input('now', sql.BigInt, now)
-      .query(`UPDATE dbo.password_reset_tokens
-              SET usedAt = @now
-              OUTPUT inserted.userId
-              WHERE tokenHash = @tokenHash AND expiresAt > @now AND usedAt IS NULL`);
+      .query(`UPDATE dbo.nguoi_dung
+              SET token_da_dung = @now
+              OUTPUT inserted.ma_nguoi_dung AS userId
+              WHERE token_dat_lai = @tokenHash AND token_het_han > @now AND token_da_dung IS NULL`);
     const userId = token.recordset[0]?.userId;
     if (!userId) {
       await transaction.rollback();

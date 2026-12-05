@@ -28,6 +28,7 @@ module.exports = async function handleScanRoutes(context) {
       const system = [
         'Đây là lượt nhận diện ảnh của LM Studio. Phân loại linh kiện và đọc nguyên văn chữ/model/SKU; đồng thời mô tả hãng, họ sản phẩm và đặc điểm nhìn thấy để tìm ứng viên SQL gần giống.',
         'Chỉ nhận một trong tám nhóm linh kiện: CPU, MAINBOARD, GPU, RAM, SSD, PSU, CASE, TẢN NHIỆT.',
+        'Không đoán hoặc sửa các chữ OCR bị mờ. Nếu không chắc ký tự nào, ghi rõ là OCR chưa chắc; summary chỉ nêu dấu hiệu nhìn thấy, không trình bày chữ phỏng đoán như thông số thật.',
         'Không khẳng định model nếu không có bằng chứng. Trả duy nhất JSON: {"componentType":string|null,"visibleText":string,"brand":string|null,"modelFamily":string|null,"visualDescription":string,"confidence":number,"summary":string}.'
       ].join('\n');
       const scanMessages = [
@@ -116,13 +117,24 @@ module.exports = async function handleScanRoutes(context) {
       const unverifiedProduct = exactMatchNeedsConfirmation
         ? candidateById.get(String(recognition.productId || ''))
         : null;
+      const visualHints = [
+        vision.firstVision.brand,
+        vision.firstVision.modelFamily,
+        vision.firstVision.visualDescription
+      ].map((value) => String(value || '').trim()).filter(Boolean).join('; ').slice(0, 700);
+      const visibleText = String(vision.firstVision.visibleText || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+      const cautiousScanSummary = [
+        `Ảnh có vẻ cho thấy ${expectedType || 'một linh kiện PC'}${visualHints ? ` (${visualHints})` : ''}.`,
+        visibleText ? `OCR sơ bộ ghi nhận “${visibleText}”; chữ hoặc ký tự nhỏ có thể bị nhận sai, chưa dùng để xác nhận thông số.` : 'Ảnh chưa cho thấy chữ/model đủ rõ để đọc.',
+        `Catalog SQL chưa xác nhận được SKU chính xác. ${candidateProducts.length ? 'Các lựa chọn bên dưới chỉ là ứng viên gần giống; hãy tự chọn đúng mẫu.' : 'Chưa có ứng viên phù hợp; hãy chụp rõ nhãn/model.'}`
+      ].join(' ');
       const analysis = selectedProduct
         ? rawAnalysis
         : candidateProducts.length
           ? exactMatchNeedsConfirmation && unverifiedProduct
             ? `Ảnh cho thấy ${expectedType || 'một linh kiện PC'}. AI nghiêng về mẫu ${unverifiedProduct.name}, nhưng model/SKU không nhìn thấy rõ trong ảnh nên chưa xác nhận. Đây là gợi ý trong SQL; hãy chọn mẫu phù hợp để tạo build tương tự.`
-            : `${rawAnalysis}\n\nChưa xác nhận chính xác SKU. Đây là các ứng viên gần giống trong SQL; chọn đúng mẫu để tạo build tương tự.`
-          : `${rawAnalysis}\n\nChưa tìm thấy ứng viên phù hợp trong catalog SQL. Hãy chụp rõ nhãn/model sản phẩm.`;
+            : cautiousScanSummary
+          : cautiousScanSummary;
       const scan = {
         id: id('scan'),
         userId: user.id,

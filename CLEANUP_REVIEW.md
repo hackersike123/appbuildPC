@@ -5,15 +5,25 @@ Cập nhật lần cuối: 2026-12-05. Hướng dẫn vận hành và kết qu�
 
 ## Kết quả kiểm tra hiện tại
 
-- Flutter: `flutter analyze` sạch, `flutter test` đạt 21/21; Web và APK Android
-  debug build thành công.
-- Backend: `npm test` đạt 40/40; tích hợp đọc dữ liệu SQL đạt 45.525 bản ghi
-  tham khảo và 2.000 ví dụ huấn luyện.
-- Huấn luyện ngoại tuyến: `training/tests/` đạt 10/10 bằng `unittest`.
-- Runtime: backend, SQL Server, LM Studio và hai tunnel ngrok đã kết nối; health,
-  catalog, chat và quét ảnh demo đều phản hồi. Dữ liệu tài khoản thử đã được dọn.
-- GitHub Actions kiểm tra Flutter trên Linux, Windows, macOS và build Web,
-  Android, Linux, Windows, macOS, iOS trên runner phù hợp.
+- `flutter analyze` không có lỗi/cảnh báo; `flutter test` đạt 23/23.
+- Build Web release và APK Android release thành công. APK mới đã cài và mở trên
+  Redmi Note 9S Android 13; giao diện mang tên PCBuild, tới được bước chọn khu vực
+  và đăng nhập qua tunnel.
+- Backend `npm test` đạt 53/53; `npm run test:sql-integration` đọc 45.525 bản ghi
+  tham khảo, 2.000 ví dụ SFT và kiểm tra nội dung prompt. LM Studio được giả lập
+  trong test tích hợp.
+- API khởi động mới, health và đọc catalog thành công sau khi chuyển SQL sang
+  13 bảng vật lý tiếng Việt; không còn bảng `legacy_*`. Catalog có 17 linh kiện,
+  giá khu vực có 51 dòng.
+- LM Studio cổng `3105` và tunnel ngrok trả lời kiểm tra health/danh sách model;
+  chat thật và quét ảnh mẫu từ thư viện đã được thử. Ảnh mờ trả bốn ứng viên và
+  không tự xác nhận SKU. Các tài khoản và scan QA đã được xóa. Chưa chụp thử ảnh
+  trực tiếp từ camera vật lý trong lượt này.
+- Build Windows cục bộ bị giới hạn vì thiếu Visual Studio workload C++; CI trên
+  nhánh `developer` phụ trách build các mục tiêu Linux/Web/Android, Windows,
+  macOS/iOS trên runner phù hợp.
+- Không gửi SMTP thật và không chạy huấn luyện model. Thư mục
+  `training/tests/` hiện không có trong repository.
 
 Chi tiết lệnh, giới hạn thiết bị và trạng thái build mới nhất xem trong
 [README.md](README.md). Kiểm thử iOS qua CI chỉ biên dịch không ký; chưa thay cho

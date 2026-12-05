@@ -18,8 +18,12 @@ if (require.main === module) {
   try {
     assertJwtSecretConfigured();
     ensureSqlSchema()
-      .catch((error) => console.error('Failed to load API reference data: ' + error.message))
-      .finally(() => server.listen(PORT, '0.0.0.0', () => console.log('PCBuild API đang nghe on port ' + PORT)));
+      .then(() => server.listen(PORT, '0.0.0.0', () => console.log('PCBuild API đang nghe cổng ' + PORT)))
+      .catch((error) => {
+        console.error('API không khởi động được vì SQL chưa sẵn sàng: ' + error.message);
+        process.exitCode = 1;
+        server.close();
+      });
   } catch (error) {
     console.error('API startup failed: ' + error.message);
     process.exitCode = 1;
@@ -36,6 +40,7 @@ module.exports = {
   hasUsableProductPrice: buildService.hasUsableProductPrice,
   normalizeBuildName: buildService.normalizeBuildName,
   catalogPromptSelection: buildService.catalogPromptSelection,
+  formatCatalogQuestionAnswer: buildService.formatCatalogQuestionAnswer,
   catalogForVisionCandidate: aiService.catalogForVisionCandidate,
   selectSqlBuild: buildService.selectSqlBuild,
 };

@@ -97,7 +97,9 @@ async function main() {
     listBuildsByUser: sqlModels.listBuildsByUser,
   };
   let outgoing;
+  let completionCalls = 0;
   global.fetch = async (_url, options = {}) => {
+    completionCalls++;
     outgoing = JSON.parse(options.body || '{}');
     return new Response(JSON.stringify({
       choices: [{ message: { role: 'assistant', content: 'Bản ghi tham khảo tĩnh trong SQL ghi socket là AM5.' } }],
@@ -118,6 +120,7 @@ async function main() {
       user: { id: 'sql-integration-test', areaId: 'hcm' },
     });
     assert.equal(response.statusCode, 200, 'AI route should complete with a stubbed local model');
+    assert.equal(completionCalls, 1, 'a normal answer should not trigger an unnecessary expert-review retry');
     const systemPrompt = outgoing?.messages?.find((message) => message.role === 'system')?.content || '';
     assert.match(systemPrompt, /AMD Ryzen 7 7700X/);
     assert.match(systemPrompt, /AM5/);

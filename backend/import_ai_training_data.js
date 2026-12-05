@@ -151,52 +151,9 @@ function loadSourceData() {
 
 function schemaSql() {
   return `
-    SET XACT_ABORT ON;
-    IF OBJECT_ID(N'dbo.ai_external_parts_reference', N'U') IS NULL
-    BEGIN
-      CREATE TABLE dbo.ai_external_parts_reference (
-        datasetName NVARCHAR(64) NOT NULL,
-        id NVARCHAR(64) NOT NULL,
-        category NVARCHAR(32) NOT NULL,
-        name NVARCHAR(300) NOT NULL,
-        specsJson NVARCHAR(MAX) NOT NULL,
-        sourceDataset NVARCHAR(200) NOT NULL,
-        sourceUrl NVARCHAR(1000) NULL,
-        sourceCommit NVARCHAR(40) NOT NULL,
-        snapshotDate DATE NOT NULL,
-        lastVerified DATE NULL,
-        license NVARCHAR(32) NOT NULL,
-        contentHash CHAR(64) NOT NULL,
-        enabled BIT NOT NULL CONSTRAINT DF_ai_external_parts_reference_enabled DEFAULT 1,
-        createdAt DATETIME2(3) NOT NULL CONSTRAINT DF_ai_external_parts_reference_createdAt DEFAULT SYSUTCDATETIME(),
-        CONSTRAINT PK_ai_external_parts_reference PRIMARY KEY (datasetName, id),
-        CONSTRAINT CK_ai_external_parts_reference_specsJson CHECK (ISJSON(specsJson) = 1)
-      );
-    END;
-    IF OBJECT_ID(N'dbo.ai_training_examples', N'U') IS NULL
-    BEGIN
-      CREATE TABLE dbo.ai_training_examples (
-        datasetName NVARCHAR(64) NOT NULL,
-        id NVARCHAR(64) NOT NULL,
-        ordinal INT NOT NULL,
-        category NVARCHAR(32) NOT NULL,
-        userPrompt NVARCHAR(MAX) NOT NULL,
-        assistantResponse NVARCHAR(MAX) NOT NULL,
-        sourceDataset NVARCHAR(200) NOT NULL,
-        sourceUrl NVARCHAR(1000) NULL,
-        provenanceJson NVARCHAR(MAX) NOT NULL,
-        contentHash CHAR(64) NOT NULL,
-        enabled BIT NOT NULL CONSTRAINT DF_ai_training_examples_enabled DEFAULT 1,
-        createdAt DATETIME2(3) NOT NULL CONSTRAINT DF_ai_training_examples_createdAt DEFAULT SYSUTCDATETIME(),
-        CONSTRAINT PK_ai_training_examples PRIMARY KEY (datasetName, id),
-        CONSTRAINT UQ_ai_training_examples_dataset_ordinal UNIQUE (datasetName, ordinal),
-        CONSTRAINT CK_ai_training_examples_provenanceJson CHECK (ISJSON(provenanceJson) = 1)
-      );
-    END;
-    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'IX_ai_external_parts_reference_search' AND object_id=OBJECT_ID(N'dbo.ai_external_parts_reference'))
-      CREATE INDEX IX_ai_external_parts_reference_search ON dbo.ai_external_parts_reference(datasetName, enabled, category, name);
-    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'IX_ai_training_examples_enabled_ordinal' AND object_id=OBJECT_ID(N'dbo.ai_training_examples'))
-      CREATE INDEX IX_ai_training_examples_enabled_ordinal ON dbo.ai_training_examples(datasetName, enabled, ordinal);
+    IF OBJECT_ID(N'dbo.tham_khao_linh_kien_ai', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.du_lieu_huan_luyen_ai', N'U') IS NULL
+      THROW 51000, N'Không thấy các bảng AI tiếng Việt; hãy khởi tạo schema trước khi nhập dữ liệu.', 1;
   `;
 }
 
@@ -210,31 +167,31 @@ function makeBulkTable(tableName, columns, rows) {
 }
 
 const REFERENCE_COLUMNS = [
-  ['datasetName', sql.NVarChar(64), false],
-  ['id', sql.NVarChar(64), false],
-  ['category', sql.NVarChar(32), false],
-  ['name', sql.NVarChar(300), false],
-  ['specsJson', sql.NVarChar(sql.MAX), false],
-  ['sourceDataset', sql.NVarChar(200), false],
-  ['sourceUrl', sql.NVarChar(1000), true],
-  ['sourceCommit', sql.NVarChar(40), false],
-  ['snapshotDate', sql.Date, false],
-  ['lastVerified', sql.Date, true],
-  ['license', sql.NVarChar(32), false],
-  ['contentHash', sql.Char(64), false],
+  ['ten_tap_du_lieu', sql.NVarChar(64), false],
+  ['ma', sql.NVarChar(64), false],
+  ['loai_linh_kien', sql.NVarChar(32), false],
+  ['ten_san_pham', sql.NVarChar(300), false],
+  ['thong_so_json', sql.NVarChar(sql.MAX), false],
+  ['nguon_tap', sql.NVarChar(200), false],
+  ['lien_ket_nguon', sql.NVarChar(1000), true],
+  ['ma_commit', sql.NVarChar(40), false],
+  ['ngay_snapshot', sql.Date, false],
+  ['kiem_chung_luc', sql.Date, true],
+  ['giay_phep', sql.NVarChar(32), false],
+  ['ma_bam', sql.Char(64), false],
 ];
 
 const TRAINING_COLUMNS = [
-  ['datasetName', sql.NVarChar(64), false],
-  ['id', sql.NVarChar(64), false],
-  ['ordinal', sql.Int, false],
-  ['category', sql.NVarChar(32), false],
-  ['userPrompt', sql.NVarChar(sql.MAX), false],
-  ['assistantResponse', sql.NVarChar(sql.MAX), false],
-  ['sourceDataset', sql.NVarChar(200), false],
-  ['sourceUrl', sql.NVarChar(1000), true],
-  ['provenanceJson', sql.NVarChar(sql.MAX), false],
-  ['contentHash', sql.Char(64), false],
+  ['ten_tap_du_lieu', sql.NVarChar(64), false],
+  ['ma', sql.NVarChar(64), false],
+  ['thu_tu', sql.Int, false],
+  ['loai_vi_du', sql.NVarChar(32), false],
+  ['cau_hoi', sql.NVarChar(sql.MAX), false],
+  ['cau_tra_loi', sql.NVarChar(sql.MAX), false],
+  ['nguon_tap', sql.NVarChar(200), false],
+  ['lien_ket_nguon', sql.NVarChar(1000), true],
+  ['nguon_goc_json', sql.NVarChar(sql.MAX), false],
+  ['ma_bam', sql.Char(64), false],
 ];
 
 function referenceValues(row) {
@@ -250,7 +207,7 @@ function trainingValues(row) {
 async function existingHashes(transaction, tableName, datasetName) {
   const result = await transaction.request()
     .input('datasetName', sql.NVarChar(64), datasetName)
-    .query(`SELECT id, contentHash FROM dbo.${tableName} WHERE datasetName=@datasetName;`);
+    .query(`SELECT ma AS id, ma_bam AS contentHash FROM dbo.${tableName} WHERE ten_tap_du_lieu=@datasetName;`);
   return new Map(result.recordset.map((row) => [row.id, row.contentHash]));
 }
 
@@ -305,8 +262,8 @@ async function importCorpus({ target, verifiedBackupPath, apply = false } = {}) 
     await transaction.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
     await transaction.request().query(schemaSql());
 
-    const existingReferences = await existingHashes(transaction, 'ai_external_parts_reference', DATASET_NAME);
-    const existingExamples = await existingHashes(transaction, 'ai_training_examples', TRAINING_DATASET_NAME);
+    const existingReferences = await existingHashes(transaction, 'tham_khao_linh_kien_ai', DATASET_NAME);
+    const existingExamples = await existingHashes(transaction, 'du_lieu_huan_luyen_ai', TRAINING_DATASET_NAME);
     const referenceRows = [];
     for (const record of source.rawRecords) {
       const row = toReferenceRow(record);
@@ -323,18 +280,18 @@ async function importCorpus({ target, verifiedBackupPath, apply = false } = {}) 
     }
 
     const referenceInserted = await insertBatches(
-      transaction, 'ai_external_parts_reference', REFERENCE_COLUMNS, referenceRows, referenceValues,
+      transaction, 'tham_khao_linh_kien_ai', REFERENCE_COLUMNS, referenceRows, referenceValues,
     );
     const trainingInserted = await insertBatches(
-      transaction, 'ai_training_examples', TRAINING_COLUMNS, trainingRows, trainingValues,
+      transaction, 'du_lieu_huan_luyen_ai', TRAINING_COLUMNS, trainingRows, trainingValues,
     );
 
     const counts = await transaction.request()
       .input('referenceDataset', sql.NVarChar(64), DATASET_NAME)
       .input('trainingDataset', sql.NVarChar(64), TRAINING_DATASET_NAME)
       .query(`
-        SELECT (SELECT COUNT_BIG(*) FROM dbo.ai_external_parts_reference WHERE datasetName=@referenceDataset) AS reference_count,
-               (SELECT COUNT_BIG(*) FROM dbo.ai_training_examples WHERE datasetName=@trainingDataset) AS training_count,
+        SELECT (SELECT COUNT_BIG(*) FROM dbo.tham_khao_linh_kien_ai WHERE ten_tap_du_lieu=@referenceDataset) AS reference_count,
+               (SELECT COUNT_BIG(*) FROM dbo.du_lieu_huan_luyen_ai WHERE ten_tap_du_lieu=@trainingDataset) AS training_count,
                (SELECT COUNT_BIG(*) FROM dbo.products) AS products_count,
                (SELECT COUNT_BIG(*) FROM dbo.market) AS market_count,
                (SELECT COUNT_BIG(*) FROM dbo.ai_pc_examples) AS ai_pc_examples_count;
@@ -356,8 +313,9 @@ async function importCorpus({ target, verifiedBackupPath, apply = false } = {}) 
     const sample = await transaction.request()
       .input('datasetName', sql.NVarChar(64), DATASET_NAME)
       .input('id', sql.NVarChar(64), sampleId)
-      .query(`SELECT id,category,name,specsJson,sourceDataset,sourceUrl,snapshotDate,license
-              FROM dbo.ai_external_parts_reference WHERE datasetName=@datasetName AND id=@id;`);
+      .query(`SELECT ma AS id, loai_linh_kien AS category, ten_san_pham AS name, thong_so_json AS specsJson,
+                     nguon_tap AS sourceDataset, lien_ket_nguon AS sourceUrl, ngay_snapshot AS snapshotDate, giay_phep AS license
+              FROM dbo.tham_khao_linh_kien_ai WHERE ten_tap_du_lieu=@datasetName AND ma=@id;`);
     if (sample.recordset.length !== 1 || sample.recordset[0].name !== 'AMD Ryzen 7 7700X') {
       throw new Error('SQL read-back did not return the expected 7700X reference row');
     }

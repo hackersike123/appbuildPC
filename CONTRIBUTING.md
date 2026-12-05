@@ -1,27 +1,30 @@
-# Contributing
+# Đóng góp cho PCBuild
 
-## Development setup
+## Chuẩn bị môi trường
 
-```bash
+```powershell
 flutter pub get
 flutter analyze
 flutter test
 ```
 
-Run the app with `flutter run -d chrome` or an Android device/emulator.
+Kiểm tra các lệnh backend trong `README.md` và `backend/README.md`. Có thể chạy
+ứng dụng bằng `flutter run -d chrome` hoặc kết nối thiết bị Android.
 
-## Branches and pull requests
+## Nhánh và pull request
 
-- Keep `main` stable and release-ready.
-- Use descriptive branches such as `feature/login-validation`,
-  `fix/android-permissions`, or `chore/ci`.
-- Keep commits focused and avoid committing `build/`, `.dart_tool/`, credentials,
-  signing keys, or generated IDE files.
-- Every pull request should explain the user-visible change and include the
-  commands used for validation.
+- Giữ nhánh `main` ổn định, sẵn sàng phát hành.
+- Đặt tên nhánh và commit dễ hiểu, ví dụ `feature/kiem-tra-dang-nhap`,
+  `fix/quyen-camera-android` hoặc `chore/ci`.
+- Chỉ đưa vào Git mã nguồn và tài liệu cần thiết; không commit thư mục sinh ra
+  như `build/`, `.dart_tool/`, thông tin đăng nhập, khóa ký ứng dụng hoặc tệp IDE.
+- Mỗi pull request cần mô tả thay đổi người dùng nhìn thấy và ghi rõ các lệnh
+  đã chạy để xác minh.
 
-## Scope
+## Bảo vệ dữ liệu
 
-The current app is a local demo. Do not introduce production credentials,
-real user data, or API keys into the repository. Backend integrations should
-be added behind explicit configuration and documented separately.
+- Không đưa mật khẩu, token, khóa API, dữ liệu người dùng thật hoặc chuỗi kết
+  nối vào repository, log hay dữ liệu ví dụ.
+- Cấu hình môi trường để ở máy demo; xem hướng dẫn tại `README.md`.
+- Client Flutter chỉ gọi REST API; backend dùng SQL Server và LM Studio theo
+  ranh giới kiến trúc đã mô tả trong tài liệu dự án.

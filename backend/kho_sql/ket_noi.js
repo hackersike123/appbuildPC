@@ -79,105 +79,15 @@ function getPool() {
 async function ensureFeatureSchema() {
   const pool = await getPool();
   await pool.request().query(`
-    IF COL_LENGTH(N'dbo.users', N'passwordHash') IS NOT NULL
-       AND COL_LENGTH(N'dbo.users', N'passwordHash') < 510
-      ALTER TABLE dbo.users ALTER COLUMN passwordHash NVARCHAR(255) NOT NULL;
-    IF COL_LENGTH(N'dbo.scans', N'analysis') IS NULL
-      ALTER TABLE dbo.scans ADD analysis NVARCHAR(MAX) NULL;
-    IF COL_LENGTH(N'dbo.scans', N'imageMimeType') IS NULL
-      ALTER TABLE dbo.scans ADD imageMimeType NVARCHAR(32) NULL;
-    IF COL_LENGTH(N'dbo.scans', N'imageData') IS NULL
-      ALTER TABLE dbo.scans ADD imageData NVARCHAR(MAX) NULL;
-    IF COL_LENGTH(N'dbo.notifications', N'sourceKey') IS NULL
-      ALTER TABLE dbo.notifications ADD sourceKey NVARCHAR(128) NULL;
-    IF COL_LENGTH(N'dbo.products', N'recommendedPsuW') IS NULL
-      ALTER TABLE dbo.products ADD recommendedPsuW INT NULL;
-    IF COL_LENGTH(N'dbo.products', N'recommendedPsuSource') IS NULL
-      ALTER TABLE dbo.products ADD recommendedPsuSource NVARCHAR(500) NULL;
-    IF OBJECT_ID(N'dbo.market_history', N'U') IS NULL
-    BEGIN
-      CREATE TABLE dbo.market_history (
-        areaId NVARCHAR(16) NOT NULL,
-        productId NVARCHAR(32) NOT NULL,
-        snapshotDate DATE NOT NULL,
-        price BIGINT NOT NULL,
-        updatedAt DATETIME2(3) NOT NULL CONSTRAINT DF_market_history_updatedAt DEFAULT SYSUTCDATETIME(),
-        CONSTRAINT PK_market_history PRIMARY KEY (areaId, productId, snapshotDate)
-      );
-    END;
-  `);
-  await pool.request().query(`
-    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_notifications_sourceKey' AND object_id = OBJECT_ID(N'dbo.notifications'))
-      CREATE UNIQUE INDEX UX_notifications_sourceKey ON dbo.notifications(userId, sourceKey) WHERE sourceKey IS NOT NULL;
-    IF OBJECT_ID(N'dbo.ai_pc_examples', N'U') IS NULL
-    BEGIN
-      CREATE TABLE dbo.ai_pc_examples (
-        id NVARCHAR(64) NOT NULL CONSTRAINT PK_ai_pc_examples PRIMARY KEY,
-        topic NVARCHAR(64) NOT NULL,
-        userPrompt NVARCHAR(1000) NOT NULL,
-        assistantResponse NVARCHAR(2000) NOT NULL,
-        enabled BIT NOT NULL CONSTRAINT DF_ai_pc_examples_enabled DEFAULT 1,
-        createdAt DATETIME2(3) NOT NULL CONSTRAINT DF_ai_pc_examples_createdAt DEFAULT SYSUTCDATETIME()
-      );
-    END;
-  `);
-  await pool.request().query(`
-    IF OBJECT_ID(N'dbo.password_reset_tokens', N'U') IS NULL
-    BEGIN
-      CREATE TABLE dbo.password_reset_tokens (
-        tokenHash NVARCHAR(64) NOT NULL CONSTRAINT PK_password_reset_tokens PRIMARY KEY,
-        userId NVARCHAR(64) NOT NULL REFERENCES dbo.users(id) ON DELETE CASCADE,
-        expiresAt BIGINT NOT NULL,
-        usedAt BIGINT NULL
-      );
-    END;
-  `);
-  await pool.request().query(`
-    IF OBJECT_ID(N'dbo.ai_external_parts_reference', N'U') IS NULL
-    BEGIN
-      CREATE TABLE dbo.ai_external_parts_reference (
-        datasetName NVARCHAR(64) NOT NULL,
-        id NVARCHAR(64) NOT NULL,
-        category NVARCHAR(32) NOT NULL,
-        name NVARCHAR(300) NOT NULL,
-        specsJson NVARCHAR(MAX) NOT NULL,
-        sourceDataset NVARCHAR(200) NOT NULL,
-        sourceUrl NVARCHAR(1000) NULL,
-        sourceCommit NVARCHAR(40) NOT NULL,
-        snapshotDate DATE NOT NULL,
-        lastVerified DATE NULL,
-        license NVARCHAR(32) NOT NULL,
-        contentHash CHAR(64) NOT NULL,
-        enabled BIT NOT NULL CONSTRAINT DF_ai_external_parts_reference_enabled DEFAULT 1,
-        createdAt DATETIME2(3) NOT NULL CONSTRAINT DF_ai_external_parts_reference_createdAt DEFAULT SYSUTCDATETIME(),
-        CONSTRAINT PK_ai_external_parts_reference PRIMARY KEY (datasetName, id),
-        CONSTRAINT CK_ai_external_parts_reference_specsJson CHECK (ISJSON(specsJson) = 1)
-      );
-    END;
-    IF OBJECT_ID(N'dbo.ai_training_examples', N'U') IS NULL
-    BEGIN
-      CREATE TABLE dbo.ai_training_examples (
-        datasetName NVARCHAR(64) NOT NULL,
-        id NVARCHAR(64) NOT NULL,
-        ordinal INT NOT NULL,
-        category NVARCHAR(32) NOT NULL,
-        userPrompt NVARCHAR(MAX) NOT NULL,
-        assistantResponse NVARCHAR(MAX) NOT NULL,
-        sourceDataset NVARCHAR(200) NOT NULL,
-        sourceUrl NVARCHAR(1000) NULL,
-        provenanceJson NVARCHAR(MAX) NOT NULL,
-        contentHash CHAR(64) NOT NULL,
-        enabled BIT NOT NULL CONSTRAINT DF_ai_training_examples_enabled DEFAULT 1,
-        createdAt DATETIME2(3) NOT NULL CONSTRAINT DF_ai_training_examples_createdAt DEFAULT SYSUTCDATETIME(),
-        CONSTRAINT PK_ai_training_examples PRIMARY KEY (datasetName, id),
-        CONSTRAINT UQ_ai_training_examples_dataset_ordinal UNIQUE (datasetName, ordinal),
-        CONSTRAINT CK_ai_training_examples_provenanceJson CHECK (ISJSON(provenanceJson) = 1)
-      );
-    END;
-    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ai_external_parts_reference_search' AND object_id = OBJECT_ID(N'dbo.ai_external_parts_reference'))
-      CREATE INDEX IX_ai_external_parts_reference_search ON dbo.ai_external_parts_reference(datasetName, enabled, category, name);
-    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ai_training_examples_enabled_ordinal' AND object_id = OBJECT_ID(N'dbo.ai_training_examples'))
-      CREATE INDEX IX_ai_training_examples_enabled_ordinal ON dbo.ai_training_examples(datasetName, enabled, ordinal);
+    IF OBJECT_ID(N'dbo.nguoi_dung', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.linh_kien', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.cau_hinh', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.gia_thi_truong', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.hoi_thoai_tin_nhan', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.ket_qua_quet', N'U') IS NULL
+      THROW 51000, N'Schema PCBuild tiếng Việt chưa được khởi tạo. Hãy chạy hướng dẫn nâng cấp SQL đã xác nhận.', 1;
+    IF OBJECT_ID(N'dbo.users', N'V') IS NULL OR OBJECT_ID(N'dbo.products', N'V') IS NULL
+      THROW 51000, N'Thiếu các view tương thích API trong schema PCBuild.', 1;
   `);
   for (const example of PC_AI_EXAMPLES) {
     await pool.request()

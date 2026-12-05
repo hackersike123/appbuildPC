@@ -1,7 +1,7 @@
 const sqlModels = require('../kho_sql');
 const { send } = require('../dich_vu/http');
 const { completionText, pcChatNeedsExpertReview, requestProjectLmStudio } = require('../dich_vu/ai');
-const { pcKnowledgePrompt, formatBuildPowerSummary, isPowerQuestion, selectSqlBuild, parseModelJson, normalizeBuildName, componentTypes, hasUsableProductPrice, hasMarketProductPrice, compatibility } = require('../dich_vu/cau_hinh_pc');
+const { pcKnowledgePrompt, formatBuildPowerSummary, formatCatalogQuestionAnswer, isPowerQuestion, selectSqlBuild, parseModelJson, normalizeBuildName, componentTypes, hasUsableProductPrice, hasMarketProductPrice, compatibility } = require('../dich_vu/cau_hinh_pc');
 
 module.exports = async function handleAiRoutes(context) {
   const { req, res, method, url, parts, body, user, id } = context;
@@ -42,12 +42,18 @@ module.exports = async function handleAiRoutes(context) {
         sqlModels.listBuildsByUser(user.id),
         sqlModels.searchExternalPartReferences(latestQuestion)
       ]);
+      const catalogAnswer = formatCatalogQuestionAnswer(latestQuestion, catalog);
+      if (catalogAnswer) {
+        return send(res, 200, {
+          choices: [{ message: { role: 'assistant', content: catalogAnswer }, finish_reason: 'stop' }]
+        });
+      }
       const completion = await requestProjectLmStudio([
         { role: 'system', content: pcKnowledgePrompt(catalog, user.areaId, examples, builds[0], conversation, externalReferences) },
         ...conversation
       ], {
         task: 'chat',
-        shouldFallback: (candidate) => pcChatNeedsExpertReview(conversation, candidate)
+        shouldFallback: (_promptMessages, candidate) => pcChatNeedsExpertReview(conversation, candidate)
       });
       if (builds[0] && isPowerQuestion(conversation) && completion?.choices?.[0]?.message) {
         completion.choices[0].message.content = formatBuildPowerSummary(builds[0], catalog);
@@ -95,8 +101,10 @@ module.exports = async function handleAiRoutes(context) {
         missingTypes: missingPriceTypes
       });
     }
-    const sqlBuild = selectSqlBuild(marketCatalog, budget, purpose, areaId, pinnedComponents)
-      || selectSqlBuild(pricedCatalog, budget, purpose, areaId, pinnedComponents);
+    const randomize = body.randomize === true || /random|ngẫu nhiên/i.test(purpose);
+    const selectionOptions = { randomize };
+    const sqlBuild = selectSqlBuild(marketCatalog, budget, purpose, areaId, pinnedComponents, selectionOptions)
+      || selectSqlBuild(pricedCatalog, budget, purpose, areaId, pinnedComponents, selectionOptions);
     if (sqlBuild) {
       const catalogById = new Map(catalog.map((item) => [item.id, item]));
       const componentDetails = Object.fromEntries(Object.entries(sqlBuild.components)
@@ -192,6 +200,13 @@ module.exports = async function handleAiRoutes(context) {
         sqlModels.listBuildsByUser(user.id),
         sqlModels.searchExternalPartReferences(latestQuestion)
       ]);
+      const catalogAnswer = formatCatalogQuestionAnswer(latestQuestion, catalog);
+      if (catalogAnswer) {
+        await sqlModels.addMessage({ conversationId: conversation.id, role: 'assistant', content: catalogAnswer });
+        return send(res, 200, {
+          choices: [{ message: { role: 'assistant', content: catalogAnswer }, finish_reason: 'stop' }]
+        });
+      }
       const completion = await requestProjectLmStudio([
         {
           role: 'system',
@@ -200,7 +215,7 @@ module.exports = async function handleAiRoutes(context) {
         ...history.slice(-10).map(({ role, content }) => ({ role, content }))
       ], {
         task: 'chat',
-        shouldFallback: (candidate) => pcChatNeedsExpertReview(history, candidate)
+        shouldFallback: (_promptMessages, candidate) => pcChatNeedsExpertReview(history, candidate)
       });
       const answer = completion?.choices?.[0]?.message?.content;
       if (typeof answer !== 'string' || !answer.trim()) {

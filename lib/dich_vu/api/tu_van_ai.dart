@@ -27,7 +27,7 @@ extension ApiClientChatEndpoints on ApiClient {
     final messages = <Map<String, String>>[
       {
         'role': 'system',
-        'content': 'Bạn là BuildMate AI, trợ lý tư vấn linh kiện PC. Trả lời bằng tiếng Việt, ngắn gọn và không bịa giá nếu không có dữ liệu.',
+        'content': 'Bạn là PCBuild Coach, trợ lý tư vấn linh kiện PC. Trả lời bằng tiếng Việt, ngắn gọn và không bịa giá nếu không có dữ liệu.',
       },
       ...history.take(10),
       {'role': 'user', 'content': message},
