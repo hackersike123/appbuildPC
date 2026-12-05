@@ -42,6 +42,7 @@ jobs:
         uses: subosito/flutter-action@v2.23.0
         with:
           channel: stable
+          flutter-version: 3.50.2
 
       - name: Tải dependency Flutter
         run: flutter pub get

@@ -255,8 +255,10 @@ Giới hạn kiểm tra nền tảng trên máy Windows này:
 - Chưa build ứng dụng desktop Windows vì máy thiếu Visual Studio với workload C++.
 - Chưa build Linux, macOS hoặc iOS trên máy Windows này; cần môi trường Linux hoặc macOS/Xcode tương ứng.
 
-GitHub Actions trong `.github/workflows/kiem-tra.yml` chạy analyzer/test Flutter và
-build Web, Android, Linux, Windows, macOS, iOS trên runner của từng hệ điều hành.
+GitHub Actions trong `.github/workflows/kiem-tra.yml` khóa Flutter ở phiên bản
+3.50.2, chạy analyzer/test và build Web, Android, Linux, Windows, macOS, iOS
+trên runner của từng hệ điều hành. Mã ứng dụng cũng đã kiểm tra trên Flutter
+3.47.2 tại máy demo.
 iOS được biên dịch không ký để kiểm tra mã nguồn; phát hành lên cửa hàng và chạy
 trên thiết bị thật cần thêm bước ký/phân phối và kiểm thử thiết bị.
 
