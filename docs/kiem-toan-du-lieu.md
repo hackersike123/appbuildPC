@@ -139,6 +139,30 @@ nhận tương thích toàn bộ.
   mức bảo đảm trên mọi CPU/mainboard. Ví dụ: [Corsair Vengeance 16GB](https://www.corsair.com/us/en/p/memory/cmk16gx5m2e6000z36/vengeance-16gb-2x8gb-ddr5-dram-6000mts-cl36-memory-kit-grey-cmk16gx5m2e6000z36),
   [G.Skill Trident Z5 CK RGB 48GB](https://www.gskill.com/specification/165/437/1730699700/F5-8200C4052G24GX2-TZ5CRK-Specification) và
   [TeamGroup Delta RGB 32GB](https://www.teamgroupinc.com/en/product-detail/memory/T-FORCE/delta-rgb-ddr5-black/delta-rgb-ddr5-black-FF3D532G6000HC30DC01/).
+- Đối chiếu trường CPU trong 24 bản ghi iBlessi với trang hãng và tài liệu Intel:
+  15 dòng AMD dùng cùng một danh sách chipset, có `A620A` nhưng thiếu `B650E`.
+  Trang AMD cho [Ryzen 5 7600](https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-5-7600.html)
+  và [Ryzen 9 9950X3D2](https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x3d2-dual-edition.html)
+  liệt kê `A620`, `B650E` cùng các chipset AM5 còn lại; không liệt kê `A620A`.
+  Cần kiểm tra khả năng hỗ trợ theo model bo mạch và BIOS cụ thể, không coi mảng
+  snapshot này là danh sách đầy đủ/chính thức. Các thông số CPU 7600 (6/12,
+  boost 5,1 GHz, 65 W) và 9950X3D2 (16/32, boost 5,6 GHz, 200 W) khớp trang AMD.
+- Bốn CPU Intel thế hệ 14 chỉ ghi `Z790`/`B760`, trong khi Intel xác nhận dòng
+  này dùng được bo mạch chipset Intel 600 hoặc 700; bo mạch có thể cần cập nhật
+  BIOS. Bốn dòng cũng chỉ ghi `ram_type: DDR5`, dù CPU hỗ trợ DDR5 và DDR4;
+  bo mạch cụ thể quyết định loại RAM lắp được. [Tài liệu tương thích Intel](https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html)
+  và [thông số i7-14700K](https://www.intel.com/content/www/us/en/products/sku/236783/intel-core-i7-processor-14700k-33m-cache-up-to-5-60-ghz/specifications.html)
+  xác nhận các điều kiện này.
+- Trường `tdp_w` của 9 CPU Intel trộn hai đại lượng: 7 dòng lưu đúng mức
+  Maximum Turbo Power (253 W ở i7/i9 thế hệ 14; 159/250 W ở Core Ultra
+  245KF/265KF/285K), còn hai dòng Core Ultra 225/225F lưu Processor Base Power
+  65 W, trong khi Maximum Turbo Power là 121 W. Intel công bố riêng hai trường
+  này; ví dụ [i7-14700K](https://www.intel.com/content/www/us/en/products/sku/236783/intel-core-i7-processor-14700k-33m-cache-up-to-5-60-ghz/specifications.html),
+  [Core Ultra 5 245KF](https://www.intel.com/content/www/us/en/products/sku/241066/intel-core-ultra-5-processor-245kf-24m-cache-up-to-5-20-ghz/specifications.html)
+  và [Core Ultra 9 285K](https://www.intel.com/content/www/us/en/products/sku/241060/intel-core-ultra-9-processor-285k-36m-cache-up-to-5-70-ghz/specifications.html).
+  Vì vậy không được đọc `tdp_w` của snapshot Intel như TDP/Processor Base Power
+  thống nhất hoặc dùng nó để tính PSU. Giữ nguyên hash của ảnh chụp lịch sử;
+  các trường thiếu điều kiện và lẫn nghĩa này chưa phải dữ liệu đã được sửa.
 
 Để snapshot lịch sử không ảnh hưởng các câu trả lời về linh kiện hiện hành,
 backend chỉ truy vấn `ai_external_parts_reference` khi câu hỏi nêu rõ bộ/tập dữ
