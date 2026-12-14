@@ -159,12 +159,13 @@ cấu trúc vật lý phải cập nhật view và kiểm thử API cùng lúc.
 
 ## Database demo
 
-Database `PCBuildLocal` đã được chuyển từ 22 bảng sang 13 bảng vật lý. Bản sao
-backup SQL Server checksum nằm ngoài Git. Sau khi chạy kiểm thử ứng dụng và xác
-nhận ánh xạ dữ liệu, các bảng tạm `pcbuild_precompact_*` đã được dọn; bản backup
-vẫn còn để phục hồi theo quy trình quản trị SQL Server. Backup có checksum và
-được SQL Server ghi nhận hoàn tất; chưa chạy được `RESTORE VERIFYONLY` do tài
-khoản SQL không có quyền `CREATE DATABASE` trong `master`.
+Database `PCBuildLocal` đã được chuyển từ 22 bảng sang 13 bảng vật lý. Bản backup
+SQL Server checksum được giữ ngoài Git. Backup compact ban đầu và backup trước
+kiểm toán đều qua `RESTORE VERIFYONLY ... WITH CHECKSUM`; sau đó đã tạo backup
+mới của dữ liệu đã chỉnh sửa và kiểm tra lại checksum. Quyền
+`CREATE ANY DATABASE` chỉ được cấp tạm cho lần kiểm tra rồi thu hồi; tài khoản
+ứng dụng không giữ quyền tạo/khôi phục database. Các bảng
+`pcbuild_precompact_*` đã được dọn sau khi đối chiếu ánh xạ.
 
 | Dữ liệu | Hàng | Ghi chú |
 |---|---:|---|
@@ -172,7 +173,7 @@ khoản SQL không có quyền `CREATE DATABASE` trong `master`.
 | Catalog | 17 | 8 nhóm linh kiện runtime |
 | Build | 16 | Bao gồm 1 build chia sẻ mẫu |
 | Sự kiện người dùng | 18 | 2 cảnh báo giá và 16 thông báo |
-| Giá thị trường | 136 | 51 giá hiện tại và 85 ảnh chụp lịch sử |
+| Giá thị trường | 0 | Đã xóa 51 giá và 85 ảnh chụp không có nguồn xác minh; app dùng giá catalog có nhãn ước tính |
 | Hội thoại/tin nhắn/hỗ trợ | 66 | 58 dòng hội thoại, 6 tin nhắn, 2 yêu cầu hỗ trợ |
 | Kết quả quét | 2 | Có 6 ứng viên nhận diện |
 | Dữ liệu AI | 47.533 | 8 ví dụ, 45.525 tham khảo, 2.000 mẫu train |
@@ -181,6 +182,9 @@ khoản SQL không có quyền `CREATE DATABASE` trong `master`.
 | Đề nghị | 1 | Có 2 tin nhắn trong JSON |
 | Tương tác | 4 | Lượt lưu tin và thích bài demo |
 | Báo cáo nội dung | 2 | 1 báo cáo chờ; 1 đã xử lý có lịch sử JSON |
+
+Kiểm kê đầy đủ, phương pháp kiểm hash corpus, kiểm tra nguồn hãng và các sửa
+đã áp dụng được ghi trong [báo cáo kiểm toán dữ liệu](./kiem-toan-du-lieu.md).
 
 Fixture có ID `pcbuild-demo-*`, tiêu đề `[DEMO]`, và email miền `.invalid`. Nó
 không dùng tài khoản thật. Mật khẩu tạo ngẫu nhiên chỉ lưu cục bộ trong

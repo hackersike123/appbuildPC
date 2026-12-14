@@ -48,6 +48,19 @@ test('runtime startup validates the translated schema and does not recreate lega
   assert.match(schemaSource, /--target=/);
 });
 
+test('runtime keeps verified Gigabyte RTX 4060 and exact board/case labels', () => {
+  assert.match(runtimeSchemaSource, /UPDATE dbo\.products SET length = 192[\s\S]*WHERE id = N'gpu-4060-gigabyte'/i);
+  assert.match(runtimeSchemaSource, /MSI B650M Gaming Plus WiFi/i);
+  assert.match(runtimeSchemaSource, /NZXT H5 Flow \(2022\)/i);
+});
+
+test('demo seed does not invent market prices or historical quotes', () => {
+  const demoSeedSource = fs.readFileSync(path.join(__dirname, '..', 'seed_demo_data.js'), 'utf8');
+  assert.doesNotMatch(demoSeedSource, /INSERT\s+INTO\s+dbo\.gia_thi_truong/i);
+  assert.doesNotMatch(demoSeedSource, /historicalDates|historyRows\.push/i);
+  assert.match(demoSeedSource, /marketHistoryRows:0/);
+});
+
 test('legacy language migration remains isolated from the current compact schema', () => {
   const migration = fs.readFileSync(path.join(__dirname, '..', 'migrate_schema_tieng_viet.js'), 'utf8');
   assert.ok(fs.existsSync(legacyDdlPath));

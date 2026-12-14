@@ -129,12 +129,6 @@ async function main() {
     const catalog = new Map(catalogResult.recordset.map((item) => [item.id, item]));
     const requiredProductIds = ['cpu-7600','mb-b650m','gpu-4060','ram-32-ddr5','ssd-nv2','psu-650','case-air-100','cooler-ak400'];
     if (requiredProductIds.some((id) => !catalog.has(id))) throw new Error('Catalog chưa có đủ linh kiện fixture tương thích; không ghi dữ liệu.');
-    const currentPrices = await pool.request().query(`
-      SELECT g.ma_linh_kien AS productId,g.gia AS price
-      FROM dbo.gia_thi_truong g
-      WHERE g.ma_khu_vuc=N'danang' AND g.loai_ban_ghi=N'hien_tai'
-    `);
-    if (currentPrices.recordset.length !== catalog.size) throw new Error('Giá hiện tại Đà Nẵng chưa phủ đủ catalog; không tạo lịch sử giả thiếu căn cứ.');
     const areas = await pool.request().query("SELECT ma_khu_vuc FROM dbo.khu_vuc WHERE ma_khu_vuc IN (N'hcm',N'danang')");
     if (areas.recordset.length !== 2) throw new Error('Thiếu khu vực HCM/Đà Nẵng trong SQL.');
 
@@ -208,30 +202,6 @@ async function main() {
         mat_khau_bam:passwordHash,tuy_chon_json:JSON.stringify({pricePreference:true,priceNotifications:true}),
         vai_tro:account.accountRole,gioi_thieu:account.bio,
       });
-    }
-
-    const historyRows = [];
-    const historicalDates = [new Date('2026-11-28T00:00:00.000Z'),new Date('2026-12-07T00:00:00.000Z')];
-    for (const [index,row] of currentPrices.recordset.entries()) {
-      const current = Number(row.price);
-      const firstPrice = Math.round(current * (0.94 + (index % 5) * 0.01));
-      const secondPrice = Math.round(current * (0.98 + (index % 4) * 0.01));
-      historyRows.push({productId:row.productId,date:historicalDates[0],price:firstPrice,previousPrice:Math.round(firstPrice * 1.01)});
-      historyRows.push({productId:row.productId,date:historicalDates[1],price:secondPrice,previousPrice:firstPrice});
-    }
-    for (const row of historyRows) {
-      const request = new sql.Request(transaction)
-        .input('areaId',sql.NVarChar(16),'danang').input('productId',sql.NVarChar(32),row.productId)
-        .input('kind',sql.NVarChar(16),'lich_su').input('date',sql.Date,row.date)
-        .input('price',sql.BigInt,row.price).input('previous',sql.BigInt,row.previousPrice);
-      await request.query(`
-        IF EXISTS (SELECT 1 FROM dbo.gia_thi_truong WHERE ma_khu_vuc=@areaId AND ma_linh_kien=@productId AND loai_ban_ghi=@kind AND ngay_chot=@date)
-          UPDATE dbo.gia_thi_truong SET gia=@price,gia_truoc=@previous,cap_nhat_luc=SYSUTCDATETIME()
-          WHERE ma_khu_vuc=@areaId AND ma_linh_kien=@productId AND loai_ban_ghi=@kind AND ngay_chot=@date;
-        ELSE
-          INSERT INTO dbo.gia_thi_truong(ma_khu_vuc,ma_linh_kien,loai_ban_ghi,ngay_chot,gia,gia_truoc)
-          VALUES(@areaId,@productId,@kind,@date,@price,@previous);
-      `);
     }
 
     await upsert(transaction,'cau_hinh','ma_cau_hinh',{
@@ -381,7 +351,7 @@ async function main() {
     await transaction.commit();
     committed = true;
     console.log(JSON.stringify({
-      database:TARGET_DATABASE,seed:'pcbuild-demo-v1',accounts:3,marketHistoryRows:historyRows.length,
+      database:TARGET_DATABASE,seed:'pcbuild-demo-v1',accounts:3,marketHistoryRows:0,
       listings:listingDefinitions.length,communityPosts:postDefinitions.length,communityComments:commentDefinitions.length,
       offers:1,reports:2,moderationLogs:1,buildShares:1,localCredentials:'build/pcbuild-demo/demo-accounts.credentials',
     },null,2));

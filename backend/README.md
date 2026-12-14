@@ -237,10 +237,12 @@ Khi khởi động, API chỉ kiểm tra schema và seed các ví dụ AI/PSU đ
 cách lặp an toàn; API không tự đổi cấu trúc database.
 
 Database demo `PCBuildLocal` có fixture tổng hợp cho Chợ PC, cộng đồng, tài khoản,
-cấu hình, hội thoại, lịch sử quét và giá lịch sử Đà Nẵng. Chỉ nạp khi muốn khôi
-phục bộ dữ liệu demo; script từ chối database khác, không xóa dữ liệu, và chỉ
-dùng ba tài khoản `@pcbuild.invalid`. Mật khẩu ngẫu nhiên nằm trong file local
-bị Git bỏ qua tại `build/pcbuild-demo/demo-accounts.credentials`.
+cấu hình, hội thoại và lịch sử quét. Script không tạo giá thị trường hoặc lịch
+sử giá giả; khi SQL chưa có giá được xác minh, API dùng giá catalog và gắn nhãn
+ước tính. Chỉ nạp khi muốn khôi phục bộ dữ liệu demo; script từ chối database
+khác, không xóa dữ liệu, và chỉ dùng ba tài khoản `@pcbuild.invalid`. Mật khẩu
+ngẫu nhiên nằm trong file local bị Git bỏ qua tại
+`build/pcbuild-demo/demo-accounts.credentials`.
 
 ```powershell
 cd backend
@@ -250,8 +252,8 @@ npm run test:marketplace-integration
 ```
 
 Ảnh tin demo được sao chép từ `web_cua_hang/public/images/` vào `backend/storage/`
-(thư mục này bị Git bỏ qua). Giá lịch sử Đà Nẵng được tạo tổng hợp để thử biểu
-đồ, không phải báo giá thị trường thật.
+(thư mục này bị Git bỏ qua). Giá lịch sử cần lấy từ báo giá có nguồn và ngày
+xác minh; fixture demo không tạo dữ liệu giá.
 
 `migrate-json-to-sql.js`, `migrate_from_json.js` và `migrate_to_tables.js` là
 các migration cũ, không dùng với runtime hiện tại.
@@ -291,6 +293,17 @@ hợp đồng đọc riêng. Importer kiểm tra SHA-256/row count theo manifest
 giữ nguồn/commit/license/ngày snapshot, từ chối trường giá/chi phí, ghi trong
 transaction và kiểm tra lại số dòng. Trước khi chạy, tạo full backup trên SQL
 Server và xác nhận nó bằng `RESTORE VERIFYONLY ... WITH CHECKSUM`.
+
+`RESTORE VERIFYONLY` cần quyền tạo database ở server scope. Hãy chạy bước này
+bằng tài khoản quản trị SQL hoặc tài khoản backup được cấp quyền tạm thời rồi
+thu hồi; không cấp quyền đó thường trực cho `pcbuild_app`, vì runtime không cần
+tạo hay khôi phục database.
+
+Backend chỉ truy xuất tập `reference` làm ngữ cảnh bổ sung. Tập tham khảo là ảnh
+chụp có nguồn, không phải catalog vận hành hoặc dữ liệu đã xác minh lại từng
+SKU; giá, tồn kho, tương thích và thông số dùng cho build phải tiếp tục lấy từ
+SQL catalog hiện hành. Tập `training` được lưu để kiểm tra/huấn luyện ngoại
+luồng và không được nạp vào suy luận runtime.
 
 ```powershell
 cd backend

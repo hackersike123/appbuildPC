@@ -138,6 +138,14 @@ async function ensureFeatureSchema() {
     UPDATE dbo.products SET recommendedPsuW = 550,
       recommendedPsuSource = N'https://www.msi.com/Graphics-Card/GeForce-RTX-3060-GAMING-X-TRIO-12G/Specification'
     WHERE id = N'gpu-3060-msi' AND recommendedPsuW IS NULL;
+    UPDATE dbo.products SET length = 192
+    WHERE id = N'gpu-4060-gigabyte';
+    UPDATE dbo.products SET recommendedPsuSource = N'https://www.zotac.com/download/mediadrivers/External/GraphicsCard/3060/Brochure/ZT-A30600E2-10M-brochure.pdf'
+    WHERE id = N'gpu-3060-zotac';
+    UPDATE dbo.products SET name = N'MSI B650M Gaming Plus WiFi'
+    WHERE id = N'mb-b650m';
+    UPDATE dbo.products SET name = N'NZXT H5 Flow (2022)'
+    WHERE id = N'case-h5-flow' AND gpuLength = 365;
   `);
 }
 
