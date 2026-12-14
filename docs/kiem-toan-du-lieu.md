@@ -104,6 +104,15 @@ nhận tương thích toàn bộ.
   Ngày `last_verified` của tệp mới trải từ 09/06 đến 02/10/2026. Hai bộ dữ liệu
   đều là tham khảo tĩnh, không được coi là danh mục hiện hành; corpus đã ghim
   trong SQL được giữ nguyên, không tự thay các sản phẩm catalog theo nguồn này.
+- Đối chiếu riêng bản ghi `Fractal Design Ridge (Black)` trong snapshot iBlessi
+  SQL: `max_gpu_length_mm` là 325 nhưng không lưu điều kiện đi kèm. Tài liệu
+  hãng xác nhận mức này áp dụng khi lắp SSD 2,5 inch; khi không lắp SSD, giới
+  hạn là 335 mm, và SSD làm giảm khoảng hở GPU theo độ dày ổ. Vì vậy 325 mm là
+  mức đúng trong cấu hình có SSD nhưng thiếu ngữ cảnh nếu đọc như giới hạn tối
+  đa chung. Giữ snapshot cũ nguyên vẹn để bảo toàn commit/hash; không dùng dòng
+  này làm thông số hiện hành hoặc khẳng định vô điều kiện. [Product Sheet chính
+  thức](https://assets.fractal-design.com/files/uxzbxy2o/production/0a886c56e7ba1f672acf612d4687aa3ee67328db.pdf),
+  [hướng dẫn GPU của Fractal](https://support.fractal-design.com/support/solutions/articles/4000188962-ridge-gpu-installation-information).
 
 Để snapshot lịch sử không ảnh hưởng các câu trả lời về linh kiện hiện hành,
 backend chỉ truy vấn `ai_external_parts_reference` khi câu hỏi nêu rõ bộ/tập dữ
