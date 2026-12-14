@@ -187,6 +187,15 @@ test('AI prompt flags manufacturer corrections in the 2025 community snapshot', 
       license: 'MIT',
     }, {
       category: 'motherboard',
+      name: 'Gigabyte B650 AORUS ELITE AX',
+      specsJson: '{"max_memory":192,"form_factor":"ATX","socket":"AM5"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }, {
+      category: 'motherboard',
       name: 'Asus B850M MAX GAMING WIFI',
       specsJson: '{"max_memory":256,"form_factor":"ATX","socket":"AM5"}',
       sourceDataset: 'docyx/pc-part-dataset',
@@ -208,6 +217,8 @@ test('AI prompt flags manufacturer corrections in the 2025 community snapshot', 
 
   assert.match(prompt, /hiện ghi 128 GB/);
   assert.match(prompt, /hiện ghi 256 GB cho Z790 Nova WiFi/);
+  assert.match(prompt, /256 GB cho rev\. 1\.0\/1\.1 và rev\. 1\.2/);
+  assert.match(prompt, /Snapshot không lưu revision bo mạch/);
   assert.match(prompt, /xác nhận bo mạch này là mATX 24,4 × 24,4 cm/);
   assert.match(prompt, /xác định C8 Curve Wood là Full Tower/);
 });

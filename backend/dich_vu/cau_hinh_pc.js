@@ -221,6 +221,9 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
         if (/^ASRock Z790 Nova WiFi$/i.test(item.name || '') && Number(specs?.max_memory) === 192) {
           knownLimits.push('Snapshot 2025 ghi tối đa 192 GB; trang hãng ASRock hiện ghi 256 GB cho Z790 Nova WiFi. Dùng 256 GB khi trả lời thông số hiện hành. Nguồn hãng: https://asrock.com/mb/overview.asp?Model=Z790+Nova+WiFi.');
         }
+        if (/^Gigabyte B650 AORUS ELITE AX$/i.test(item.name || '') && Number(specs?.max_memory) === 192) {
+          knownLimits.push('Snapshot 2025 ghi tối đa 192 GB; thông số Gigabyte hiện hành ghi 256 GB cho rev. 1.0/1.1 và rev. 1.2. Snapshot không lưu revision bo mạch, nên cần kiểm tra revision in trên PCB trước khi kết luận chính xác cho thiết bị cụ thể. Nguồn hãng rev. 1.0/1.1: https://www.gigabyte.com/se/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/sp; rev. 1.2: https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-12/sp.');
+        }
         if (/^Asus B850M MAX GAMING WIFI$/i.test(item.name || '') && /^ATX$/i.test(String(specs?.form_factor || ''))) {
           knownLimits.push('Snapshot ghi form factor ATX, nhưng thông số ASUS xác nhận bo mạch này là mATX 24,4 × 24,4 cm. Dùng mATX khi kiểm tra kích thước case. Nguồn hãng: https://www.asus.com/uk/motherboards-components/motherboards/others/b850m-max-gaming-wifi/techspec/.');
         }

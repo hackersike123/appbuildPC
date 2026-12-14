@@ -115,6 +115,11 @@ nhận tương thích toàn bộ.
   [ASRock Z790 Nova WiFi](https://asrock.com/mb/overview.asp?Model=Z790+Nova+WiFi),
   [ASUS B850M MAX GAMING WIFI](https://www.asus.com/uk/motherboards-components/motherboards/others/b850m-max-gaming-wifi/techspec/) và
   [Antec C8 Curve Wood](https://www.antec.com/product/case/c8-curve-wood).
+- Đối chiếu bổ sung trang Gigabyte hiện hành cho B650 AORUS ELITE AX: snapshot
+  ghi 192 GB, còn hãng ghi 256 GB cho rev. 1.0/1.1 và rev. 1.2. Vì snapshot
+  không lưu revision phần cứng, prompt nêu giới hạn này và yêu cầu xác định
+  revision trước khi kết luận cho bo mạch cụ thể. Nguồn hãng: [rev. 1.0/1.1](https://www.gigabyte.com/se/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/sp),
+  [rev. 1.2](https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-12/sp).
 - Kiểm tra HEAD ngày 15/12/2026 cho đủ 97 URL trong nhóm iBlessi: 33 trang hãng
   trả HTTP 200; 56 URL Newegg và 7 URL G.Skill bị HTTP 403; 1 URL `pg.asrock.com`
   lỗi HTTP/2. 403 có thể do chống bot, không chứng minh URL/sản phẩm đã mất.
@@ -550,3 +555,27 @@ khóa hoặc thông tin xác thực vào kho mã.
   `npm run test:marketplace-integration` qua đăng nhập, các luồng marketplace
   và chat thật qua backend tới LM Studio; dữ liệu `.invalid` được dọn trước khi
   tiến trình kết thúc mã 0. API `/health` trả HTTP 200; LM Studio trả hai model.
+
+### Hậu kiểm thu gọn database ngày 15/12/2026
+
+- Trước khi thu gọn đã tạo backup `PCBuildLocal_pre_followup_compaction_20261214T2248Z.bak`;
+  backup dùng `COPY_ONLY`, `CHECKSUM` và đã qua `RESTORE VERIFYONLY WITH CHECKSUM`.
+- Sau backup, `CHECKPOINT` và thu gọn file một lần: MDF từ 96 MB xuống 72 MB,
+  log từ 40 MB xuống 24 MB; tổng dung lượng cấp phát giảm 40 MB. Tại lần hậu
+  kiểm, dữ liệu dùng 60,6 MB và log dùng khoảng 3,05 MB. Giữ nguyên thiết lập
+  tự tăng file để database còn chỗ phát triển.
+- Backup hậu kiểm `PCBuildLocal_post_shrink_20261214T225606Z.bak` nằm trong
+  volume dữ liệu của SQL Server, ngoài repository; file nén 13 MB, có checksum
+  và qua `RESTORE VERIFYONLY WITH CHECKSUM`. Chưa diễn tập restore database.
+- Chạy lại `DBCC CHECKDB` và `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS`; không
+  có lỗi được báo. Truy vấn hậu kiểm thấy 13 bảng, 30 view, 17 linh kiện,
+  47.533 dòng `du_lieu_ai` và 0 dòng `gia_thi_truong`.
+- Sau thao tác, `npm test` đạt 69/69; `npm run test:sql-integration` tiếp tục
+  đối chiếu đủ 45.525 tham khảo, 2.000 mẫu SFT và metadata 17 sản phẩm;
+  `npm run test:marketplace-integration` cũng qua với SQL runtime và LM Studio.
+- Đối chiếu hash xác nhận các dòng corpus khớp đúng snapshot đã ghim. Điều đó
+  không chứng minh mọi thông số của 45.428 dòng PCPartPicker lịch sử là đúng
+  ngoài đời: nguồn này không có URL riêng theo model. Các kết luận về dữ liệu
+  thị trường hiện tại trong báo cáo chỉ áp dụng cho 17 sản phẩm catalog và
+  nguồn hãng/cửa hàng đã nêu; không thể khẳng định đã xác minh thực tế từng
+  dòng lịch sử của corpus.
