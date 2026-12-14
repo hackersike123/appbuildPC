@@ -283,7 +283,7 @@ tham khảo khi người dùng yêu cầu rõ.
 | `gpu-3060-zotac` | Twin Edge 12 GB, dài 224,1 mm, 170 W, PSU 600 W | [ZOTAC RTX 3060 Twin Edge](https://www.zotac.com/download/mediadrivers/External/GraphicsCard/3060/Brochure/ZT-A30600E2-10M-brochure.pdf) |
 | `gpu-4060` | ASUS Dual RTX 4060 OC 8 GB, dài 227,2 mm, PSU 550 W | [ASUS Dual RTX 4060](https://www.asus.com/vn/motherboards-components/graphics-cards/dual/dual-rtx4060-o8g/techspec/) |
 | `gpu-4060-gigabyte` | Windforce OC 8 GB, dài 192 mm, PSU 450 W | [Gigabyte RTX 4060 Windforce OC](https://www.gigabyte.com/Graphics-Card/GV-N4060WF2OC-8GD/sp) |
-| `gpu-4060-msi` | Ventus 2X Black OC, dài 199 mm, PSU 550 W | [MSI RTX 4060 Ventus](https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4060-VENTUS-2X-BLACK-8G-OC.pdf) |
+| `gpu-4060-msi` | Ventus 2X Black OC, dài 199 mm, PSU 550 W; datasheet ghi mức tiêu thụ 115 W hoặc 120 W nên SQL lưu 120 W làm cận trên cho ước tính tải | [MSI RTX 4060 Ventus](https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4060-VENTUS-2X-BLACK-8G-OC.pdf) |
 | `mb-b650m` | B650M Gaming Plus WiFi, AM5, DDR5, mATX | [MSI B650M Gaming Plus WiFi](https://www.msi.com/Motherboard/B650M-GAMING-PLUS-WIFI/Specification) |
 | `mb-b650-aorus` | B650 AORUS Elite AX, AM5, DDR5, ATX | [Gigabyte B650 AORUS Elite AX](https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-12/sp) |
 | `case-air-100` | AIR 100, mATX, GPU tối đa khoảng 330 mm | [MONTECH AIR 100 ARGB](https://www.montechpc.com/air-100-argb) |
@@ -310,12 +310,12 @@ liên hệ hoặc chưa xác nhận tồn kho vẫn được giữ trạng thái
 | `cpu-7800x3d` | 11.990.000đ | [GEARVN: Ryzen 7 7800X3D, 11.990.000đ](https://gearvn.com/products/amd-ryzen-7-7800x3d) | Mã CPU-AMD-RYZ-7-7800X3D khớp model; estimate đã căn theo giá trang. Trang không xác nhận tồn kho và chưa làm rõ biến thể nên giữ `unknown` và `variant_uncertain`. |
 | `gpu-4060` | 8.690.000đ | [Cường Tech: 8.690.000đ](https://cuongtech.vn/san-pham/vga-asus-dual-rtx-4060-oc-8gb) | Trang ghi còn hàng; chưa nêu SKU/phiên bản bo mạch nên SQL hạ độ khớp xuống `variant_uncertain`. |
 | `gpu-4060-msi` | 8.450.000đ | [PCStore: MSI RTX 4060 Ventus 2X Black OC, 8.450.000đ](https://pcstore.vn/linh-kien/card-man-hinh-msi-rtx-4060-ventus-2x-black-8gb-oc-7631.html) | Đúng model; estimate đã căn theo giá niêm yết. Trang có luồng mua/giao hàng nhưng không xác nhận tồn kho, nên giữ `unknown`. |
-| `gpu-4060-gigabyte` | 7.999.000đ | [An Phát: Gigabyte RTX 4060 Windforce OC, mã N4060WF2OC_8GD, 7.999.000đ](https://anphatcomputer24h.vn/san-pham/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc_8gd/) | Trang ghi đúng SKU, còn hàng; giá khuyến mại 7.999.000đ, bảo hành 36 tháng. Estimate và báo giá SQL đã cập nhật theo một cửa hàng, không phải giá trung bình. |
+| `gpu-4060-gigabyte` | 7.999.000đ | [Quốc Việt: Gigabyte RTX 4060 Windforce OC, mã N4060WF2OC_8GD, 7.999.000đ](https://qvc.vn/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc-8gd.html) | Đúng SKU; trang hiện vẫn niêm yết 7.999.000đ nhưng báo tạm hết hàng. Estimate giữ nhãn ước tính; trạng thái SQL là `out_of_stock`, không khẳng định mua được. |
 | `gpu-3060-zotac` | 7.850.000đ | [365PC: Twin Edge 12GB 7.850.000đ](https://365pc.vn/card-man-hinh-zotac-rtx-3060-12g-gddr6-gaming-twin-edge-new-601-15.html) | Đúng model, 224,1 mm, PSU 600W; trang ghi còn hàng và bảo hành 36 tháng. Estimate SQL đã cập nhật theo báo giá này. |
 | `mb-b650-aorus` | 6.899.000đ | [NPCShop: 6.899.000đ](https://npcshop.vn/amd-b650?brand=2&filter=409) | Đúng B650 AORUS Elite AX, trang ghi còn hàng; estimate SQL đã cập nhật. |
 | `mb-b650m` | 3.590.000đ | [Lê Phụng: 3.590.000đ](https://lephung.vn/san-pham/mainboard-msi-b650m-gaming-plus-wifi) | Đúng model, trang cập nhật 14/12/2026 và ghi có sẵn; estimate SQL đã cập nhật. |
 | `case-air-100` | 1.250.000đ | [KCCSHOP: Air 100 ARGB Black 1.250.000đ](https://kccshop.vn/vo-case-montech-air-100-argb-black-c631cnc10003/) | Trang xác nhận SKU C631CNC10003, mATX, GPU tối đa 330 mm và còn hàng; SQL đã ghi rõ biến thể này. |
-| `case-h5-flow` | 1.730.000đ | [Lê Phụng: H5 Flow 1.730.000đ](https://lephung.vn/danh-muc/case/nzxt) | Trang ghi VGA 365 mm, khớp đời 2022 nhưng cần liên hệ xác nhận hàng; estimate đã cập nhật, trạng thái vẫn là `contact`. |
+| `case-h5-flow` | 1.730.000đ | [Lê Phụng: H5 Flow 1.730.000đ](https://lephung.vn/danh-muc/case/nzxt) | Trang liệt kê H5 Flow với ATX/mATX/ITX, khoảng GPU 365 mm và tản 165 mm, khớp thông số H5 (2022) của NZXT; trang tách H5 Flow 2024 riêng với GPU 410 mm. Cần liên hệ xác nhận hàng. |
 | `cooler-ak400` | 590.000đ | [KCCSHOP: AK400 590.000đ](https://kccshop.vn/tan-nhiet-cpu-chinh-hang-deepcool-ak400/) | Trang hiện báo còn hàng; estimate đã căn theo giá niêm yết. Giữ `variant_uncertain` vì trang không nêu SKU. |
 | `psu-750` | 2.590.000đ | [Bảo An PC: MWE Gold 750 V2 2.590.000đ](https://baoanpc.com/psu-nguon-may-tinh/nguon-may-tinh-cooler-master-mwe-gold-750-v2-750w-80-plus-gold-mau-den-full-modular-pv405.html) | Đúng V2 full modular; trang ghi còn hàng và bảo hành 60 tháng; tên/estimate SQL đã làm rõ theo biến thể. |
 | `psu-650` | 1.790.000đ | [CellphoneS: Corsair RM650e](https://cellphones.com.vn/nguon-may-tinh-corsair-rm650e.html) | Trang báo hết hàng, không có giá; giữ estimate cũ và không coi đó là giá hiện hành. |
@@ -381,11 +381,16 @@ estimate Ryzen 5 7600, Ryzen 7 7800X3D, Gigabyte RTX 4060 Windforce OC và MSI
 RTX 4060 Ventus 2X Black theo báo giá cửa hàng. Giá các CPU/RTX 4060 MSI đã khớp
 giá ghi trong SQL; Gigabyte được đổi nguồn cũ sang đúng SKU N4060WF2OC_8GD.
 
-Đối chiếu lại trực tiếp ngày 15/12 cho Gigabyte RTX 4060 Windforce OC cho thấy
-URL Mạnh Dũng không truy cập được và kết quả tìm kiếm của nguồn đó đã cũ. Trang
-An Phát đang niêm yết đúng SKU `N4060WF2OC_8GD`, ghi còn hàng, bảo hành 36 tháng
-và giá khuyến mại 7.999.000đ. Đã chuyển provenance sang An Phát và căn lại giá
-estimate/báo giá riêng của sản phẩm này; các nguồn còn lại không bị thay đổi.
+Đối chiếu trước đó dùng trang An Phát cho Gigabyte RTX 4060 Windforce OC. Khi
+kiểm tra lại ngày 15/12, trang này không truy cập được; trang Quốc Việt hiện
+niêm yết đúng SKU `N4060WF2OC_8GD` ở mức 7.999.000đ nhưng báo tạm hết hàng. Bản
+ghi SQL đã chuyển nguồn sang trang có thể kiểm tra được và đổi tình trạng từ
+`available` sang `out_of_stock`; giá catalog vẫn mang nhãn estimate.
+
+Datasheet hiện tại của MSI ghi mức tiêu thụ điện card RTX 4060 Ventus 2X Black
+là 115 W hoặc 120 W. Vì schema chỉ có một trường công suất, SQL lưu 120 W làm
+cận trên bảo thủ cho phép tính tải. Prompt AI nêu rõ cả hai giá trị và không
+gọi 120 W là mức tiêu thụ cố định.
 
 Quyền runtime giữ ở mức tối thiểu: `pcbuild_app` thuộc `pcbuild_runtime`, không
 phải `db_owner`, `db_datawriter` hay `sysadmin`; vai trò runtime chỉ có quyền
@@ -480,10 +485,10 @@ khóa hoặc thông tin xác thực vào kho mã.
   estimate có báo giá bằng nhau, 1 PSU hết hàng không có báo giá, 0 giá thị
   trường. Bài
   `test:sql-integration` kiểm tra các trường này cùng corpus trên SQL thật.
-- Trang cũ của Gigabyte RTX 4060 Windforce OC không truy cập được; kết quả tìm
-  kiếm của trang cũ là snapshot đã cũ. Đã chuyển sang An Phát, đúng mã
-  `N4060WF2OC_8GD`, trang ghi còn hàng và giá khuyến mại 7.999.000đ. Migration
-  cập nhật cả estimate và báo giá, giữ nhãn `catalog_estimate`.
+- Kiểm tra trực tiếp lại trang Gigabyte ngày 15/12: trang An Phát không truy cập
+  được; Quốc Việt niêm yết đúng mã `N4060WF2OC_8GD` giá 7.999.000đ và ghi tạm
+  hết hàng. SQL đã đổi provenance sang Quốc Việt và tình trạng sang
+  `out_of_stock`; không coi đây là hàng mua được.
 - Bản sao trước cập nhật `PCBuildLocal_before_gpu_quote_refresh_20261214T192547Z.bak`
   và bản sao sau cập nhật
   `PCBuildLocal_gpu_quote_refreshed_20261214T192745Z.bak` đều là `COPY_ONLY`,
@@ -499,3 +504,23 @@ khóa hoặc thông tin xác thực vào kho mã.
   đọc/đối chiếu đủ 45.525 reference, 2.000 SFT và metadata bán lẻ của 17 sản
   phẩm. Bài tích hợp đọc snapshot bán lẻ dùng bởi migration để kiểm tra lại giá,
   URL, ngày, tồn kho, SKU và giá estimate với SQL Server.
+
+### Cập nhật audit trực tiếp ngày 15/12/2026
+
+- Tạo backup trước cập nhật `PCBuildLocal_pre_live_fact_refresh_20261215.bak`
+  và backup sau cập nhật `PCBuildLocal_after_live_fact_refresh_20261215.bak`.
+  Cả hai ở ngoài repository, dùng `COPY_ONLY`, `CHECKSUM` và qua
+  `RESTORE VERIFYONLY WITH CHECKSUM`.
+- SQL cập nhật có điều kiện và trong transaction: Gigabyte RTX 4060 giữ estimate
+  7.999.000đ nhưng provenance nay trỏ tới trang Quốc Việt, tình trạng
+  `out_of_stock`; MSI RTX 4060 đổi công suất 115 W thành cận trên 120 W theo
+  datasheet hãng. Không cấp thêm quyền ghi cho tài khoản runtime.
+- Sau cập nhật, API bằng tài khoản runtime đọc lại 17 sản phẩm và trả đúng hai
+  thay đổi trên. `DBCC CHECKDB` và `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS`
+  không báo lỗi; giá estimate có báo giá vẫn khớp, database còn 13 bảng/30 view,
+  file dữ liệu/log 96/40 MB.
+- `npm test`: 67/67; `npm run test:sql-integration` so sánh từng trường của
+  45.525 bản tham khảo, 2.000 mẫu SFT và provenance bán lẻ của 17 sản phẩm.
+  `npm run test:marketplace-integration` qua đăng nhập, các luồng marketplace
+  và chat thật qua backend tới LM Studio; dữ liệu `.invalid` được dọn trước khi
+  tiến trình kết thúc mã 0. API `/health` trả HTTP 200; LM Studio trả hai model.

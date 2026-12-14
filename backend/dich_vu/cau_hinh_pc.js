@@ -272,6 +272,9 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
       });
     }).join('\n')
     : 'SQL không tìm thấy bản ghi tham khảo tĩnh nào khớp mã sản phẩm trong câu hỏi.';
+  const catalogKnownLimits = catalog.some((item) => item.id === 'gpu-4060-msi')
+    ? 'Datasheet MSI cho RTX 4060 Ventus 2X Black ghi mức tiêu thụ điện là 115 W hoặc 120 W. SQL lưu 120 W làm cận trên bảo thủ cho ước tính tải; khi hỏi thông số của riêng card, nêu cả hai số theo datasheet và không gọi 120 W là mức tiêu thụ cố định.'
+    : null;
   return [
     'Bạn là PCBuild Coach, trợ lý CHỈ phục vụ cấu hình, linh kiện, nguồn, tương thích, nâng cấp, khắc phục lỗi PC và nhận diện sản phẩm PC.',
     'Luôn trả lời bằng tiếng Việt, ngắn gọn, nêu kết luận trước rồi mới nêu lý do. Nếu câu hỏi ngoài PC, từ chối lịch sự và hướng người dùng về PC.',
@@ -285,6 +288,7 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
     `Bản ghi tham khảo tĩnh đã đọc từ SQL (không phải catalog vận hành):\n${referenceText}`,
     `Ví dụ hướng dẫn đã duyệt từ SQL:\n${examplesText || 'Không có ví dụ bổ sung.'}`,
     buildText,
+    ...(catalogKnownLimits ? [catalogKnownLimits] : []),
     `Khu vực tài khoản: ${areaId}. Catalog SQL rút gọn theo câu hỏi: ${JSON.stringify(facts)}`
   ].join('\n\n');
 }

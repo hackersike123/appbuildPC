@@ -238,3 +238,13 @@ test('AI prompt omits the external section when SQL found no matching rows', () 
 
   assert.match(prompt, /không tìm thấy bản ghi tham khảo/i);
 });
+
+test('AI prompt preserves the MSI RTX 4060 manufacturer power range', () => {
+  const prompt = pcKnowledgePrompt([
+    { id: 'gpu-4060-msi', type: 'GPU', name: 'MSI RTX 4060 Ventus 2X Black 8G OC', power: 120, price: 8450000, priceSource: 'catalog_estimate' },
+  ], 'hcm', [], null, [{ role: 'user', content: 'Card MSI RTX 4060 Ventus dùng bao nhiêu điện?' }], []);
+
+  assert.match(prompt, /115 W hoặc 120 W/);
+  assert.match(prompt, /120 W làm cận trên bảo thủ/);
+  assert.match(prompt, /không gọi 120 W là mức tiêu thụ cố định/);
+});

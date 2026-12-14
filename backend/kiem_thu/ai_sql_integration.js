@@ -121,7 +121,8 @@ async function main() {
   assert.equal(trainingById.size, examples.length, 'SQL training examples should have no extra rows');
 
   const productRows = await pool.request().query(`
-    SELECT id, CAST(price AS BIGINT) AS price, CAST(retailReferencePrice AS BIGINT) AS retailReferencePrice,
+    SELECT id, CAST(price AS BIGINT) AS price, CAST(power AS INT) AS power,
+      CAST(retailReferencePrice AS BIGINT) AS retailReferencePrice,
       retailReferenceUrl, CONVERT(varchar(10), retailReferenceCheckedOn, 23) AS retailReferenceCheckedOn,
       retailReferenceAvailability, retailReferenceMatch
     FROM dbo.products;
@@ -129,6 +130,7 @@ async function main() {
   const productById = new Map(productRows.recordset.map((row) => [row.id, row]));
   assert.equal(productById.size, productRows.recordset.length, 'SQL product IDs should be unique');
   assert.equal(productRows.recordset.length, expectedRetailReferences.length, 'SQL catalog must match the audited product count');
+  assert.equal(Number(productById.get('gpu-4060-msi')?.power), 120, 'MSI RTX 4060 power stores the manufacturer upper bound for load estimates');
   for (const expected of expectedRetailReferences) {
     const actual = productById.get(expected.id);
     assert.ok(actual, `SQL catalog should contain ${expected.id}`);
