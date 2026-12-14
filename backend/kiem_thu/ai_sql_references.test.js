@@ -17,6 +17,8 @@ test('reference search extracts model identifiers instead of budget numbers', ()
     extractReferenceSearchTerms('Từ dữ liệu tham khảo, socket Ryzen 7 7700X là gì? Ngân sách 20 triệu.'),
     ['7700x'],
   );
+  assert.deepEqual(extractReferenceSearchTerms('Theo bộ tham khảo, Antec C8 Curve Wood là case nào?'), ['c8']);
+  assert.deepEqual(extractReferenceSearchTerms('Theo bộ tham khảo, GPU tầm 20 triệu phù hợp?'), []);
 });
 
 test('reference lookup is parameterized and scoped to the static reference dataset', () => {
@@ -29,6 +31,18 @@ test('reference lookup is parameterized and scoped to the static reference datas
   assert.equal(query.params.datasetName, 'open_parts_2026_v1');
   assert.ok(query.params.limit <= 5);
   assert.ok(Object.values(query.params).some((value) => String(value).includes('5060')));
+  assert.match(query.text, /LOWER\(name\) LIKE @namePhrase/);
+  assert.equal(query.params.namePhrase, '%rtx 5060 ti%');
+});
+
+test('reference search ranks a complete product name above short model-code collisions', () => {
+  const query = buildReferenceSearchQuery('Theo bộ tham khảo, Antec C8 Curve Wood kích thước thế nào?');
+
+  assert.ok(query);
+  assert.equal(query.params.namePhrase, '%antec c8 curve wood%');
+  assert.match(query.text, /CASE WHEN LOWER\(name\) LIKE @namePhrase THEN 100 ELSE 0 END/);
+  assert.match(query.text, /LOWER\(name\) LIKE @term0/);
+  assert.ok(query.params.limit <= 5);
 });
 
 test('AI prompt labels external SQL rows as static and keeps live catalog authoritative', () => {
@@ -108,6 +122,15 @@ test('AI prompt preserves GPU snapshot discrepancies against manufacturer pages'
       license: 'CC BY 4.0',
     }, {
       category: 'gpu',
+      name: 'MAXSUN iCraft',
+      specsJson: '{"chipset":"Arc B580","length":241,"memory":12}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }, {
+      category: 'gpu',
       name: 'AMD Radeon RX 7700 XT 12GB',
       specsJson: '{"length_mm":266,"tgp_w":245,"vram_gb":12}',
       sourceDataset: 'iBlessi/pc-builder-parts',
@@ -132,7 +155,61 @@ test('AI prompt preserves GPU snapshot discrepancies against manufacturer pages'
   assert.match(prompt, /RX 7700 XT ghi 267 mm/);
   assert.match(prompt, /303 mm là kích thước khi có bracket/);
   assert.match(prompt, /thân card dài 290 mm/);
+  assert.match(prompt, /Arc B580 iCraft 12G xác nhận kích thước 315 × 128 × 44 mm/);
+  assert.match(prompt, /không trình bày 241 mm là kích thước đã xác minh/);
   assert.match(prompt, /giá trị bị nêu là sai lệch/);
+});
+
+test('AI prompt flags manufacturer corrections in the 2025 community snapshot', () => {
+  const prompt = pcKnowledgePrompt(
+    [],
+    'hcm',
+    [],
+    null,
+    [{ role: 'user', content: 'Thông số hiện nay của các món trong bộ tham khảo là gì?' }],
+    [{
+      category: 'motherboard',
+      name: 'ASRock B450 Steel Legend',
+      specsJson: '{"max_memory":64,"form_factor":"ATX","socket":"AM4"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }, {
+      category: 'motherboard',
+      name: 'ASRock Z790 Nova WiFi',
+      specsJson: '{"max_memory":192,"form_factor":"ATX","socket":"LGA1700"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }, {
+      category: 'motherboard',
+      name: 'Asus B850M MAX GAMING WIFI',
+      specsJson: '{"max_memory":256,"form_factor":"ATX","socket":"AM5"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }, {
+      category: 'case',
+      name: 'Antec C8 Curve Wood',
+      specsJson: '{"type":"ATX Mid Tower"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }],
+  );
+
+  assert.match(prompt, /hiện ghi 128 GB/);
+  assert.match(prompt, /hiện ghi 256 GB cho Z790 Nova WiFi/);
+  assert.match(prompt, /xác nhận bo mạch này là mATX 24,4 × 24,4 cm/);
+  assert.match(prompt, /xác định C8 Curve Wood là Full Tower/);
 });
 
 test('AI prompt preserves case snapshot discrepancies and conditional clearances', () => {

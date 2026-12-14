@@ -214,6 +214,17 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
           knownLimits.push('Với Intel Core thế hệ 14, ram_type DDR5 không loại trừ DDR4; danh sách chipset snapshot thiếu họ Intel 600-series và bo mạch có thể cần BIOS cập nhật. RAM/chipset thực tế phụ thuộc bo mạch cụ thể.');
         }
       }
+      if (item.category === 'motherboard' && item.sourceDataset === 'docyx/pc-part-dataset') {
+        if (/^ASRock B450 Steel Legend$/i.test(item.name || '') && Number(specs?.max_memory) === 64) {
+          knownLimits.push('Snapshot 2025 ghi bo mạch ASRock B450 Steel Legend tối đa 64 GB; trang hãng hiện ghi 128 GB. Dùng 128 GB khi trả lời thông số hiện hành. Nguồn hãng: https://www.asrock.com/MB/AMD/B450%20Steel%20Legend/index.asp.');
+        }
+        if (/^ASRock Z790 Nova WiFi$/i.test(item.name || '') && Number(specs?.max_memory) === 192) {
+          knownLimits.push('Snapshot 2025 ghi tối đa 192 GB; trang hãng ASRock hiện ghi 256 GB cho Z790 Nova WiFi. Dùng 256 GB khi trả lời thông số hiện hành. Nguồn hãng: https://asrock.com/mb/overview.asp?Model=Z790+Nova+WiFi.');
+        }
+        if (/^Asus B850M MAX GAMING WIFI$/i.test(item.name || '') && /^ATX$/i.test(String(specs?.form_factor || ''))) {
+          knownLimits.push('Snapshot ghi form factor ATX, nhưng thông số ASUS xác nhận bo mạch này là mATX 24,4 × 24,4 cm. Dùng mATX khi kiểm tra kích thước case. Nguồn hãng: https://www.asus.com/uk/motherboards-components/motherboards/others/b850m-max-gaming-wifi/techspec/.');
+        }
+      }
       if (item.category === 'gpu' && item.sourceDataset === 'iBlessi/pc-builder-parts') {
         if (/RX 7800 XT/i.test(item.name || '')) {
           knownLimits.push('Snapshot ghi tgp_w 263 W, nhưng trang hãng Sapphire PULSE RX 7800 XT hiện ghi 266 W Typical Board Power. Không trích 263 W như giá trị đã xác minh.');
@@ -227,6 +238,13 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
         if (/RX 7900 GRE/i.test(item.name || '')) {
           knownLimits.push('Với PowerColor Fighter RX 7900 GRE, 303 mm là kích thước khi có bracket; thân card dài 290 mm. Snapshot không ghi điều kiện của số đo, nên kiểm tra khoảng hở case theo đúng cách lắp.');
         }
+      }
+      if (item.category === 'gpu'
+        && item.sourceDataset === 'docyx/pc-part-dataset'
+        && /MAXSUN iCraft/i.test(item.name || '')
+        && /Arc B580/i.test(String(specs?.chipset || ''))
+        && Number(specs?.length) === 241) {
+        knownLimits.push('Snapshot PCPartPicker ghi chiều dài 241 mm, nhưng thông số chính thức MAXSUN Intel Arc B580 iCraft 12G xác nhận kích thước 315 × 128 × 44 mm. Dùng 315 mm để kiểm tra khoảng hở case; không trình bày 241 mm là kích thước đã xác minh. Nguồn hãng: https://www.maxsun.com.cn/2024/1204/6346.html.');
       }
       if (item.category === 'case' && item.sourceDataset === 'iBlessi/pc-builder-parts') {
         if (/MasterBox Q300L/i.test(item.name || '') && Number(specs?.max_cpu_cooler_mm) === 157) {
@@ -250,6 +268,12 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
         if (/Thermaltake View 270 Plus TG ARGB/i.test(item.name || '')) {
           knownLimits.push('Thermaltake View 270 Plus TG ARGB mã CA-1Y7-00M1WN-01 hỗ trợ thêm E-ATX; mảng form factor snapshot không liệt kê E-ATX.');
         }
+      }
+      if (item.category === 'case'
+        && item.sourceDataset === 'docyx/pc-part-dataset'
+        && /^Antec C8 Curve Wood$/i.test(item.name || '')
+        && /^ATX Mid Tower$/i.test(String(specs?.type || ''))) {
+        knownLimits.push('Snapshot 2025 ghi ATX Mid Tower, nhưng thông số Antec hiện xác định C8 Curve Wood là Full Tower; bo mạch hỗ trợ E-ATX tối đa 280 mm, ATX, Micro-ATX và ITX. Dùng phân loại Full Tower khi trả lời thông số hiện hành. Nguồn hãng: https://www.antec.com/product/case/c8-curve-wood.');
       }
       if (item.category === 'psu' && item.sourceDataset === 'iBlessi/pc-builder-parts') {
         if (/^ATX 3\.[01]$/i.test(String(specs?.form_factor || ''))) {

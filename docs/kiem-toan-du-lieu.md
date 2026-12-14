@@ -89,6 +89,32 @@ nhận tương thích toàn bộ.
   HTTP trong thông số hoặc trường `url`/`source`/`link`; 45.428 provenance đều
   dùng cùng URL repository. Điều này xác nhận không có liên kết sản phẩm riêng
   để kiểm tra tự động từng model; hash chỉ xác nhận khớp snapshot đã ghim.
+- Đối chiếu phụ với snapshot `Doshiba/pcpartpicker-parts-dataset`, commit
+  `06c3b6a71867b57f018354a0258ef4214072579a` (12/05/2026), SHA-256
+  `5e7c8a602951e085a298dc9fc0df72fce3bd190299e16bf7c13ea951d9d1d509`: 42.854
+  dòng có cùng nhóm và tên với ít nhất một mục trong snapshot phụ; 17.793 dòng
+  có tên duy nhất, còn 25.061 dòng có từ hai ứng viên trùng tên trở lên. 2.574
+  dòng không ghép được, gồm toàn bộ 2.537 quạt case vì snapshot phụ không có
+  nhóm này và 37 dòng còn lại. Snapshot phụ cũng là dữ liệu cộng đồng scrape từ
+  PCPartPicker, không phải nguồn hãng; chủ dataset cảnh báo có thể lỗi parse,
+  thiếu hoặc cũ. Kết quả chỉ giúp tìm ứng viên/URL để kiểm tra tiếp, không được
+  dùng làm xác nhận sự thật. [Dataset phụ](https://huggingface.co/datasets/Doshiba/pcpartpicker-parts-dataset).
+- Xác minh trực tiếp một sai số do bước đối chiếu phụ phát hiện: bản ghi GPU
+  `MAXSUN iCraft`/`Arc B580` trong snapshot 2025 ghi `length: 241`, trong khi
+  trang hãng MAXSUN cho model `Intel Arc B580 iCraft 12G` ghi kích thước
+  `315 × 128 × 44 mm`. Snapshot/hash SQL được giữ nguyên; prompt AI hiện đánh
+  dấu 241 mm là sai và yêu cầu dùng 315 mm khi kiểm tra khoảng hở case.
+  [Thông số hãng MAXSUN](https://www.maxsun.com.cn/2024/1204/6346.html).
+- Đối chiếu hãng trực tiếp phát hiện thêm bốn trường cũ cần ghi đè khi tư vấn
+  hiện hành: ASRock B450 Steel Legend trong snapshot ghi 64 GB, hãng ghi 128 GB;
+  ASRock Z790 Nova WiFi ghi 192 GB, hãng ghi 256 GB; ASUS B850M MAX GAMING WIFI
+  ghi `ATX`, hãng ghi `mATX 24,4 × 24,4 cm`; Antec C8 Curve Wood ghi `ATX Mid
+  Tower`, hãng phân loại `Full Tower` và hỗ trợ E-ATX tối đa 280 mm. SQL vẫn giữ
+  nguyên ảnh chụp/hash năm 2025; prompt runtime đánh dấu các trường này và nêu
+  thông số hãng hiện hành. Nguồn: [ASRock B450 Steel Legend](https://www.asrock.com/MB/AMD/B450%20Steel%20Legend/index.asp),
+  [ASRock Z790 Nova WiFi](https://asrock.com/mb/overview.asp?Model=Z790+Nova+WiFi),
+  [ASUS B850M MAX GAMING WIFI](https://www.asus.com/uk/motherboards-components/motherboards/others/b850m-max-gaming-wifi/techspec/) và
+  [Antec C8 Curve Wood](https://www.antec.com/product/case/c8-curve-wood).
 - Kiểm tra HEAD ngày 15/12/2026 cho đủ 97 URL trong nhóm iBlessi: 33 trang hãng
   trả HTTP 200; 56 URL Newegg và 7 URL G.Skill bị HTTP 403; 1 URL `pg.asrock.com`
   lỗi HTTP/2. 403 có thể do chống bot, không chứng minh URL/sản phẩm đã mất.
@@ -519,7 +545,7 @@ khóa hoặc thông tin xác thực vào kho mã.
   thay đổi trên. `DBCC CHECKDB` và `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS`
   không báo lỗi; giá estimate có báo giá vẫn khớp, database còn 13 bảng/30 view,
   file dữ liệu/log 96/40 MB.
-- `npm test`: 67/67; `npm run test:sql-integration` so sánh từng trường của
+- `npm test`: 69/69; `npm run test:sql-integration` so sánh từng trường của
   45.525 bản tham khảo, 2.000 mẫu SFT và provenance bán lẻ của 17 sản phẩm.
   `npm run test:marketplace-integration` qua đăng nhập, các luồng marketplace
   và chat thật qua backend tới LM Studio; dữ liệu `.invalid` được dọn trước khi
