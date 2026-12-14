@@ -312,7 +312,7 @@ npm run test:marketplace-integration
 ```
 
 Website: `npm run typecheck` và `npm run build` trong `web_cua_hang/`.
-Lượt kiểm tra ngày 2026-12-15 đạt backend 61/61, Flutter 23/23, `flutter analyze`
+Lượt kiểm tra ngày 2026-12-15 đạt backend 65/65, Flutter 23/23, `flutter analyze`
 sạch, website typecheck/build và tích hợp trực tiếp với SQL/API. Tích hợp
 marketplace dùng tài khoản `.invalid` rồi tự dọn dữ liệu kiểm thử.
 
@@ -322,7 +322,7 @@ marketplace dùng tài khoản `.invalid` rồi tự dọn dữ liệu kiểm th
   23117RK66C, Android 16. Điện thoại gọi health qua tunnel backend và nhận HTTP
   200; giữ nguyên dữ liệu đăng nhập đã có trên máy, không gửi thông tin đó.
 - `npm run typecheck` và `npm run build` trong `web_cua_hang/`: thành công.
-- Backend `npm test`: 61/61; `npm run test:sql-integration` so sánh từng trường
+- Backend `npm test`: 65/65; `npm run test:sql-integration` so sánh từng trường
   của 45.525 bản tham khảo, 2.000 mẫu SFT và metadata bán lẻ của 17 sản phẩm;
   kiểm thử này không gọi model thật.
 - `npm run test:marketplace-integration`: qua đăng nhập, upload ảnh, tin đăng,
