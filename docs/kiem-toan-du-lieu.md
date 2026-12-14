@@ -10,10 +10,14 @@ catalog 17 linh kiện. Không đọc hoặc ghi thông tin tài khoản thật 
 ## Kết quả quyền truy cập và backup
 
 - SSH tới máy SQL hoạt động; SQL Server chạy trong container `sql2025`.
-- Login ứng dụng `pcbuild_app` thiếu `CREATE ANY DATABASE`, quyền cần để chạy
-  `RESTORE VERIFYONLY`. Quyền này được cấp tạm bằng tài khoản quản trị, backup
-  được xác minh với `CHECKSUM`, rồi quyền được thu hồi. Kiểm tra cuối cho thấy
-  trạng thái quyền của `pcbuild_app` là `NONE`.
+- Login ứng dụng `pcbuild_app` hiện chỉ có quyền server-level `CONNECT SQL`,
+  không thuộc `sysadmin`/`serveradmin` và không có `CREATE ANY DATABASE`. Trong
+  `PCBuildLocal`, login thuộc `pcbuild_runtime`, không thuộc `db_owner` hay
+  `db_datawriter`; các bài kiểm thử nghiệp vụ xác nhận quyền runtime đang đủ.
+  Quyền quản trị tạm dùng cho lần kiểm tra backup trước đã được thu hồi.
+- Backup và `RESTORE VERIFYONLY` được chạy bằng SQL admin qua SSH; ứng dụng
+  không cần quyền quản trị đó. Backup được xác minh bằng `CHECKSUM`, chưa phải
+  diễn tập khôi phục database.
 - Đã tạo backup `COPY_ONLY`, nén, checksum sau khi sửa dữ liệu; SQL Server trả
   về kết quả backup hợp lệ khi chạy `RESTORE VERIFYONLY ... WITH CHECKSUM`.
   Đây là kiểm tra backup và checksum, chưa phải diễn tập khôi phục database.
@@ -62,6 +66,16 @@ nguồn chuẩn để xác minh sự thật bên ngoài. Nội dung riêng của
   thông số còn đúng với phiên bản sản phẩm hoặc ngày hiện tại. Backend chỉ dùng
   bản ghi `reference` làm ngữ cảnh; catalog, giá và tương thích vận hành vẫn lấy
   từ SQL catalog.
+- Đối chiếu chỉ đọc với tệp iBlessi tại commit
+  [`3daf3d0d6d0bb90c54f94364980d2115a894aea9`](https://huggingface.co/datasets/iBlessi/pc-builder-parts-2026/resolve/3daf3d0d6d0bb90c54f94364980d2115a894aea9/pc-builder-parts.json):
+  tệp có 126 mục, 125 mục qua điều kiện URL nguồn HTTP(S), 1 mục bị loại do thiếu
+  URL. SQL đang giữ 97 mục của commit cũ
+  `bf3a2c62b9fd1354c6e4425d35ad0d327d9f6304`; 77 ID chung khớp chính xác tên,
+  nhóm, thông số, URL và ngày xác minh; không có khác biệt thông số trong nhóm
+  chung. Có 20 ID cũ không còn trong tệp mới và 48 ID mới chưa có trong SQL.
+  Ngày `last_verified` của tệp mới trải từ 09/06 đến 02/10/2026. Hai bộ dữ liệu
+  đều là tham khảo tĩnh, không được coi là danh mục hiện hành; corpus đã ghim
+  trong SQL được giữ nguyên, không tự thay các sản phẩm catalog theo nguồn này.
 
 ## Đối chiếu catalog với tài liệu hãng
 
@@ -112,7 +126,7 @@ liên hệ hoặc chưa xác nhận tồn kho vẫn được giữ trạng thái
 | `mb-b650-aorus` | 6.899.000đ | [NPCShop: 6.899.000đ](https://npcshop.vn/amd-b650?brand=2&filter=409) | Đúng B650 AORUS Elite AX, trang ghi còn hàng; estimate SQL đã cập nhật. |
 | `mb-b650m` | 3.590.000đ | [Lê Phụng: 3.590.000đ](https://lephung.vn/san-pham/mainboard-msi-b650m-gaming-plus-wifi) | Đúng model, trang cập nhật 14/12/2026 và ghi có sẵn; estimate SQL đã cập nhật. |
 | `case-air-100` | 1.250.000đ | [KCCSHOP: Air 100 ARGB Black 1.250.000đ](https://kccshop.vn/vo-case-montech-air-100-argb-black-c631cnc10003/) | Trang xác nhận SKU C631CNC10003, mATX, GPU tối đa 330 mm và còn hàng; SQL đã ghi rõ biến thể này. |
-| `case-h5-flow` | 2.190.000đ | [Lê Phụng: H5 Flow 1.730.000đ](https://lephung.vn/danh-muc/case/nzxt) | Trang ghi VGA 365 mm, khớp đời 2022 nhưng yêu cầu liên hệ xác nhận hàng; estimate chưa đổi. |
+| `case-h5-flow` | 1.730.000đ | [Lê Phụng: H5 Flow 1.730.000đ](https://lephung.vn/danh-muc/case/nzxt) | Trang ghi VGA 365 mm, khớp đời 2022 nhưng cần liên hệ xác nhận hàng; estimate đã cập nhật, trạng thái vẫn là `contact`. |
 | `cooler-ak400` | 790.000đ | [KCCSHOP: AK400 590.000đ](https://kccshop.vn/tan-nhiet-cpu-chinh-hang-deepcool-ak400/) | Trang có báo còn hàng nhưng dấu cập nhật là 18/10/2026; trạng thái SQL vẫn `unknown`. |
 | `psu-750` | 2.590.000đ | [Bảo An PC: MWE Gold 750 V2 2.590.000đ](https://baoanpc.com/psu-nguon-may-tinh/nguon-may-tinh-cooler-master-mwe-gold-750-v2-750w-80-plus-gold-mau-den-full-modular-pv405.html) | Đúng V2 full modular; trang ghi còn hàng và bảo hành 60 tháng; tên/estimate SQL đã làm rõ theo biến thể. |
 | `psu-650` | 1.790.000đ | [CellphoneS: Corsair RM650e](https://cellphones.com.vn/nguon-may-tinh-corsair-rm650e.html) | Trang báo hết hàng, không có giá; giữ estimate cũ và không coi đó là giá hiện hành. |
@@ -122,9 +136,9 @@ liên hệ hoặc chưa xác nhận tồn kho vẫn được giữ trạng thái
 | `ssd-sn770` | 1.890.000đ | [GEARVN: SN770 1TB 2.190.000đ](https://gearvn.com/products/ssd-wd-black-sn770-1tb-m-2-nvme-pcie-gen4) | Trang ghi sản phẩm mới và có luồng mua/giao hàng nhưng không xác nhận tồn kho; estimate chưa đổi. |
 
 Các báo giá cửa hàng lưu riêng trong năm cột provenance của `dbo.linh_kien`;
-17 sản phẩm có URL/ngày kiểm tra và 16 có giá niêm yết. Tám estimate được căn
+17 sản phẩm có URL/ngày kiểm tra và 16 có giá niêm yết. Chín estimate được căn
 chỉnh theo các trang có biến thể xác định: case Air 100 ARGB, Zotac RTX 3060,
-2 mainboard B650, PSU MWE Gold 750 V2, hai SKU RAM và SSD NV2. Các estimate vẫn
+2 mainboard B650, PSU MWE Gold 750 V2, hai SKU RAM, case H5 Flow 2022 và SSD NV2. Các estimate vẫn
 được API gắn nhãn `catalog_estimate`; không có báo giá nào được ghi vào
 `gia_thi_truong`. Một giá từ một cửa hàng không đại diện cho giá trung bình hoặc
 giá áp dụng ở mọi thành phố. Những dòng còn chênh lớn cần xác nhận SKU/tồn kho
@@ -133,12 +147,21 @@ trước khi dùng để chốt ngân sách.
 Schema compact đang có 13 bảng vật lý và 30 view. Backup trước cập nhật nằm tại
 `PCBuildLocal_before_external_audit_20261214T171733Z.bak` (lưu ngoài repository trên máy SQL);
 backup trạng thái sau cập nhật nằm tại
-`PCBuildLocal_catalog_audit_20261214T172524Z.bak` (lưu ngoài repository trên máy SQL).
+`PCBuildLocal_catalog_audit_20261214T173237Z.bak` (lưu ngoài repository trên máy SQL).
 Cả hai đều qua `BACKUP ... WITH CHECKSUM` và `RESTORE VERIFYONLY ... WITH
 CHECKSUM`. `DBCC CHECKDB` sau cập nhật không báo lỗi;
 `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS` không trả về vi phạm. SQL xác nhận
 17 sản phẩm, 0 giá thị trường, 45.525 dòng reference, 2.000 dòng training và
-8 ví dụ runtime; giá sản phẩm null/không dương, ID thiếu/trùng đều bằng 0.
+8 ví dụ runtime; 46 linh kiện trong build đã lưu đều khớp ID catalog. Giá sản phẩm null/không dương, ID thiếu/trùng đều bằng 0.
+
+Ngày 15/12, tệp dữ liệu/nhật ký trước khi thu gọn là 200/264 MB; dung lượng đã
+dùng lần lượt khoảng 60/16 MB. Sau backup và xác minh, tệp dữ liệu còn 128 MB, log
+còn 72 MB do ranh giới VLF của SQL Server; tổng giảm từ 464 xuống 200 MB
+(264 MB, khoảng 57%). Mức tăng tự động đặt 32 MB cho data và 16 MB cho log;
+recovery model vẫn `SIMPLE`. Backup trước thao tác
+`PCBuildLocal_before_database_shrink_20261214T174038Z.bak` và backup sau thao tác
+`PCBuildLocal_compacted_20261214T174500Z.bak` đều qua `RESTORE VERIFYONLY WITH
+CHECKSUM`. `DBCC CHECKDB` và kiểm tra constraint sau thu gọn không báo lỗi.
 
 Quyền runtime giữ ở mức tối thiểu: `pcbuild_app` thuộc `pcbuild_runtime`, không
 phải `db_owner`, `db_datawriter` hay `sysadmin`; vai trò runtime chỉ có quyền
@@ -172,6 +195,10 @@ khóa hoặc thông tin xác thực vào kho mã.
   khảo, 2.000 SFT và 17 sản phẩm. Lời gọi suy luận được mock trong kiểm thử này.
 - `npm run test:marketplace-integration`: qua với SQL runtime giới hạn quyền;
   đã kiểm tra thêm chat thật qua backend tới LM Studio và dữ liệu kiểm thử được dọn.
+- Sau khi thu gọn file SQL, chạy lại `npm test` (60/60),
+  `npm run test:sql-integration` và `npm run test:marketplace-integration`; cả ba
+  đều qua. Tài khoản runtime vẫn đọc được catalog, 45.525 dòng reference và
+  2.000 dòng training; SQL integration không gọi model thật.
 - SQL sau kiểm tra: 13 bảng, 30 view, 17 sản phẩm; không có hàng giá thị trường,
   khóa ngoại lỗi, lỗi CHECK, JSON sai định dạng hoặc dữ liệu tích hợp còn sót.
 - Backend API trả HTTP 200 qua ngrok; API đọc 17 sản phẩm và metadata báo giá.
