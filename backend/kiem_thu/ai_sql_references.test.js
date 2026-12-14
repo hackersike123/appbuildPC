@@ -87,7 +87,52 @@ test('AI prompt preserves known Intel CPU snapshot limitations', () => {
   assert.match(prompt, /không gọi nó là TDP/);
   assert.match(prompt, /DDR5 không loại trừ DDR4/);
   assert.match(prompt, /600-series/);
-  assert.match(prompt, /không trình bày giá trị bị nêu là thiếu\/không chuẩn hóa/);
+  assert.match(prompt, /không trình bày giá trị bị nêu là sai lệch\/thiếu\/không chuẩn hóa/);
+});
+
+test('AI prompt preserves GPU snapshot discrepancies against manufacturer pages', () => {
+  const prompt = pcKnowledgePrompt(
+    [],
+    'hcm',
+    [],
+    null,
+    [{ role: 'user', content: 'Theo bộ tham khảo, thông số GPU là gì?' }],
+    [{
+      category: 'gpu',
+      name: 'AMD Radeon RX 7800 XT 16GB',
+      specsJson: '{"length_mm":280,"tgp_w":263,"vram_gb":16}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/rx-7800-xt',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }, {
+      category: 'gpu',
+      name: 'AMD Radeon RX 7700 XT 12GB',
+      specsJson: '{"length_mm":266,"tgp_w":245,"vram_gb":12}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/rx-7700-xt',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }, {
+      category: 'gpu',
+      name: 'AMD Radeon RX 7900 GRE 16GB',
+      specsJson: '{"length_mm":303,"tgp_w":250,"vram_gb":16}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/rx-7900-gre',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }],
+  );
+
+  assert.match(prompt, /263 W/);
+  assert.match(prompt, /266 W Typical Board Power/);
+  assert.match(prompt, /RX 7700 XT ghi 267 mm/);
+  assert.match(prompt, /303 mm là kích thước khi có bracket/);
+  assert.match(prompt, /thân card dài 290 mm/);
+  assert.match(prompt, /giá trị bị nêu là sai lệch/);
 });
 
 test('AI prompt omits the external section when SQL found no matching rows', () => {

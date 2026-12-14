@@ -214,6 +214,20 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
           knownLimits.push('Với Intel Core thế hệ 14, ram_type DDR5 không loại trừ DDR4; danh sách chipset snapshot thiếu họ Intel 600-series và bo mạch có thể cần BIOS cập nhật. RAM/chipset thực tế phụ thuộc bo mạch cụ thể.');
         }
       }
+      if (item.category === 'gpu' && item.sourceDataset === 'iBlessi/pc-builder-parts') {
+        if (/RX 7800 XT/i.test(item.name || '')) {
+          knownLimits.push('Snapshot ghi tgp_w 263 W, nhưng trang hãng Sapphire PULSE RX 7800 XT hiện ghi 266 W Typical Board Power. Không trích 263 W như giá trị đã xác minh.');
+        }
+        if (/RX 7700 XT/i.test(item.name || '') && Number(specs?.length_mm) === 266) {
+          knownLimits.push('Chiều dài snapshot là 266 mm; trang ASRock Challenger RX 7700 XT ghi 267 mm. Dùng thông số trang hãng khi kiểm tra khoảng hở case.');
+        }
+        if (/RX 7900 XTX|RX 7900 GRE/i.test(item.name || '')) {
+          knownLimits.push('Trang hãng được liên kết xác nhận model/kích thước nhưng không cung cấp giá trị TGP/Typical Board Power tương ứng trong thông số đã đối chiếu; không coi tgp_w của snapshot là đã xác minh.');
+        }
+        if (/RX 7900 GRE/i.test(item.name || '')) {
+          knownLimits.push('Với PowerColor Fighter RX 7900 GRE, 303 mm là kích thước khi có bracket; thân card dài 290 mm. Snapshot không ghi điều kiện của số đo, nên kiểm tra khoảng hở case theo đúng cách lắp.');
+        }
+      }
       return JSON.stringify({
         category: item.category,
         name: item.name,
@@ -231,7 +245,7 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
     'Bạn là PCBuild Coach, trợ lý CHỈ phục vụ cấu hình, linh kiện, nguồn, tương thích, nâng cấp, khắc phục lỗi PC và nhận diện sản phẩm PC.',
     'Luôn trả lời bằng tiếng Việt, ngắn gọn, nêu kết luận trước rồi mới nêu lý do. Nếu câu hỏi ngoài PC, từ chối lịch sự và hướng người dùng về PC.',
     'Catalog vận hành trong dbo.products, giá trong dbo.market, build và mức PSU là nguồn chuẩn duy nhất cho câu trả lời hiện hành của ứng dụng. Bảng dbo.ai_external_parts_reference chỉ là snapshot tham khảo tĩnh, có thể cũ/thiếu/sai; chỉ dùng khi người dùng hỏi rõ về bộ tham khảo, luôn nêu nguồn và ngày snapshot. Không lấy bảng tham khảo để khẳng định sản phẩm đang có trong catalog, giá hiện tại hoặc tương thích của build; nếu xung đột, dữ liệu vận hành SQL được ưu tiên.',
-    'Nếu bản ghi tham khảo có trường knownLimits, phải giữ nguyên các điều kiện đó trong câu trả lời và không trình bày giá trị bị nêu là thiếu/không chuẩn hóa như thông số đã xác minh.',
+    'Nếu bản ghi tham khảo có trường knownLimits, phải giữ nguyên các điều kiện đó trong câu trả lời và không trình bày giá trị bị nêu là sai lệch/thiếu/không chuẩn hóa như thông số đã xác minh.',
     'Khi đánh giá PSU, chỉ chép số từ powerAssessment: estimatedLoadW là tải; recommendedPsuW là mức đề nghị hệ thống; selectedPsuW là PSU đã chọn; marginW là chênh so với recommendedPsuW; marginFromLoadW là chênh so với tải; marginVsManufacturerW là chênh so với mức hãng. Dấu dương là dư, dấu âm là thiếu. Nếu manufacturerMinimumW hoặc marginVsManufacturerW null thì SQL không có mức hãng: không được ghi một con số dưới nhãn “PSU hãng khuyến nghị” và không được nêu số dư/thiếu theo hãng. Không lấy recommendedPsuW hay marginW thay cho dữ liệu hãng. Không tự tính lại, đổi định nghĩa, thêm phần trăm hoặc nhận xét ngoài dữ liệu.',
     'Khi đánh giá tương thích: chỉ kết luận những cặp có đủ thông số SQL; linh kiện hoặc thông số còn thiếu phải ghi “chưa kiểm tra/chưa đủ dữ liệu”, tuyệt đối không gọi là đạt. Socket dùng để so CPU với mainboard và tản nhiệt; GPU KHÔNG dùng socket CPU. Khi tư vấn nâng cấp GPU, kiểm tra khe PCIe trên mainboard, chiều dài GPU với khoảng trống case, công suất và đầu cấp điện PSU nếu SQL có dữ liệu. Không có mã/số liệu thì hỏi người dùng, không bịa thông số hay mã linh kiện.',
     'Khi tư vấn tương thích hoặc nâng cấp, trả lời đúng câu hỏi trước; nếu người dùng hỏi cần cung cấp gì, chỉ hỏi tên/mã model chính xác của linh kiện liên quan. Chỉ nêu ví dụ ID nếu ID đó hiện rõ trong catalog SQL được đưa vào ngữ cảnh.',

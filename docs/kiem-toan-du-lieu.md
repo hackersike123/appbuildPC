@@ -163,8 +163,30 @@ nhận tương thích toàn bộ.
   Vì vậy không được đọc `tdp_w` của snapshot Intel như TDP/Processor Base Power
   thống nhất hoặc dùng nó để tính PSU. Giữ nguyên hash của ảnh chụp lịch sử;
   các trường thiếu điều kiện và lẫn nghĩa này chưa phải dữ liệu đã được sửa.
-  Prompt backend hiện đính kèm các giới hạn đã biết cho bản ghi CPU iBlessi để
-  model không trình bày chúng như thông số đã xác minh; việc này không thay đổi
+- Đối chiếu 19 bản ghi GPU iBlessi theo model/URL: 8 dòng ASUS đã đối chiếu với
+  trang hãng ở phần kiểm tra trước; 11 dòng ASRock/Sapphire/XFX/PowerColor đã
+  kiểm tra thêm về model, VRAM, bus PCIe và kích thước. Có hai sai khác số liệu:
+  Sapphire PULSE RX 7800 XT ghi 266 W Typical Board Power trong khi snapshot
+  ghi `tgp_w: 263`; ASRock RX 7700 XT Challenger dài 267 mm còn snapshot ghi
+  266 mm. ASRock RX 7600 dài 269,2 mm (snapshot làm tròn 269 mm); RX 9070
+  Challenger, Arc B570/B580 và Sapphire RX 9060 XT/9070 GRE/9070 XT khớp các
+  trường VRAM, giao tiếp và kích thước đã kiểm tra. Nguồn hãng: [Sapphire RX
+  7800 XT](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-7800-xt-16g-gddr6),
+  [ASRock RX 7700 XT](https://www.asrock.com/Graphics-Card/AMD/Radeon%20RX%207700%20XT%20Challenger%2012GB%20OC/index.asp),
+  [Sapphire RX 9060 XT](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9060-xt-8g-gddr6),
+  [Sapphire RX 9070 GRE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-gre-12g-gddr6),
+  [Sapphire RX 9070 XT](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-xt-16g-gddr6),
+  [ASRock Arc B570](https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20B570%20Challenger%2010GB%20OC/) và
+  [ASRock Arc B580](https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20B580%20Challenger%2012GB%20OC/).
+  PowerColor RX 7900 GRE phân biệt chiều dài 290 mm của card với 303 mm khi có
+  bracket; snapshot ghi 303 mm mà không chú thích điều kiện. XFX RX 7900 XTX xác
+  nhận card dài 344 mm/24 GB nhưng trang hãng không công bố TGP tương ứng; không
+  đủ căn cứ xác nhận `tgp_w: 327`. Nguồn: [PowerColor RX 7900 GRE](https://www.powercolor.com/product-detail186.htm),
+  [XFX RX 7900 XTX](https://www.xfxforce.com/shop/xfx-speedster-merc-310-7900xtx-black-edition).
+  Giữ hash nguồn lịch sử nguyên vẹn; các sai khác/thiếu điều kiện này chưa được
+  sửa trong snapshot SQL.
+  Prompt backend hiện đính kèm giới hạn đã biết cho các bản ghi CPU/GPU iBlessi
+  để model không trình bày chúng như thông số đã xác minh; việc này không đổi
   dữ liệu gốc hay hash trong SQL.
 
 Để snapshot lịch sử không ảnh hưởng các câu trả lời về linh kiện hiện hành,
