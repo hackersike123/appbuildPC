@@ -171,19 +171,19 @@ async function main() {
     try {
       for (const imageKey of new Set(imageKeys)) await fs.unlink(path.join(__dirname, '..', 'storage', 'marketplace', imageKey)).catch(() => {});
       for (const buildId of buildIds) {
-        await pool.request().input('id', sql.NVarChar(64), buildId).query('DELETE FROM dbo.chia_se_cau_hinh WHERE ma_cau_hinh = @id; DELETE FROM dbo.cau_hinh WHERE ma_cau_hinh = @id');
+        await pool.request().input('id', sql.NVarChar(64), buildId).query('DELETE FROM dbo.cau_hinh WHERE ma_cau_hinh = @id');
       }
       for (const offerId of offerIds) {
-        await pool.request().input('id', sql.NVarChar(64), offerId).query('DELETE FROM dbo.tin_nhan_trao_doi WHERE ma_de_nghi = @id; DELETE FROM dbo.de_nghi WHERE ma_de_nghi = @id');
+        await pool.request().input('id', sql.NVarChar(64), offerId).query('DELETE FROM dbo.de_nghi WHERE ma_de_nghi = @id');
       }
       for (const postId of postIds) {
-        await pool.request().input('id', sql.NVarChar(64), postId).query("DELETE FROM dbo.noi_dung_cong_dong WHERE ma_bai_viet = @id AND loai_noi_dung = N'comment'; DELETE FROM dbo.noi_dung_cong_dong WHERE ma_noi_dung = @id");
+        await pool.request().input('id', sql.NVarChar(64), postId).query("DELETE FROM dbo.noi_dung WHERE ma_noi_dung_cha = @id AND loai_noi_dung = N'comment'; DELETE FROM dbo.noi_dung WHERE ma_noi_dung = @id");
       }
       for (const reportId of reportIds) {
-        await pool.request().input('id', sql.NVarChar(64), reportId).query('DELETE FROM dbo.nhat_ky_dieu_phoi WHERE ma_bao_cao = @id; DELETE FROM dbo.bao_cao_noi_dung WHERE ma_bao_cao = @id');
+        await pool.request().input('id', sql.NVarChar(64), reportId).query('DELETE FROM dbo.bao_cao_noi_dung WHERE ma_bao_cao = @id');
       }
       for (const listingId of listingIds) {
-        await pool.request().input('id', sql.NVarChar(64), listingId).query("DELETE FROM dbo.tuong_tac WHERE ma_doi_tuong = @id; DELETE FROM dbo.anh_tin_dang WHERE ma_tin_dang = @id; DELETE FROM dbo.tin_dang WHERE ma_tin_dang = @id");
+        await pool.request().input('id', sql.NVarChar(64), listingId).query("DELETE FROM dbo.tuong_tac WHERE ma_doi_tuong = @id; DELETE FROM dbo.anh_tin_dang WHERE ma_tin_dang = @id; DELETE FROM dbo.noi_dung WHERE ma_noi_dung = @id AND loai_noi_dung=N'listing'");
       }
       for (const userId of users) {
         await pool.request().input('id', sql.NVarChar(64), userId).query("DELETE FROM dbo.tuong_tac WHERE ma_nguoi_dung = @id; DELETE FROM dbo.anh_tin_dang WHERE ma_nguoi_tai = @id; DELETE FROM dbo.bao_cao_noi_dung WHERE ma_nguoi_bao_cao = @id OR ma_dieu_phoi_vien = @id; DELETE FROM dbo.users WHERE id = @id");

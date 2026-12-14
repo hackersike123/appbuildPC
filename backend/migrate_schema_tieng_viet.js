@@ -64,9 +64,9 @@ async function migrate() {
         THROW 51000, 'Có giá lịch sử không hợp lệ; dừng trước khi đổi schema.', 1;
     `);
 
-    const batches = splitBatches(fs.readFileSync(path.join(__dirname, 'sql-schema.sql'), 'utf8'));
+    const batches = splitBatches(fs.readFileSync(path.join(__dirname, 'sql-schema-legacy.sql'), 'utf8'));
     const firstViewBatch = batches.findIndex((batch) => /^CREATE\s+VIEW\b/i.test(batch));
-    if (firstViewBatch < 1) throw new Error('Không tách được phần tạo bảng và view trong sql-schema.sql.');
+    if (firstViewBatch < 1) throw new Error('Không tách được schema tiếng Việt đời cũ từ sql-schema-legacy.sql.');
     const tableBatches = batches.slice(0, firstViewBatch);
     const viewBatches = batches.slice(firstViewBatch);
 

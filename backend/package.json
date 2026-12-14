@@ -8,7 +8,9 @@
     "test": "node --test",
     "test:sql-integration": "node kiem_thu/ai_sql_integration.js",
     "test:marketplace-integration": "node kiem_thu/marketplace_integration.js",
+    "seed:demo-data": "node seed_demo_data.js",
     "migrate:marketplace": "node migrate_marketplace.js",
+    "migrate:compact-schema": "node migrate_compact_schema.js",
     "migrate:json-to-sql": "node migrate-json-to-sql.js"
   },
   "dependencies": {

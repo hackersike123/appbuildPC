@@ -30,8 +30,10 @@ chạy migration bổ sung một lần từ thư mục `backend`:
 npm run migrate:marketplace -- --target=<TEN_DATABASE_TREN_MSSQL>
 ```
 
-Lệnh xác nhận database đích, thêm hai cột hồ sơ cùng chín bảng Chợ PC/cộng đồng,
-và giữ nguyên dữ liệu PCBuild hiện tại. Không chạy ba migration JSON cũ.
+Lệnh xác nhận database đích, thêm vai trò/hồ sơ cùng chín bảng tạm Chợ PC/cộng
+đồng và giữ nguyên dữ liệu PCBuild hiện tại. Sau đó dừng API và chạy migration
+compact ở phần dưới để gộp dữ liệu về schema 13 bảng. Không chạy ba migration
+JSON cũ.
 Model LM Studio cần được nạp sẵn qua Local Server theo cấu hình `LM_STUDIO_URL`;
 backend không khởi động model tự huấn luyện.
 
@@ -147,17 +149,16 @@ lịch sử và build chỉ lấy từ SQL. Adapter tự train không được n
 chạy ứng dụng; giữ nguyên tập dữ liệu và checkpoint để train sau này.
 
 Luồng scan dùng LM Studio đọc ảnh/OCR, sau đó LM Studio xác nhận với danh sách
-ứng viên SQL rút gọn và ảnh gốc. Không gửi toàn bộ catalog 13.834 sản phẩm vào
+ứng viên SQL rút gọn và ảnh gốc. Không gửi toàn bộ catalog vận hành vào
 prompt vision. Chỉ lưu
 SKU khi ID cuối cùng khớp catalog SQL, confidence >= 0,9 và nội dung không mơ hồ.
 Ảnh quá lớn được báo lỗi 413/422 rõ ràng thay vì lỗi parse chung.
 
-Chat nhận catalog, build hiện tại và ví dụ hướng dẫn PC lưu trong các bảng tiếng
-Việt `linh_kien`, `cau_hinh` và `vi_du_tu_van_ai`. Snapshot tham khảo tĩnh được
-lưu riêng trong `tham_khao_linh_kien_ai`, còn dữ liệu SFT trong
-`du_lieu_huan_luyen_ai`; hai nguồn AI này không thay thế catalog, giá hay logic
-tương thích. Các view có tên tiếng Anh chỉ duy trì tương thích với API và công
-cụ đọc dữ liệu cũ.
+Chat nhận catalog, build hiện tại và ví dụ hướng dẫn PC từ các bảng tiếng Việt
+`linh_kien`, `cau_hinh` và `du_lieu_ai`. Cùng bảng AI còn lưu snapshot tham khảo
+tĩnh và mẫu SFT theo `loai_du_lieu`; các view cũ giữ hợp đồng đọc riêng và phân
+loại rõ từng nguồn. Hai nguồn AI tĩnh không thay thế catalog, giá hay logic tương
+thích.
 Build được ghép từ SQL trước, LM Studio chỉ tạo phương án dự phòng khi SQL
 không có cấu hình hợp lệ. Với câu hỏi nguồn của build đã lưu, backend trả tóm
 tắt theo `powerAssessment` SQL để giữ đúng khoảng dư/thiếu; không lấy `marginW`
@@ -188,32 +189,31 @@ trong catalog nhân 1,3 cộng 100W dự phòng, và mức sàn 450W. API trả 
 
 ### Cấu trúc SQL Server
 
-Schema vận hành sau phần bổ sung có 22 bảng vật lý. 13 bảng lõi:
-`nguoi_dung`, `khu_vuc`, `linh_kien`, `cau_hinh`, `canh_bao_gia`,
-`gia_thi_truong`, `hoi_thoai_tin_nhan`, `ket_qua_quet`, `thong_bao`,
-`yeu_cau_ho_tro`, `vi_du_tu_van_ai`, `tham_khao_linh_kien_ai` và
-`du_lieu_huan_luyen_ai`.
+Schema runtime có 13 bảng vật lý: `nguoi_dung`, `linh_kien`, `cau_hinh`,
+`su_kien_nguoi_dung`, `gia_thi_truong`, `hoi_thoai_tin_nhan`, `ket_qua_quet`,
+`du_lieu_ai`, `noi_dung`, `anh_tin_dang`, `de_nghi`, `tuong_tac` và
+`bao_cao_noi_dung`. Khu vực là view tĩnh. Ba mươi view tương thích như
+`dbo.products`, `dbo.market`, `dbo.messages` và `dbo.ai_training_examples`
+chuyển tiếp sang bảng vật lý, không lưu bản sao.
 
-Chín bảng marketplace là `tin_dang`, `anh_tin_dang`, `de_nghi`,
-`tin_nhan_trao_doi`, `noi_dung_cong_dong`, `tuong_tac`, `bao_cao_noi_dung`,
-`nhat_ky_dieu_phoi` và `chia_se_cau_hinh`. Cột `vai_tro` và `gioi_thieu` được
-thêm vào `nguoi_dung`.
+Các bản ghi cùng vòng đời được phân loại bằng cột loại: sự kiện gồm cảnh báo và
+thông báo; hội thoại gồm dòng chat, tin nhắn và hỗ trợ; `du_lieu_ai` gồm ví dụ,
+tham khảo và mẫu train; `noi_dung` gồm tin đăng, bài viết và bình luận. Build
+chia sẻ, tin nhắn đề nghị, ứng viên scan và lịch sử điều phối lưu JSON có ràng
+buộc hợp lệ. Ảnh tin đăng giữ thành bảng riêng để quản lý file và thời hạn.
+ERD và kiểm kê dữ liệu nằm trong [docs/database.md](../docs/database.md).
 
-`gia_thi_truong` gộp giá hiện tại với lịch sử; `hoi_thoai_tin_nhan` gộp dòng
-hội thoại với tin nhắn; `ket_qua_quet.ung_vien_json` lưu ứng viên cùng lượt quét;
-token đặt lại mật khẩu nằm trong `nguoi_dung`. Ví dụ hướng dẫn, tham khảo tĩnh
-và dữ liệu huấn luyện vẫn là các bảng riêng.
-
-Các view tương thích như `dbo.products`, `dbo.market`, `dbo.messages` và
-`dbo.ai_training_examples` không phải bảng vật lý, không làm tăng số bảng.
-
-Với database PCBuild cũ, dừng backend trước khi chạy migration có đích được xác
-nhận. Script so sánh số dòng của từng bảng đã gộp rồi giữ bảng cũ dưới tiền tố
-`legacy_` để ứng dụng được kiểm tra trước khi xóa:
+Để chuyển database `PCBuildLocal` đang dùng schema 22 bảng, hãy dừng API, chạy
+dry run, sau đó apply. Migration tạo backup `COPY_ONLY` có checksum, đối chiếu
+số dòng và tạm giữ nguồn dưới tiền tố `pcbuild_precompact_`. Chạy cleanup sau
+khi kiểm thử ứng dụng hoàn tất:
 
 ```powershell
-node backend/migrate_schema_tieng_viet.js --target=PCBuildLocal
-node backend/cleanup_legacy_sql_tables.js --target=PCBuildLocal --drop-verified-legacy
+cd backend
+npm run migrate:compact-schema -- --target=PCBuildLocal --dry-run
+npm run migrate:compact-schema -- --target=PCBuildLocal --apply
+# Sau khi nghiệm thu
+npm run migrate:compact-schema -- --target=PCBuildLocal --cleanup-backup
 ```
 
 Với database mới, schema chỉ được tạo trên database trống và cần xác nhận đích:
@@ -235,6 +235,23 @@ node backend/ensure_schema.js --target=<TEN_DATABASE_TREN_MSSQL>
 
 Khi khởi động, API chỉ kiểm tra schema và seed các ví dụ AI/PSU đã duyệt theo
 cách lặp an toàn; API không tự đổi cấu trúc database.
+
+Database demo `PCBuildLocal` có fixture tổng hợp cho Chợ PC, cộng đồng, tài khoản,
+cấu hình, hội thoại, lịch sử quét và giá lịch sử Đà Nẵng. Chỉ nạp khi muốn khôi
+phục bộ dữ liệu demo; script từ chối database khác, không xóa dữ liệu, và chỉ
+dùng ba tài khoản `@pcbuild.invalid`. Mật khẩu ngẫu nhiên nằm trong file local
+bị Git bỏ qua tại `build/pcbuild-demo/demo-accounts.credentials`.
+
+```powershell
+cd backend
+npm run seed:demo-data -- --target=PCBuildLocal --apply
+npm run test:sql-integration
+npm run test:marketplace-integration
+```
+
+Ảnh tin demo được sao chép từ `web_cua_hang/public/images/` vào `backend/storage/`
+(thư mục này bị Git bỏ qua). Giá lịch sử Đà Nẵng được tạo tổng hợp để thử biểu
+đồ, không phải báo giá thị trường thật.
 
 `migrate-json-to-sql.js`, `migrate_from_json.js` và `migrate_to_tables.js` là
 các migration cũ, không dùng với runtime hiện tại.
@@ -267,9 +284,10 @@ node --env-file=.env -e "const sql=require('mssql'); sql.connect({server:process
 
 ### Corpus tham khảo/training AI
 
-`training/data/external_parts_2026/pc_parts_reference_full.jsonl` được nhập
-vào `dbo.ai_external_parts_reference`; các ví dụ SFT được nhập riêng vào
-`dbo.ai_training_examples`. Importer kiểm tra SHA-256/row count theo manifest,
+`training/data/external_parts_2026/pc_parts_reference_full.jsonl` và các ví dụ
+SFT được nhập vào `dbo.du_lieu_ai` với loại `reference` hoặc `training`.
+Các view `dbo.ai_external_parts_reference` và `dbo.ai_training_examples` giữ
+hợp đồng đọc riêng. Importer kiểm tra SHA-256/row count theo manifest,
 giữ nguồn/commit/license/ngày snapshot, từ chối trường giá/chi phí, ghi trong
 transaction và kiểm tra lại số dòng. Trước khi chạy, tạo full backup trên SQL
 Server và xác nhận nó bằng `RESTORE VERIFYONLY ... WITH CHECKSUM`.

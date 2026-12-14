@@ -32,26 +32,22 @@ Node.js API :3000 ------> SQL Server từ xa
 
 ## Cấu trúc SQL
 
-Database PCBuild dùng 22 bảng vật lý sau khi cài phần bổ sung Chợ PC. 13 bảng
-cốt lõi gồm `nguoi_dung`,
-`khu_vuc`, `linh_kien`, `cau_hinh`, `canh_bao_gia`, `gia_thi_truong`,
-`hoi_thoai_tin_nhan`, `ket_qua_quet`, `thong_bao`, `yeu_cau_ho_tro`,
-`vi_du_tu_van_ai`, `tham_khao_linh_kien_ai` và `du_lieu_huan_luyen_ai`.
+Schema PCBuild hiện dùng 13 bảng vật lý: `nguoi_dung`, `linh_kien`, `cau_hinh`,
+`su_kien_nguoi_dung`, `gia_thi_truong`, `hoi_thoai_tin_nhan`, `ket_qua_quet`,
+`du_lieu_ai`, `noi_dung`, `anh_tin_dang`, `de_nghi`, `tuong_tac` và
+`bao_cao_noi_dung`. Khu vực được cung cấp bởi view cố định; 30 view tương thích
+giữ nguyên tên truy vấn mà API và website đang sử dụng.
 
-Chín bảng bổ sung là `tin_dang`, `anh_tin_dang`, `de_nghi`,
-`tin_nhan_trao_doi`, `noi_dung_cong_dong`, `tuong_tac`, `bao_cao_noi_dung`,
-`nhat_ky_dieu_phoi` và `chia_se_cau_hinh`. Phần bổ sung thêm vai trò và giới
-thiệu hồ sơ người dùng, còn lại giữ nguyên dữ liệu PCBuild hiện có.
+Các bảng được gộp theo loại dữ liệu có cùng vòng đời: cảnh báo và thông báo;
+hội thoại, tin nhắn và yêu cầu hỗ trợ; ví dụ/tham khảo/huấn luyện AI; tin đăng,
+bài viết và bình luận. Giá hiện tại/lịch sử cùng nằm trong `gia_thi_truong`, còn
+chia sẻ build, tin nhắn đề nghị và lịch sử điều phối lưu trong JSON có kiểm tra
+cấu trúc. Chi tiết bảng, ERD và hướng dẫn migration ở
+[docs/database.md](./docs/database.md).
 
-`gia_thi_truong` lưu cả giá hiện tại lẫn lịch sử; `hoi_thoai_tin_nhan` lưu dòng
-hội thoại và tin nhắn; `ket_qua_quet.ung_vien_json` giữ danh sách ứng viên ngay
-cùng kết quả quét. Thông tin đặt lại mật khẩu nằm trên dòng người dùng. Ba bảng
-AI vẫn tách riêng để dữ liệu tham khảo, ví dụ hướng dẫn và dữ liệu huấn luyện
-không bị trộn lẫn.
-
-Các view như `dbo.products`, `dbo.market` và `dbo.ai_training_examples` giữ
-tương thích cho REST API và công cụ đọc dữ liệu cũ. Đây là view, không phải bảng
-vật lý bổ sung.
+Sơ đồ quan hệ, kiểm kê dữ liệu hiện tại và lệnh nạp fixture tổng hợp nằm trong
+[docs/database.md](./docs/database.md). Fixture chỉ dùng database `PCBuildLocal`
+và các tài khoản có email miền `.invalid`.
 
 ## Chức năng
 
@@ -145,26 +141,31 @@ schema đã sẵn sàng rồi mới mở cổng; API không tự tạo hoặc đ
 động. Nó có bước ghi lặp an toàn để thêm ví dụ AI đã duyệt và cập nhật khuyến
 nghị PSU của một số GPU trong catalog SQL.
 
-Website cần schema marketplace bổ sung. Với database đã có schema PCBuild cốt
-lõi, chạy migration bổ sung một lần sau khi xác nhận đúng database đích:
+Với database cũ chỉ có schema PCBuild lõi, `migrate:marketplace` là bước tương
+thích trung gian để nhập dữ liệu Chợ PC. Sau đó chạy migration compact bên dưới
+để đưa schema vận hành về 13 bảng; schema mới tạo bằng `ensure_schema.js` đã gọn
+ngay từ đầu.
 
 ```powershell
 cd backend
 npm run migrate:marketplace -- --target=<TEN_DATABASE_TREN_MSSQL>
 ```
 
-Migration chỉ thêm hai cột hồ sơ và chín bảng Chợ PC/cộng đồng; không chuyển
-hoặc xóa dữ liệu catalog hay tài khoản hiện có.
+Migration marketplace thêm vai trò/hồ sơ và chín bảng tạm cho dữ liệu Chợ PC;
+nó giữ nguyên catalog/tài khoản để bước compact tiếp theo gộp dữ liệu mà không
+thất thoát.
 
-Với database PCBuild cũ, dừng backend rồi nâng cấp một lần bằng lệnh dưới đây.
-Script xác nhận đúng `PCBuildLocal`, đối chiếu số dòng trong transaction và giữ
-các bảng nguồn đã gộp dưới tên `legacy_*` để kiểm tra. Sau khi API và demo hoạt
-động ổn định, xóa các bảng tạm bằng lệnh dọn riêng:
+Với database `PCBuildLocal` đã có schema 22 bảng, dừng backend và chạy migration
+compact có kiểm soát. Dry run phải qua trước; khi apply, script tạo backup có
+checksum và giữ các bảng nguồn dưới tiền tố `pcbuild_precompact_` cho tới khi
+kiểm tra API và dữ liệu hoàn tất. Cleanup chỉ chạy sau khi đã nghiệm thu:
 
 ```powershell
-node backend/migrate_schema_tieng_viet.js --target=PCBuildLocal
+cd backend
+npm run migrate:compact-schema -- --target=PCBuildLocal --dry-run
+npm run migrate:compact-schema -- --target=PCBuildLocal --apply
 # Chạy sau khi đã kiểm tra dữ liệu và luồng ứng dụng
-node backend/cleanup_legacy_sql_tables.js --target=PCBuildLocal --drop-verified-legacy
+npm run migrate:compact-schema -- --target=PCBuildLocal --cleanup-backup
 ```
 
 Với database mới, script `ensure_schema.js` chỉ chạy khi các bảng dbo còn trống
@@ -277,7 +278,8 @@ $override = Join-Path $env:TEMP 'pcbuild-ngrok-agent-4041.yaml'
 $yaml = "version: 3`nagent:`n  web_addr: 127.0.0.1:4041`n"
 [System.IO.File]::WriteAllText($override, $yaml, [System.Text.UTF8Encoding]::new($false))
 ngrok config check --config="$env:USERPROFILE\tuan.yaml"
-ngrok start --all --config="$env:USERPROFILE\tuan.yaml,$override"
+ngrok config check --config="$override"
+ngrok start --all --config="$env:USERPROFILE\tuan.yaml" --config="$override"
 ```
 
 Dùng URL HTTPS của tunnel backend khi chạy Web hoặc điện thoại thật:
@@ -317,29 +319,27 @@ npm run test:marketplace-integration
 ```
 
 Website: `npm run typecheck` và `npm run build` trong `web_cua_hang/`.
-Lượt kiểm tra hiện tại đạt backend 53/53, Flutter 23/23, `flutter analyze` sạch,
-website typecheck/build và tích hợp marketplace trực tiếp với SQL/API. Tích hợp
-dùng tài khoản kiểm thử `.invalid` rồi dọn dữ liệu sau lượt chạy.
+Lượt kiểm tra ngày 2026-12-14 đạt backend 55/55, Flutter 23/23, `flutter analyze`
+sạch, website typecheck/build và tích hợp trực tiếp với SQL/API. Tích hợp
+marketplace dùng tài khoản `.invalid` rồi tự dọn dữ liệu kiểm thử.
 
-Kết quả kiểm tra trước đây trên máy demo ngày 2026-12-05 (Flutter 3.47.2):
-
-- `flutter analyze`: không có lỗi hoặc cảnh báo.
-- `flutter test`: đạt 23/23.
-- `flutter build web --release`: thành công, cấu hình API qua HTTPS ngrok.
-- `flutter build apk --release`: thành công; đã cài lên Redmi Note 9S Android 13,
-  mở được giao diện PCBuild và đi tới màn hình tài khoản/khu vực qua tunnel.
-- Backend `npm test`: đạt 53/53; `npm run test:sql-integration` đọc trực tiếp SQL,
-  khớp 45.525 bản ghi tham khảo, 2.000 ví dụ SFT và xác nhận prompt dùng nguồn
-  SQL. Model được giả lập trong bài tích hợp này.
-- Backend khởi động mới sau khi dọn schema; SQL có 13 bảng vật lý, không còn bảng
-  `legacy_*`, API đọc 17 linh kiện và 51 giá khu vực.
-- LM Studio chạy cổng `3105`; model chat/thị giác `qwen3-vl-8b-instruct` và model
-  embedding khả dụng. Chat thật và quét ảnh mẫu lấy từ thư viện đã được kiểm tra
-  qua backend/tunnel; ảnh mờ trả bốn ứng viên, không tự xác nhận SKU. Dữ liệu tài
-  khoản và scan QA đã được xóa. Chưa kiểm thử chụp trực tiếp bằng camera vật lý
-  trong lượt này.
-- API local và tunnel ngrok trả health thành công. Không gửi SMTP thật và không
-  chạy huấn luyện model.
+- `flutter analyze`: không có lỗi hoặc cảnh báo; `flutter test`: 23/23.
+- `flutter build web --release`: thành công.
+- `flutter build apk --release`: thành công; cài và mở ứng dụng trên Redmi
+  23117RK66C, Android 16. Điện thoại gọi health qua tunnel backend và nhận HTTP
+  200; giữ nguyên dữ liệu đăng nhập đã có trên máy, không gửi thông tin đó.
+- `npm run typecheck` và `npm run build` trong `web_cua_hang/`: thành công.
+- Backend `npm test`: 55/55; `npm run test:sql-integration` đọc 45.525 dòng tham
+  khảo và 2.000 mẫu train từ SQL; kiểm thử không gọi model thật.
+- `npm run test:marketplace-integration`: qua đăng nhập, upload ảnh, tin đăng,
+  lưu tin, đề nghị/tin nhắn, cộng đồng, điều phối, chia sẻ build và CSRF.
+- Sau migration, database có 13 bảng vật lý, 30 view, 15 khóa ngoại được xác
+  nhận tin cậy; không còn bảng lưu tạm. Dữ liệu catalog, giá, corpus và JSON được
+  đối chiếu; API, `/docs` và `/openapi.json` trả HTTP 200.
+- LM Studio cổng `3105` liệt kê hai model; đã nhận phản hồi suy luận thật. Tunnel
+  LM Studio và tunnel backend đều hoạt động. Bài SQL integration vẫn mock model.
+- Chưa thử chụp ảnh trực tiếp bằng camera vật lý trong lượt này. Không gửi SMTP
+  thật và không chạy huấn luyện model.
 
 Giới hạn build cục bộ:
 

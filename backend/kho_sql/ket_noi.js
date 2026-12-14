@@ -85,19 +85,30 @@ async function ensureFeatureSchema() {
        OR OBJECT_ID(N'dbo.gia_thi_truong', N'U') IS NULL
        OR OBJECT_ID(N'dbo.hoi_thoai_tin_nhan', N'U') IS NULL
        OR OBJECT_ID(N'dbo.ket_qua_quet', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.su_kien_nguoi_dung', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.du_lieu_ai', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.noi_dung', N'U') IS NULL
       THROW 51000, N'Schema PCBuild tiếng Việt chưa được khởi tạo. Hãy chạy hướng dẫn nâng cấp SQL đã xác nhận.', 1;
     IF COL_LENGTH(N'dbo.nguoi_dung', N'vai_tro') IS NULL
        OR COL_LENGTH(N'dbo.nguoi_dung', N'gioi_thieu') IS NULL
-       OR OBJECT_ID(N'dbo.tin_dang', N'U') IS NULL
+       OR COL_LENGTH(N'dbo.cau_hinh', N'chia_se_json') IS NULL
+       OR COL_LENGTH(N'dbo.de_nghi', N'tin_nhan_json') IS NULL
+       OR COL_LENGTH(N'dbo.bao_cao_noi_dung', N'lich_su_json') IS NULL
+       OR COL_LENGTH(N'dbo.hoi_thoai_tin_nhan', N'loai_dong') IS NULL
+       OR OBJECT_ID(N'dbo.tin_dang', N'V') IS NULL
        OR OBJECT_ID(N'dbo.anh_tin_dang', N'U') IS NULL
        OR OBJECT_ID(N'dbo.de_nghi', N'U') IS NULL
-       OR OBJECT_ID(N'dbo.tin_nhan_trao_doi', N'U') IS NULL
-       OR OBJECT_ID(N'dbo.noi_dung_cong_dong', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.tin_nhan_trao_doi', N'V') IS NULL
+       OR OBJECT_ID(N'dbo.noi_dung_cong_dong', N'V') IS NULL
        OR OBJECT_ID(N'dbo.tuong_tac', N'U') IS NULL
        OR OBJECT_ID(N'dbo.bao_cao_noi_dung', N'U') IS NULL
-       OR OBJECT_ID(N'dbo.nhat_ky_dieu_phoi', N'U') IS NULL
-       OR OBJECT_ID(N'dbo.chia_se_cau_hinh', N'U') IS NULL
-      THROW 51001, N'Thiếu schema Chợ PC. Hãy chạy backend/migrate_marketplace.js theo hướng dẫn.', 1;
+       OR OBJECT_ID(N'dbo.nhat_ky_dieu_phoi', N'V') IS NULL
+       OR OBJECT_ID(N'dbo.chia_se_cau_hinh', N'V') IS NULL
+       OR OBJECT_ID(N'dbo.canh_bao_gia', N'V') IS NULL
+       OR OBJECT_ID(N'dbo.thong_bao', N'V') IS NULL
+       OR OBJECT_ID(N'dbo.yeu_cau_ho_tro', N'V') IS NULL
+       OR OBJECT_ID(N'dbo.khu_vuc', N'V') IS NULL
+      THROW 51001, N'Thiếu schema PCBuild compact. Hãy chạy backend/migrate_compact_schema.js theo hướng dẫn.', 1;
     IF OBJECT_ID(N'dbo.users', N'V') IS NULL OR OBJECT_ID(N'dbo.products', N'V') IS NULL
       THROW 51000, N'Thiếu các view tương thích API trong schema PCBuild.', 1;
   `);
@@ -107,9 +118,9 @@ async function ensureFeatureSchema() {
       .input('topic', sql.NVarChar(64), example.topic)
       .input('userPrompt', sql.NVarChar(1000), example.userPrompt)
       .input('assistantResponse', sql.NVarChar(2000), example.assistantResponse)
-      .query(`IF NOT EXISTS (SELECT 1 FROM dbo.ai_pc_examples WHERE id = @id)
-              INSERT INTO dbo.ai_pc_examples (id, topic, userPrompt, assistantResponse)
-              VALUES (@id, @topic, @userPrompt, @assistantResponse);`);
+      .query(`IF NOT EXISTS (SELECT 1 FROM dbo.du_lieu_ai WHERE loai_du_lieu=N'example' AND ma=@id)
+              INSERT INTO dbo.du_lieu_ai (loai_du_lieu, ten_tap_du_lieu, ma, chu_de, cau_hoi, cau_tra_loi)
+              VALUES (N'example', N'runtime', @id, @topic, @userPrompt, @assistantResponse);`);
   }
   await pool.request().query(`
     UPDATE dbo.products SET recommendedPsuW = 550,

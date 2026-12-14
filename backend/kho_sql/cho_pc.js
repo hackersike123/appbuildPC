@@ -124,14 +124,23 @@ async function createMarketplaceListing(listing) {
       .input('condition', sql.NVarChar(12), listing.condition)
       .input('trade', sql.NVarChar(12), listing.trade)
       .input('price', sql.BigInt, listing.price)
-      .input('description', sql.NVarChar(3000), listing.description);
+      .input('description', sql.NVarChar(3000), listing.description)
+      .input('dataJson', sql.NVarChar(sql.MAX), JSON.stringify({
+        catalog: listing.catalog || null,
+        category: listing.category,
+        title: listing.title,
+        model: listing.model,
+        condition: listing.condition,
+        trade: listing.trade,
+        price: listing.price,
+        description: listing.description,
+        images: [],
+      }));
     await request.query(`
-      INSERT INTO dbo.tin_dang
-        (ma_tin_dang, ma_nguoi_dung, ma_linh_kien, ma_khu_vuc, nhom_linh_kien,
-         tieu_de, model, tinh_trang_hang, loai_giao_dich, gia_chao, mo_ta)
+      INSERT INTO dbo.noi_dung
+        (ma_noi_dung, ma_tac_gia, loai_noi_dung, ma_khu_vuc, trang_thai, du_lieu_json)
       VALUES
-        (@id, @ownerId, @catalog, @areaId, @category,
-         @title, @model, @condition, @trade, @price, @description);
+        (@id, @ownerId, N'listing', @areaId, N'open', @dataJson);
     `);
 
     const imageIds = [...new Set(listing.imageIds || [])];
@@ -173,9 +182,9 @@ async function updateMarketplaceListing(id, ownerId, status) {
     .input('id', sql.NVarChar(64), id)
     .input('ownerId', sql.NVarChar(64), ownerId)
     .input('status', sql.NVarChar(12), status)
-    .query(`UPDATE dbo.tin_dang
+    .query(`UPDATE dbo.noi_dung
             SET trang_thai = @status, cap_nhat_luc = SYSUTCDATETIME()
-            WHERE ma_tin_dang = @id AND ma_nguoi_dung = @ownerId
+            WHERE ma_noi_dung = @id AND ma_tac_gia = @ownerId AND loai_noi_dung=N'listing'
               AND trang_thai <> N'hidden';
             SELECT @@ROWCOUNT AS changed;`);
   if (Number(result.recordset[0]?.changed) < 1) return null;
@@ -310,7 +319,7 @@ async function listMarketplaceOffersByUser(userId, offerId = null) {
   const messages = await messageRequest.query(`SELECT m.ma_tin_nhan AS id, m.ma_de_nghi AS offerId,
                    m.ma_nguoi_gui AS senderId, m.noi_dung AS text, m.tao_luc AS createdAt,
                    u.ten AS senderName
-            FROM dbo.tin_nhan_trao_doi m
+            FROM dbo.de_nghi_tin_nhan m
             JOIN dbo.nguoi_dung u ON u.ma_nguoi_dung = m.ma_nguoi_gui
             WHERE m.ma_de_nghi IN (${params.join(', ')})
             ORDER BY m.tao_luc, m.ma_tin_nhan`);
@@ -353,13 +362,18 @@ async function createMarketplaceOffer(offer) {
       .query(`INSERT INTO dbo.de_nghi (ma_de_nghi, ma_tin_dang, ma_nguoi_gui, loai_de_nghi, gia_de_nghi, noi_dung_doi)
               VALUES (@id, @listingId, @buyerId, @type, @amount, @tradeDetails)`);
     if (offer.message) {
+      const messageJson = JSON.stringify({
+        id: offer.messageId,
+        senderId: offer.buyerId,
+        text: offer.message,
+        createdAt: new Date().toISOString(),
+      });
       await new sql.Request(transaction)
-        .input('messageId', sql.NVarChar(64), offer.messageId)
         .input('offerId', sql.NVarChar(64), offer.id)
-        .input('senderId', sql.NVarChar(64), offer.buyerId)
-        .input('text', sql.NVarChar(2000), offer.message)
-        .query(`INSERT INTO dbo.tin_nhan_trao_doi (ma_tin_nhan, ma_de_nghi, ma_nguoi_gui, noi_dung)
-                VALUES (@messageId, @offerId, @senderId, @text)`);
+        .input('messageJson', sql.NVarChar(sql.MAX), messageJson)
+        .query(`UPDATE dbo.de_nghi
+                SET tin_nhan_json = JSON_MODIFY(tin_nhan_json, 'append $', JSON_QUERY(@messageJson))
+                WHERE ma_de_nghi = @offerId`);
     }
     await transaction.commit();
   } catch (error) {
@@ -393,14 +407,18 @@ async function addMarketplaceMessage(message) {
       throw error;
     }
     await new sql.Request(transaction)
-      .input('id', sql.NVarChar(64), message.id)
-      .input('offerId', sql.NVarChar(64), message.offerId)
-      .input('senderId', sql.NVarChar(64), message.senderId)
-      .input('text', sql.NVarChar(2000), message.text)
-      .query(`INSERT INTO dbo.tin_nhan_trao_doi (ma_tin_nhan, ma_de_nghi, ma_nguoi_gui, noi_dung)
-              VALUES (@id, @offerId, @senderId, @text);
-              UPDATE dbo.de_nghi SET trang_thai = CASE WHEN trang_thai = N'new' THEN N'exchanging' ELSE trang_thai END,
-                cap_nhat_luc = SYSUTCDATETIME() WHERE ma_de_nghi = @offerId;`);
+      .input('id', sql.NVarChar(64), message.offerId)
+      .input('messageJson', sql.NVarChar(sql.MAX), JSON.stringify({
+        id: message.id,
+        senderId: message.senderId,
+        text: message.text,
+        createdAt: new Date().toISOString(),
+      }))
+      .query(`UPDATE dbo.de_nghi
+              SET tin_nhan_json = JSON_MODIFY(tin_nhan_json, 'append $', JSON_QUERY(@messageJson)),
+                  trang_thai = CASE WHEN trang_thai = N'new' THEN N'exchanging' ELSE trang_thai END,
+                  cap_nhat_luc = SYSUTCDATETIME()
+              WHERE ma_de_nghi = @id`);
     await transaction.commit();
   } catch (error) {
     await transaction.rollback().catch(() => {});
@@ -440,8 +458,11 @@ async function updateMarketplaceOfferAmount({ id, userId, amount, messageId, tex
       .input('text', sql.NVarChar(2000), text)
       .query(`UPDATE dbo.de_nghi SET gia_de_nghi = @amount, trang_thai = N'exchanging', cap_nhat_luc = SYSUTCDATETIME()
               WHERE ma_de_nghi = @id;
-              INSERT INTO dbo.tin_nhan_trao_doi (ma_tin_nhan, ma_de_nghi, ma_nguoi_gui, noi_dung)
-              VALUES (@messageId, @id, @userId, @text);`);
+              UPDATE dbo.de_nghi
+              SET tin_nhan_json = JSON_MODIFY(tin_nhan_json, 'append $', JSON_QUERY(
+                (SELECT @messageId AS id,@userId AS senderId,@text AS text,SYSUTCDATETIME() AS createdAt
+                 FOR JSON PATH, WITHOUT_ARRAY_WRAPPER)))
+              WHERE ma_de_nghi = @id;`);
     await transaction.commit();
   } catch (error) {
     await transaction.rollback().catch(() => {});
@@ -550,8 +571,9 @@ async function createCommunityPost(post) {
     .input('topic', sql.NVarChar(80), post.topic)
     .input('title', sql.NVarChar(180), post.title)
     .input('body', sql.NVarChar(sql.MAX), post.body)
-    .query(`INSERT INTO dbo.noi_dung_cong_dong (ma_noi_dung, ma_tac_gia, loai_noi_dung, chu_de, tieu_de, noi_dung)
-            VALUES (@id, @authorId, N'post', @topic, @title, @body)`);
+    .input('dataJson', sql.NVarChar(sql.MAX), JSON.stringify({ topic: post.topic, title: post.title, body: post.body }))
+    .query(`INSERT INTO dbo.noi_dung (ma_noi_dung, ma_tac_gia, loai_noi_dung, du_lieu_json)
+            VALUES (@id, @authorId, N'post', @dataJson)`);
   return getCommunityPost(post.id, post.authorId);
 }
 
@@ -566,8 +588,9 @@ async function addCommunityComment(comment) {
     .input('authorId', sql.NVarChar(64), comment.authorId)
     .input('postId', sql.NVarChar(64), comment.postId)
     .input('body', sql.NVarChar(sql.MAX), comment.body)
-    .query(`INSERT INTO dbo.noi_dung_cong_dong (ma_noi_dung, ma_tac_gia, ma_bai_viet, loai_noi_dung, noi_dung)
-            VALUES (@id, @authorId, @postId, N'comment', @body)`);
+    .input('dataJson', sql.NVarChar(sql.MAX), JSON.stringify({ body: comment.body }))
+    .query(`INSERT INTO dbo.noi_dung (ma_noi_dung, ma_tac_gia, loai_noi_dung, ma_noi_dung_cha, du_lieu_json)
+            VALUES (@id, @authorId, N'comment', @postId, @dataJson)`);
   return { id: comment.id, authorId: comment.authorId, text: comment.body, createdAt: new Date() };
 }
 
@@ -665,19 +688,20 @@ async function resolveContentReport({ id, moderatorId, action, reason, auditId }
         await new sql.Request(transaction)
           .input('targetId', sql.NVarChar(64), report.targetId)
           .input('action', sql.NVarChar(12), action)
-          .query(`UPDATE dbo.tin_dang
+          .query(`UPDATE dbo.noi_dung
                   SET trang_thai = CASE WHEN @action = N'hide' THEN N'hidden'
-                                        ELSE COALESCE(trang_thai_truoc_khi_an, N'open') END,
-                      trang_thai_truoc_khi_an = CASE WHEN @action = N'hide'
-                        THEN CASE WHEN trang_thai = N'closed' THEN N'closed' ELSE N'open' END
-                        ELSE NULL END,
+                                        ELSE COALESCE(JSON_VALUE(du_lieu_json, '$.moderationPreviousStatus'), N'open') END,
+                      du_lieu_json = JSON_MODIFY(du_lieu_json, '$.moderationPreviousStatus',
+                        CASE WHEN @action = N'hide'
+                          THEN CASE WHEN trang_thai = N'closed' THEN N'closed' ELSE N'open' END
+                          ELSE NULL END),
                       cap_nhat_luc = SYSUTCDATETIME()
-                  WHERE ma_tin_dang = @targetId`);
+                  WHERE ma_noi_dung = @targetId AND loai_noi_dung=N'listing'`);
       } else {
         await new sql.Request(transaction)
           .input('targetId', sql.NVarChar(64), report.targetId)
           .input('hidden', sql.Bit, action === 'hide')
-          .query("UPDATE dbo.noi_dung_cong_dong SET an = @hidden, cap_nhat_luc = SYSUTCDATETIME() WHERE ma_noi_dung = @targetId AND loai_noi_dung = N'post'");
+          .query("UPDATE dbo.noi_dung SET an = @hidden, cap_nhat_luc = SYSUTCDATETIME() WHERE ma_noi_dung = @targetId AND loai_noi_dung = N'post'");
       }
     }
     await new sql.Request(transaction)
@@ -685,20 +709,16 @@ async function resolveContentReport({ id, moderatorId, action, reason, auditId }
       .input('moderatorId', sql.NVarChar(64), moderatorId)
       .input('action', sql.NVarChar(12), action)
       .input('reason', sql.NVarChar(1500), reason)
+      .input('auditId', sql.NVarChar(64), auditId)
       .query(`UPDATE dbo.bao_cao_noi_dung
               SET trang_thai = N'resolved', hanh_dong = @action,
                   ly_do_xu_ly = @reason, ma_dieu_phoi_vien = @moderatorId,
-                  xu_ly_luc = SYSUTCDATETIME()
+                  xu_ly_luc = SYSUTCDATETIME(),
+                  lich_su_json = JSON_MODIFY(lich_su_json, 'append $', JSON_QUERY(
+                    (SELECT @auditId AS id, @moderatorId AS moderatorId, @action AS action,
+                            @reason AS reason, SYSUTCDATETIME() AS createdAt
+                     FOR JSON PATH, WITHOUT_ARRAY_WRAPPER)))
               WHERE ma_bao_cao = @id AND trang_thai = N'pending'`);
-    await new sql.Request(transaction)
-      .input('auditId', sql.NVarChar(64), auditId)
-      .input('id', sql.NVarChar(64), id)
-      .input('moderatorId', sql.NVarChar(64), moderatorId)
-      .input('action', sql.NVarChar(12), action)
-      .input('reason', sql.NVarChar(1500), reason)
-      .query(`INSERT INTO dbo.nhat_ky_dieu_phoi
-                (ma_nhat_ky, ma_bao_cao, ma_dieu_phoi_vien, hanh_dong, ly_do)
-              VALUES (@auditId, @id, @moderatorId, @action, @reason)`);
     await transaction.commit();
   } catch (error) {
     await transaction.rollback();
@@ -710,16 +730,27 @@ async function resolveContentReport({ id, moderatorId, action, reason, auditId }
 
 async function createBuildShare(share) {
   const pool = await getPool();
-  await pool.request()
-    .input('id', sql.NVarChar(64), share.id)
+  const shareJson = JSON.stringify({
+    id: share.id,
+    tokenHash: share.tokenHash,
+    snapshot: share.snapshot,
+    createdAt: new Date().toISOString(),
+    expiresAt: share.expiresAt ? new Date(share.expiresAt).toISOString() : null,
+    revokedAt: null,
+  });
+  const result = await pool.request()
     .input('userId', sql.NVarChar(64), share.userId)
     .input('buildId', sql.NVarChar(64), share.buildId)
-    .input('tokenHash', sql.Char(64), share.tokenHash)
-    .input('snapshot', sql.NVarChar(sql.MAX), JSON.stringify(share.snapshot))
-    .input('expiresAt', sql.DateTime2(3), share.expiresAt)
-    .query(`INSERT INTO dbo.chia_se_cau_hinh
-              (ma_chia_se, ma_nguoi_dung, ma_cau_hinh, ma_bam_token, ban_chup_json, het_han_luc)
-            VALUES (@id, @userId, @buildId, @tokenHash, @snapshot, @expiresAt)`);
+    .input('shareJson', sql.NVarChar(sql.MAX), shareJson)
+    .query(`UPDATE dbo.cau_hinh
+            SET chia_se_json = JSON_MODIFY(chia_se_json, 'append $', JSON_QUERY(@shareJson))
+            WHERE ma_cau_hinh = @buildId AND ma_nguoi_dung = @userId;
+            SELECT @@ROWCOUNT AS changed;`);
+  if (!Number(result.recordset[0]?.changed)) {
+    const error = new Error('Không tìm thấy cấu hình thuộc tài khoản để chia sẻ.');
+    error.statusCode = 404;
+    throw error;
+  }
   return share;
 }
 
@@ -742,8 +773,24 @@ async function revokeBuildShares(buildId, userId) {
   await pool.request()
     .input('buildId', sql.NVarChar(64), buildId)
     .input('userId', sql.NVarChar(64), userId)
-    .query(`UPDATE dbo.chia_se_cau_hinh SET thu_hoi_luc = SYSUTCDATETIME()
-            WHERE ma_cau_hinh = @buildId AND ma_nguoi_dung = @userId AND thu_hoi_luc IS NULL`);
+    .query(`DECLARE @shareIndex INT, @sharePath NVARCHAR(100);
+            DECLARE share_cursor CURSOR LOCAL FAST_FORWARD FOR
+              SELECT TRY_CONVERT(INT,s.[key])
+              FROM dbo.cau_hinh b CROSS APPLY OPENJSON(b.chia_se_json) s
+              WHERE b.ma_cau_hinh=@buildId AND b.ma_nguoi_dung=@userId
+                AND JSON_VALUE(s.value,'$.revokedAt') IS NULL;
+            OPEN share_cursor;
+            FETCH NEXT FROM share_cursor INTO @shareIndex;
+            WHILE @@FETCH_STATUS=0
+            BEGIN
+              SET @sharePath=CONCAT(N'$[',@shareIndex,N'].revokedAt');
+              UPDATE dbo.cau_hinh
+              SET chia_se_json=JSON_MODIFY(chia_se_json,@sharePath,CONVERT(NVARCHAR(33),SYSUTCDATETIME(),127))
+              WHERE ma_cau_hinh=@buildId AND ma_nguoi_dung=@userId;
+              FETCH NEXT FROM share_cursor INTO @shareIndex;
+            END;
+            CLOSE share_cursor;
+            DEALLOCATE share_cursor;`);
 }
 
 module.exports = {

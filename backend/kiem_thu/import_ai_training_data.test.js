@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
 
 const {
@@ -11,6 +13,12 @@ const {
   decideInsert,
   assertAllowedTarget
 } = require('../import_ai_training_data');
+
+test('importer reads compact reference columns through the compatibility view', () => {
+  const importer = fs.readFileSync(path.join(__dirname, '..', 'import_ai_training_data.js'), 'utf8');
+  assert.match(importer, /SELECT id, category, name, specsJson, sourceDataset, sourceUrl, snapshotDate, license\s+FROM dbo\.ai_external_parts_reference/);
+  assert.doesNotMatch(importer, /SELECT ma AS id, loai_linh_kien AS category[^]*FROM dbo\.ai_external_parts_reference/);
+});
 
 test('SQL reference row stores specs and source provenance separately', () => {
   const source = {

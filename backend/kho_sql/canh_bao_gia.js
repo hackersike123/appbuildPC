@@ -11,8 +11,9 @@ async function createAlert(alert) {
     .input('productId', sql.NVarChar, alert.productId)
     .input('targetPrice', sql.BigInt, alert.targetPrice)
     .input('areaId', sql.NVarChar, alert.areaId)
-    .query(`INSERT INTO dbo.alerts (id, userId, productId, targetPrice, areaId)
-            VALUES (@id, @userId, @productId, @targetPrice, @areaId);`);
+    .query(`INSERT INTO dbo.su_kien_nguoi_dung
+              (ma_su_kien, ma_nguoi_dung, loai_su_kien, ma_linh_kien, gia_muc_tieu, ma_khu_vuc)
+            VALUES (@id, @userId, N'alert', @productId, @targetPrice, @areaId);`);
   return alert;
 }
 
@@ -62,8 +63,9 @@ async function insertNotification(userId, title, message, sourceKey) {
     .input('message', sql.NVarChar(sql.MAX), message)
     .input('sourceKey', sql.NVarChar(128), sourceKey)
     .query(`IF NOT EXISTS (SELECT 1 FROM dbo.notifications WHERE userId = @userId AND sourceKey = @sourceKey)
-            INSERT INTO dbo.notifications (id, userId, title, message, sourceKey)
-            VALUES (@id, @userId, @title, @message, @sourceKey);`);
+            INSERT INTO dbo.su_kien_nguoi_dung
+              (ma_su_kien, ma_nguoi_dung, loai_su_kien, tieu_de, noi_dung, khoa_nguon)
+            VALUES (@id, @userId, N'notification', @title, @message, @sourceKey);`);
 }
 
 async function notifyPriceMovements(userId, areaId, items) {

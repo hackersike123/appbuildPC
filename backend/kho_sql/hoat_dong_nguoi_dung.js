@@ -5,8 +5,8 @@ async function createConversation(conv) {
   await pool.request()
     .input('id', sql.NVarChar, conv.id)
     .input('userId', sql.NVarChar, conv.userId)
-    .query(`INSERT INTO dbo.hoi_thoai_tin_nhan (ma, ma_hoi_thoai, ma_nguoi_dung, vai_tro, noi_dung)
-            VALUES (@id, @id, @userId, NULL, NULL);`);
+    .query(`INSERT INTO dbo.hoi_thoai_tin_nhan (ma, ma_hoi_thoai, ma_nguoi_dung, loai_dong, vai_tro, noi_dung)
+            VALUES (@id, @id, @userId, N'conversation', NULL, NULL);`);
   return conv;
 }
 
@@ -17,7 +17,7 @@ async function getConversationById(conversationId, userId) {
     .input('userId', sql.NVarChar, userId)
     .query(`SELECT ma AS id, ma_nguoi_dung AS userId FROM dbo.hoi_thoai_tin_nhan
             WHERE ma = @id AND ma_hoi_thoai = @id AND ma_nguoi_dung = @userId
-              AND vai_tro IS NULL AND noi_dung IS NULL`);
+              AND loai_dong = N'conversation'`);
   return result.recordset[0];
 }
 
@@ -26,7 +26,7 @@ async function deleteConversation(conversationId, userId) {
   const result = await pool.request()
     .input('id', sql.NVarChar, conversationId)
     .input('userId', sql.NVarChar, userId)
-    .query('DELETE FROM dbo.hoi_thoai_tin_nhan WHERE ma_hoi_thoai = @id AND ma_nguoi_dung = @userId');
+    .query("DELETE FROM dbo.hoi_thoai_tin_nhan WHERE ma_hoi_thoai = @id AND ma_nguoi_dung = @userId AND loai_dong IN (N'conversation', N'message')");
   return (result.rowsAffected?.[0] ?? 0) > 0;
 }
 
@@ -36,11 +36,11 @@ async function addMessage(message) {
     .input('conversationId', sql.NVarChar, message.conversationId)
     .input('role', sql.NVarChar, message.role)
     .input('content', sql.NVarChar, message.content)
-    .query(`INSERT INTO dbo.hoi_thoai_tin_nhan (ma_hoi_thoai, ma_nguoi_dung, vai_tro, noi_dung)
-            SELECT @conversationId, ma_nguoi_dung, @role, @content
+    .query(`INSERT INTO dbo.hoi_thoai_tin_nhan (ma_hoi_thoai, ma_nguoi_dung, loai_dong, vai_tro, noi_dung)
+            SELECT @conversationId, ma_nguoi_dung, N'message', @role, @content
             FROM dbo.hoi_thoai_tin_nhan
             WHERE ma = @conversationId AND ma_hoi_thoai = @conversationId
-              AND vai_tro IS NULL AND noi_dung IS NULL;`);
+              AND loai_dong = N'conversation';`);
 }
 
 async function listMessages(conversationId) {
@@ -49,7 +49,7 @@ async function listMessages(conversationId) {
     .input('cid', sql.NVarChar, conversationId)
     .query(`SELECT vai_tro AS role, noi_dung AS content, tao_luc AS createdAt
             FROM dbo.hoi_thoai_tin_nhan
-            WHERE ma_hoi_thoai = @cid AND vai_tro IS NOT NULL
+            WHERE ma_hoi_thoai = @cid AND loai_dong = N'message'
             ORDER BY tao_luc, ma`);
   return result.recordset;
 }
@@ -143,8 +143,9 @@ async function insertSupportRequest(requestData) {
     .input('contactEmail', sql.NVarChar(255), requestData.contactEmail)
     .input('message', sql.NVarChar(sql.MAX), requestData.message)
     .input('status', sql.NVarChar(32), requestData.status || 'received')
-    .query(`INSERT INTO dbo.support_requests (id, userId, topic, contactEmail, message, status)
-            VALUES (@id, @userId, @topic, @contactEmail, @message, @status);`);
+    .query(`INSERT INTO dbo.hoi_thoai_tin_nhan
+              (ma, ma_hoi_thoai, ma_nguoi_dung, loai_dong, noi_dung, chu_de, email_lien_he, trang_thai)
+            VALUES (@id, @id, @userId, N'support', @message, @topic, @contactEmail, @status);`);
   return requestData;
 }
 
