@@ -135,6 +135,70 @@ test('AI prompt preserves GPU snapshot discrepancies against manufacturer pages'
   assert.match(prompt, /giá trị bị nêu là sai lệch/);
 });
 
+test('AI prompt preserves case snapshot discrepancies and conditional clearances', () => {
+  const prompt = pcKnowledgePrompt(
+    [],
+    'hcm',
+    [],
+    null,
+    [{ role: 'user', content: 'Theo bộ tham khảo, các case này có giới hạn nào?' }],
+    [{
+      category: 'case',
+      name: 'Cooler Master MasterBox Q300L (MCB-Q300L-KANN-S00)',
+      specsJson: '{"max_cpu_cooler_mm":157,"max_gpu_length_mm":360}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/q300l',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }, {
+      category: 'case',
+      name: 'Cooler Master NR200 (MCB-NR200-KNNN-S00)',
+      specsJson: '{"max_cpu_cooler_mm":155,"max_gpu_length_mm":330,"supports_form_factors":["ITX"]}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/nr200',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }, {
+      category: 'case',
+      name: 'Fractal Design Terra (Jade)',
+      specsJson: '{"max_cpu_cooler_mm":48,"max_gpu_length_mm":322}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/terra',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }, {
+      category: 'case',
+      name: 'Montech XR (Black)',
+      specsJson: '{"max_cpu_cooler_mm":175,"max_gpu_length_mm":420,"supports_form_factors":["ATX"]}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/xr',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }, {
+      category: 'case',
+      name: 'NZXT H5 Flow (2024 Edition, CC-H52FB-01)',
+      specsJson: '{"max_cpu_cooler_mm":170,"max_gpu_length_mm":410,"supports_form_factors":["ATX","mATX","ITX"]}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/h5-flow-2024',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }],
+  );
+
+  assert.match(prompt, /157 mm/);
+  assert.match(prompt, /159 mm/);
+  assert.match(prompt, /Mini-DTX/);
+  assert.match(prompt, /76 mm khi lắp GPU dọc/);
+  assert.match(prompt, /spine chỉnh được/);
+  assert.match(prompt, /ATX, Micro-ATX và Mini-ITX/);
+  assert.match(prompt, /E-ATX có bề rộng tối đa 277 mm/);
+});
+
 test('AI prompt omits the external section when SQL found no matching rows', () => {
   const prompt = pcKnowledgePrompt([], 'hcm', [], null, [], []);
 

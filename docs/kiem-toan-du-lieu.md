@@ -189,6 +189,40 @@ nhận tương thích toàn bộ.
   để model không trình bày chúng như thông số đã xác minh; việc này không đổi
   dữ liệu gốc hay hash trong SQL.
 
+- Đối chiếu 11 bản ghi case iBlessi với trang hãng. Mười dòng khớp các số đo
+  chính đã kiểm tra; có một sai số và một số điều kiện/thiếu sót cần giữ rõ:
+  - Cooler Master MasterBox Q300L đúng SKU `MCB-Q300L-KANN-S00`: snapshot ghi
+    tản CPU tối đa 157 mm, trang Cooler Master ghi 159 mm; GPU 360 mm khớp.
+  - MasterBox NR200 khớp tản CPU 155 mm và GPU 330 mm khi lắp GPU ngang, nhưng
+    hãng còn hỗ trợ Mini-DTX (snapshot chỉ có ITX); khi dựng GPU dọc, tản CPU tối
+    đa giảm còn 76 mm.
+  - Fractal Ridge ghi GPU 325 mm khi lắp SSD trước phía trên; tháo SSD thì tối đa
+    335 mm. Với hai quạt bên đi kèm, độ dày GPU tối đa là 57 mm.
+  - Fractal Terra dùng spine điều chỉnh: tản CPU cao tối đa từ 48 đến 77 mm tùy
+    vị trí; độ dày GPU khả dụng cũng thay đổi theo vị trí và bề ngang GPU. Hai số
+    tối đa không thể được đánh giá tách rời khi lắp linh kiện.
+  - MONTECH XR khớp 175 mm/420 mm nhưng trang hãng hỗ trợ ATX, Micro-ATX và
+    Mini-ITX, trong khi mảng form factor snapshot chỉ ghi ATX. NZXT H5 Flow 2024
+    và Thermaltake View 270 Plus TG ARGB đều có hỗ trợ thêm E-ATX theo giới hạn
+    kích thước hãng, nhưng snapshot không liệt kê E-ATX.
+  - Các dòng còn lại đã đối chiếu khớp số đo chính: be quiet! Pure Base 501
+    (178/368 mm), Corsair FRAME 4000D RS ARGB (170/430 mm), Lian Li A3-mATX
+    (165/415 mm), Lian Li Vector V100RX (178/420 mm), NZXT H5 Flow 2024
+    (170/410 mm) và Thermaltake View 270 Plus TG ARGB (180/420 mm).
+  Nguồn hãng: [Cooler Master Q300L](https://www.coolermaster.com/en-us/products/masterbox-q300l.html),
+  [Cooler Master NR200](https://www.coolermaster.com/en-global/products/masterbox-nr200.html),
+  [Fractal Ridge](https://assets.fractal-design.com/files/uxzbxy2o/production/0a886c56e7ba1f672acf612d4687aa3ee67328db.pdf),
+  [Fractal Terra](https://support.fractal-design.com/support/solutions/articles/4000194849),
+  [MONTECH XR](https://www.montechpc.com/xr),
+  [NZXT H5 Flow 2024](https://support.nzxt.com/hc/en-us/articles/40225168535451-H5-Flow-2024-Specs),
+  [be quiet! Pure Base 501](https://www.bequiet.com/en/case/5321),
+  [Lian Li A3-mATX](https://lian-li.com/product/a3-matx/),
+  [Lian Li Vector V100/V100R](https://lian-li.com/product/vector-v100/),
+  [Thermaltake View 270 Plus TG ARGB](https://thermaltake.com/products/view-270-tg-argb-plus-mid-tower-chassis) và
+  [Corsair FRAME 4000D](https://www.corsair.com/jp/cf/explorer/diy-builder/cases/corsair-frame-4000-series/).
+  Dữ liệu SQL giữ nguyên snapshot/hash gốc. Prompt backend nay gắn các điều kiện
+  trên với bản ghi case tương ứng để tránh kết luận tương thích sai.
+
 Để snapshot lịch sử không ảnh hưởng các câu trả lời về linh kiện hiện hành,
 backend chỉ truy vấn `ai_external_parts_reference` khi câu hỏi nêu rõ bộ/tập dữ
 liệu tham khảo hoặc tên corpus. Hỏi model CPU/GPU thông thường không đưa các

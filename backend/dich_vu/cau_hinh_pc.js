@@ -228,6 +228,29 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
           knownLimits.push('Với PowerColor Fighter RX 7900 GRE, 303 mm là kích thước khi có bracket; thân card dài 290 mm. Snapshot không ghi điều kiện của số đo, nên kiểm tra khoảng hở case theo đúng cách lắp.');
         }
       }
+      if (item.category === 'case' && item.sourceDataset === 'iBlessi/pc-builder-parts') {
+        if (/MasterBox Q300L/i.test(item.name || '') && Number(specs?.max_cpu_cooler_mm) === 157) {
+          knownLimits.push('Snapshot ghi giới hạn tản CPU 157 mm; trang Cooler Master cho đúng model MCB-Q300L-KANN-S00 ghi 159 mm. Không trình bày 157 mm là thông số hãng đã xác nhận.');
+        }
+        if (/NR200/i.test(item.name || '')) {
+          knownLimits.push('MasterBox NR200 hỗ trợ Mini-DTX ngoài Mini-ITX; giới hạn tản CPU là 155 mm khi lắp GPU ngang nhưng giảm còn 76 mm khi lắp GPU dọc. Kiểm tra hướng GPU trước khi kết luận tương thích.');
+        }
+        if (/Fractal Design Ridge/i.test(item.name || '') && Number(specs?.max_gpu_length_mm) === 325) {
+          knownLimits.push('Mức 325 mm của Ridge áp dụng khi lắp SSD ở vị trí trước phía trên; bỏ SSD thì GPU có thể dài đến 335 mm. Với hai quạt bên đi kèm, độ dày GPU tối đa là 57 mm.');
+        }
+        if (/Fractal Design Terra/i.test(item.name || '')) {
+          knownLimits.push('Terra có spine chỉnh được: chiều cao tản CPU thay đổi từ 48 đến 77 mm; khoảng trống độ dày GPU cũng đổi theo vị trí spine và bề ngang GPU. Không coi các giới hạn CPU/GPU trong snapshot là tổ hợp tự động tương thích; cần đối chiếu chiều rộng, độ dày GPU và vị trí spine.');
+        }
+        if (/Montech XR/i.test(item.name || '') && Array.isArray(specs?.supports_form_factors) && specs.supports_form_factors.length === 1) {
+          knownLimits.push('Trang MONTECH xác nhận XR hỗ trợ ATX, Micro-ATX và Mini-ITX; mảng supports_form_factors của snapshot chỉ liệt kê ATX nên chưa đầy đủ.');
+        }
+        if (/NZXT H5 Flow \(2024/i.test(item.name || '')) {
+          knownLimits.push('NZXT H5 Flow 2024 hỗ trợ thêm E-ATX có bề rộng tối đa 277 mm; mảng form factor snapshot không liệt kê E-ATX.');
+        }
+        if (/Thermaltake View 270 Plus TG ARGB/i.test(item.name || '')) {
+          knownLimits.push('Thermaltake View 270 Plus TG ARGB mã CA-1Y7-00M1WN-01 hỗ trợ thêm E-ATX; mảng form factor snapshot không liệt kê E-ATX.');
+        }
+      }
       return JSON.stringify({
         category: item.category,
         name: item.name,
