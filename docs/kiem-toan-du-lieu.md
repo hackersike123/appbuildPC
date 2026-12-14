@@ -163,6 +163,9 @@ nhận tương thích toàn bộ.
   Vì vậy không được đọc `tdp_w` của snapshot Intel như TDP/Processor Base Power
   thống nhất hoặc dùng nó để tính PSU. Giữ nguyên hash của ảnh chụp lịch sử;
   các trường thiếu điều kiện và lẫn nghĩa này chưa phải dữ liệu đã được sửa.
+  Prompt backend hiện đính kèm các giới hạn đã biết cho bản ghi CPU iBlessi để
+  model không trình bày chúng như thông số đã xác minh; việc này không thay đổi
+  dữ liệu gốc hay hash trong SQL.
 
 Để snapshot lịch sử không ảnh hưởng các câu trả lời về linh kiện hiện hành,
 backend chỉ truy vấn `ai_external_parts_reference` khi câu hỏi nêu rõ bộ/tập dữ

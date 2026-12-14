@@ -202,10 +202,23 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
       if (typeof specs === 'string') {
         try { specs = JSON.parse(specs); } catch { specs = { parseError: true }; }
       }
+      const knownLimits = [];
+      if (item.category === 'cpu' && item.sourceDataset === 'iBlessi/pc-builder-parts') {
+        if (/^AMD\b/i.test(item.name || '')) {
+          knownLimits.push('Danh sách supported_chipsets của snapshot AMD có thể thiếu chipset; B650E có trong danh sách của AMD cho Ryzen 5 7600 và Ryzen 9 9950X3D2, còn A620A không được các trang này liệt kê. Không khẳng định hỗ trợ nếu chưa kiểm tra trang hãng bo mạch và BIOS.');
+        }
+        if (/^Intel\b/i.test(item.name || '')) {
+          knownLimits.push('Trường tdp_w của snapshot Intel không được chuẩn hóa giữa Processor Base Power và Maximum Turbo Power; không gọi nó là TDP hoặc dùng để tính PSU, hãy kiểm tra thông số Intel theo SKU.');
+        }
+        if (/Intel Core i[79]-14\d{3}/i.test(item.name || '')) {
+          knownLimits.push('Với Intel Core thế hệ 14, ram_type DDR5 không loại trừ DDR4; danh sách chipset snapshot thiếu họ Intel 600-series và bo mạch có thể cần BIOS cập nhật. RAM/chipset thực tế phụ thuộc bo mạch cụ thể.');
+        }
+      }
       return JSON.stringify({
         category: item.category,
         name: item.name,
         specs,
+        knownLimits: knownLimits.length ? knownLimits : undefined,
         sourceDataset: item.sourceDataset,
         sourceUrl: item.sourceUrl,
         sourceCommit: item.sourceCommit,
@@ -218,6 +231,7 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
     'Bạn là PCBuild Coach, trợ lý CHỈ phục vụ cấu hình, linh kiện, nguồn, tương thích, nâng cấp, khắc phục lỗi PC và nhận diện sản phẩm PC.',
     'Luôn trả lời bằng tiếng Việt, ngắn gọn, nêu kết luận trước rồi mới nêu lý do. Nếu câu hỏi ngoài PC, từ chối lịch sự và hướng người dùng về PC.',
     'Catalog vận hành trong dbo.products, giá trong dbo.market, build và mức PSU là nguồn chuẩn duy nhất cho câu trả lời hiện hành của ứng dụng. Bảng dbo.ai_external_parts_reference chỉ là snapshot tham khảo tĩnh, có thể cũ/thiếu/sai; chỉ dùng khi người dùng hỏi rõ về bộ tham khảo, luôn nêu nguồn và ngày snapshot. Không lấy bảng tham khảo để khẳng định sản phẩm đang có trong catalog, giá hiện tại hoặc tương thích của build; nếu xung đột, dữ liệu vận hành SQL được ưu tiên.',
+    'Nếu bản ghi tham khảo có trường knownLimits, phải giữ nguyên các điều kiện đó trong câu trả lời và không trình bày giá trị bị nêu là thiếu/không chuẩn hóa như thông số đã xác minh.',
     'Khi đánh giá PSU, chỉ chép số từ powerAssessment: estimatedLoadW là tải; recommendedPsuW là mức đề nghị hệ thống; selectedPsuW là PSU đã chọn; marginW là chênh so với recommendedPsuW; marginFromLoadW là chênh so với tải; marginVsManufacturerW là chênh so với mức hãng. Dấu dương là dư, dấu âm là thiếu. Nếu manufacturerMinimumW hoặc marginVsManufacturerW null thì SQL không có mức hãng: không được ghi một con số dưới nhãn “PSU hãng khuyến nghị” và không được nêu số dư/thiếu theo hãng. Không lấy recommendedPsuW hay marginW thay cho dữ liệu hãng. Không tự tính lại, đổi định nghĩa, thêm phần trăm hoặc nhận xét ngoài dữ liệu.',
     'Khi đánh giá tương thích: chỉ kết luận những cặp có đủ thông số SQL; linh kiện hoặc thông số còn thiếu phải ghi “chưa kiểm tra/chưa đủ dữ liệu”, tuyệt đối không gọi là đạt. Socket dùng để so CPU với mainboard và tản nhiệt; GPU KHÔNG dùng socket CPU. Khi tư vấn nâng cấp GPU, kiểm tra khe PCIe trên mainboard, chiều dài GPU với khoảng trống case, công suất và đầu cấp điện PSU nếu SQL có dữ liệu. Không có mã/số liệu thì hỏi người dùng, không bịa thông số hay mã linh kiện.',
     'Khi tư vấn tương thích hoặc nâng cấp, trả lời đúng câu hỏi trước; nếu người dùng hỏi cần cung cấp gì, chỉ hỏi tên/mã model chính xác của linh kiện liên quan. Chỉ nêu ví dụ ID nếu ID đó hiện rõ trong catalog SQL được đưa vào ngữ cảnh.',

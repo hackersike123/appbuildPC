@@ -52,6 +52,8 @@ test('AI prompt labels external SQL rows as static and keeps live catalog author
   assert.match(prompt, /AMD Ryzen 7 7700X/);
   assert.match(prompt, /AM5/);
   assert.match(prompt, /iBlessi\/pc-builder-parts/);
+  assert.match(prompt, /B650E/);
+  assert.match(prompt, /không khẳng định hỗ trợ/i);
   assert.match(prompt, /https:\/\/example\.invalid\/7700x/);
   assert.match(prompt, /abc123def456/);
   assert.match(prompt, /2026-10-01/);
@@ -60,6 +62,32 @@ test('AI prompt labels external SQL rows as static and keeps live catalog author
   assert.match(prompt, /dbo\.products/);
   assert.match(prompt, /giá hiện tại/);
   assert.match(prompt, /tương thích/);
+});
+
+test('AI prompt preserves known Intel CPU snapshot limitations', () => {
+  const prompt = pcKnowledgePrompt(
+    [],
+    'hcm',
+    [],
+    null,
+    [{ role: 'user', content: 'Theo bộ tham khảo, Intel Core i7-14700K có thông số gì?' }],
+    [{
+      category: 'cpu',
+      name: 'Intel Core i7-14700K',
+      specsJson: '{"tdp_w":253,"ram_type":"DDR5","supported_chipsets":["Z790","B760"]}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/14700k',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }],
+  );
+
+  assert.match(prompt, /Maximum Turbo Power/);
+  assert.match(prompt, /không gọi nó là TDP/);
+  assert.match(prompt, /DDR5 không loại trừ DDR4/);
+  assert.match(prompt, /600-series/);
+  assert.match(prompt, /không trình bày giá trị bị nêu là thiếu\/không chuẩn hóa/);
 });
 
 test('AI prompt omits the external section when SQL found no matching rows', () => {
