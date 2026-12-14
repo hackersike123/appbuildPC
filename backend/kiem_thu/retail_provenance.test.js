@@ -31,6 +31,10 @@ test('retail reference migration is target guarded and records all catalog produ
   assert.equal(references.length, 17);
   assert.match(retailMigration, /CHECKED_ON = '2026-12-15'/);
   assert.match(retailMigration, /physicalTables\) !== 13/);
+  assert.match(retailMigration, /id: 'cooler-ak400', price: 590000,[^\n]+availability: 'available', match: 'variant_uncertain'/);
+  assert.match(retailMigration, /id: 'gpu-4060-gigabyte', price: 8600000,[^\n]+availability: 'available', match: 'exact'/);
+  assert.match(retailMigration, /\.input\('checkedOn', sql\.NVarChar\(10\), CHECKED_ON\)/);
+  assert.match(retailMigration, /ngay_kiem_tra_tham_khao_ban_le=CONVERT\(date,@checkedOn,23\)/);
 });
 
 test('runtime SQL permissions exclude database ownership and catalog price writes', () => {

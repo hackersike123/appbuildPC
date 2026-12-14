@@ -21,13 +21,13 @@ const REFERENCES = [
   { id: 'cpu-7800x3d', price: 11990000, url: 'https://gearvn.com/products/amd-ryzen-7-7800x3d', availability: 'unknown', match: 'variant_uncertain' },
   { id: 'gpu-4060', price: 8690000, url: 'https://cuongtech.vn/san-pham/vga-asus-dual-rtx-4060-oc-8gb', availability: 'available', match: 'variant_uncertain' },
   { id: 'gpu-4060-msi', price: 8450000, url: 'https://pcstore.vn/linh-kien/card-man-hinh-msi-rtx-4060-ventus-2x-black-8gb-oc-7631.html', availability: 'unknown', match: 'exact' },
-  { id: 'gpu-4060-gigabyte', price: 9150000, url: 'https://gearshop.vn/vga-gigabyte-rtx-4060-windforce-oc-8g', availability: 'unknown', match: 'exact' },
+  { id: 'gpu-4060-gigabyte', price: 8600000, url: 'https://maytinhmanhdung.vn/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc-8gd', availability: 'available', match: 'exact' },
   { id: 'gpu-3060-zotac', price: 7850000, url: 'https://365pc.vn/card-man-hinh-zotac-rtx-3060-12g-gddr6-gaming-twin-edge-new-601-15.html', availability: 'available', match: 'exact' },
   { id: 'mb-b650-aorus', price: 6899000, url: 'https://npcshop.vn/amd-b650?brand=2&filter=409', availability: 'available', match: 'exact' },
   { id: 'mb-b650m', price: 3590000, url: 'https://lephung.vn/san-pham/mainboard-msi-b650m-gaming-plus-wifi', availability: 'available', match: 'exact' },
   { id: 'case-air-100', price: 1250000, url: 'https://kccshop.vn/vo-case-montech-air-100-argb-black-c631cnc10003/', availability: 'available', match: 'exact' },
   { id: 'case-h5-flow', price: 1730000, url: 'https://lephung.vn/danh-muc/case/nzxt', availability: 'contact', match: 'exact' },
-  { id: 'cooler-ak400', price: 590000, url: 'https://kccshop.vn/tan-nhiet-cpu-chinh-hang-deepcool-ak400/', availability: 'unknown', match: 'variant_uncertain' },
+  { id: 'cooler-ak400', price: 590000, url: 'https://kccshop.vn/tan-nhiet-cpu-chinh-hang-deepcool-ak400/', availability: 'available', match: 'variant_uncertain' },
   { id: 'psu-750', price: 2590000, url: 'https://baoanpc.com/psu-nguon-may-tinh/nguon-may-tinh-cooler-master-mwe-gold-750-v2-750w-80-plus-gold-mau-den-full-modular-pv405.html', availability: 'available', match: 'exact' },
   { id: 'psu-650', price: null, url: 'https://cellphones.com.vn/nguon-may-tinh-corsair-rm650e.html', availability: 'out_of_stock', match: 'variant_uncertain' },
   { id: 'ram-16-ddr5', price: 5790000, url: 'https://lephung.vn/san-pham/ram-5-corsair-16gb-5200-cmk-c40', availability: 'contact', match: 'exact' },
@@ -167,9 +167,9 @@ async function apply(pool) {
         .input('url', sql.NVarChar(1000), item.url)
         .input('availability', sql.NVarChar(16), item.availability)
         .input('match', sql.NVarChar(24), item.match)
-        .input('checkedOn', sql.Date, new Date(`${CHECKED_ON}T00:00:00.000Z`))
+        .input('checkedOn', sql.NVarChar(10), CHECKED_ON)
         .query(`UPDATE dbo.linh_kien SET gia_tham_khao_ban_le=@price, url_tham_khao_ban_le=@url,
-                  ngay_kiem_tra_tham_khao_ban_le=@checkedOn,
+                  ngay_kiem_tra_tham_khao_ban_le=CONVERT(date,@checkedOn,23),
                   tinh_trang_tham_khao_ban_le=@availability, do_khop_tham_khao_ban_le=@match
                 WHERE ma_linh_kien=@id; SELECT @@ROWCOUNT AS rowsAffected;`);
       if (Number(result.recordset[0]?.rowsAffected) !== 1) throw new Error(`Không tìm thấy đúng một sản phẩm ${item.id}.`);

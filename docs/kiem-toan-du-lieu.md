@@ -57,11 +57,11 @@ nguồn chuẩn để xác minh sự thật bên ngoài. Nội dung riêng của
 
 ## Corpus tham khảo và SFT
 
-- 45.525 bản ghi tham khảo khớp manifest và hash nguồn: 45.428 dòng từ
-  `docyx/pc-part-dataset`, 97 dòng từ `iBlessi/pc-builder-parts`.
-- 2.000 mẫu SFT khớp đầy đủ câu hỏi, câu trả lời, thứ tự và nguồn với file nguồn.
-  Hash SQL ban đầu của cả 2.000 dòng bị cũ; đã tính lại theo importer hiện tại
-  và xác minh sau cập nhật: 0 hash sai.
+- Tái chạy kiểm tra manifest và so hash từng dòng: 45.525/45.525 bản ghi tham
+  khảo khớp nguồn, không thiếu hoặc thừa dòng, 0 hash sai; gồm 45.428 dòng từ
+  `docyx/pc-part-dataset` và 97 dòng từ `iBlessi/pc-builder-parts`.
+- 2.000/2.000 mẫu SFT khớp câu hỏi, câu trả lời, thứ tự và provenance trong tệp
+  nguồn; 0 dòng thiếu/thừa hoặc sai hash. Hash được tính bằng importer hiện tại.
 - Hash chứng minh dữ liệu SQL khớp ảnh chụp nguồn; nó không chứng minh từng
   thông số còn đúng với phiên bản sản phẩm hoặc ngày hiện tại. Backend chỉ dùng
   bản ghi `reference` làm ngữ cảnh; catalog, giá và tương thích vận hành vẫn lấy
@@ -117,32 +117,32 @@ liên hệ hoặc chưa xác nhận tồn kho vẫn được giữ trạng thái
 
 | ID | Giá estimate trong SQL | Trang bán lẻ đối chiếu | Kết quả |
 |---|---:|---|---|
-| `cpu-7600` | 4.890.000đ | [Lê Phụng: 4.830.000đ](https://lephung.vn/san-pham/amd-ryzen-5-7600) | Gần khớp; trang cập nhật 14/12/2026 nhưng yêu cầu liên hệ kiểm tra hàng; chưa chốt CPU đóng hộp hay OEM. |
-| `cpu-7800x3d` | 8.990.000đ | [GEARVN: 11.990.000đ](https://gearvn.com/products/amd-ryzen-7-7800x3d) | Lệch 3.000.000đ; trang không nêu rõ tồn kho, nên chưa dùng báo giá này để đổi estimate. |
+| `cpu-7600` | 4.830.000đ | [Lê Phụng: Ryzen 5 7600, 4.830.000đ](https://lephung.vn/san-pham/amd-ryzen-5-7600) | Trang cập nhật 15/12/2026, kèm Wraith Stealth, yêu cầu liên hệ kiểm tra hàng. Estimate đã căn theo báo giá; chưa chốt biến thể đóng hộp/OEM nên giữ `contact` và `variant_uncertain`. |
+| `cpu-7800x3d` | 11.990.000đ | [GEARVN: Ryzen 7 7800X3D, 11.990.000đ](https://gearvn.com/products/amd-ryzen-7-7800x3d) | Mã CPU-AMD-RYZ-7-7800X3D khớp model; estimate đã căn theo giá trang. Trang không xác nhận tồn kho và chưa làm rõ biến thể nên giữ `unknown` và `variant_uncertain`. |
 | `gpu-4060` | 8.690.000đ | [Cường Tech: 8.690.000đ](https://cuongtech.vn/san-pham/vga-asus-dual-rtx-4060-oc-8gb) | Trang ghi còn hàng; chưa nêu SKU/phiên bản bo mạch nên SQL hạ độ khớp xuống `variant_uncertain`. |
-| `gpu-4060-msi` | 8.490.000đ | [PCStore: 8.450.000đ](https://pcstore.vn/linh-kien/card-man-hinh-msi-rtx-4060-ventus-2x-black-8gb-oc-7631.html) | Gần khớp; trang có nút mua nhưng không xác nhận tồn kho, bảo hành ghi 1 năm. |
-| `gpu-4060-gigabyte` | 7.250.000đ | [Gearshop: 9.150.000đ](https://gearshop.vn/vga-gigabyte-rtx-4060-windforce-oc-8g) | Lệch 1.900.000đ; trang ghi còn hàng trong dữ liệu lập chỉ mục cũ khoảng hai tháng, chưa xác nhận lại tồn kho. |
+| `gpu-4060-msi` | 8.450.000đ | [PCStore: MSI RTX 4060 Ventus 2X Black OC, 8.450.000đ](https://pcstore.vn/linh-kien/card-man-hinh-msi-rtx-4060-ventus-2x-black-8gb-oc-7631.html) | Đúng model; estimate đã căn theo giá niêm yết. Trang có luồng mua/giao hàng nhưng không xác nhận tồn kho, nên giữ `unknown`. |
+| `gpu-4060-gigabyte` | 8.600.000đ | [Máy Tính Mạnh Dũng: Gigabyte RTX 4060 Windforce OC, mã N4060WF2OC_8GD, 8.600.000đ](https://maytinhmanhdung.vn/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc-8gd) | Đúng mã hàng; trang niêm yết còn hàng và bảo hành 36 tháng. Estimate và báo giá đã cập nhật; SQL ghi `available`/`exact`. |
 | `gpu-3060-zotac` | 7.850.000đ | [365PC: Twin Edge 12GB 7.850.000đ](https://365pc.vn/card-man-hinh-zotac-rtx-3060-12g-gddr6-gaming-twin-edge-new-601-15.html) | Đúng model, 224,1 mm, PSU 600W; trang ghi còn hàng và bảo hành 36 tháng. Estimate SQL đã cập nhật theo báo giá này. |
 | `mb-b650-aorus` | 6.899.000đ | [NPCShop: 6.899.000đ](https://npcshop.vn/amd-b650?brand=2&filter=409) | Đúng B650 AORUS Elite AX, trang ghi còn hàng; estimate SQL đã cập nhật. |
 | `mb-b650m` | 3.590.000đ | [Lê Phụng: 3.590.000đ](https://lephung.vn/san-pham/mainboard-msi-b650m-gaming-plus-wifi) | Đúng model, trang cập nhật 14/12/2026 và ghi có sẵn; estimate SQL đã cập nhật. |
 | `case-air-100` | 1.250.000đ | [KCCSHOP: Air 100 ARGB Black 1.250.000đ](https://kccshop.vn/vo-case-montech-air-100-argb-black-c631cnc10003/) | Trang xác nhận SKU C631CNC10003, mATX, GPU tối đa 330 mm và còn hàng; SQL đã ghi rõ biến thể này. |
 | `case-h5-flow` | 1.730.000đ | [Lê Phụng: H5 Flow 1.730.000đ](https://lephung.vn/danh-muc/case/nzxt) | Trang ghi VGA 365 mm, khớp đời 2022 nhưng cần liên hệ xác nhận hàng; estimate đã cập nhật, trạng thái vẫn là `contact`. |
-| `cooler-ak400` | 790.000đ | [KCCSHOP: AK400 590.000đ](https://kccshop.vn/tan-nhiet-cpu-chinh-hang-deepcool-ak400/) | Trang có báo còn hàng nhưng dấu cập nhật là 18/10/2026; trạng thái SQL vẫn `unknown`. |
+| `cooler-ak400` | 590.000đ | [KCCSHOP: AK400 590.000đ](https://kccshop.vn/tan-nhiet-cpu-chinh-hang-deepcool-ak400/) | Trang hiện báo còn hàng; estimate đã căn theo giá niêm yết. Giữ `variant_uncertain` vì trang không nêu SKU. |
 | `psu-750` | 2.590.000đ | [Bảo An PC: MWE Gold 750 V2 2.590.000đ](https://baoanpc.com/psu-nguon-may-tinh/nguon-may-tinh-cooler-master-mwe-gold-750-v2-750w-80-plus-gold-mau-den-full-modular-pv405.html) | Đúng V2 full modular; trang ghi còn hàng và bảo hành 60 tháng; tên/estimate SQL đã làm rõ theo biến thể. |
 | `psu-650` | 1.790.000đ | [CellphoneS: Corsair RM650e](https://cellphones.com.vn/nguon-may-tinh-corsair-rm650e.html) | Trang báo hết hàng, không có giá; giữ estimate cũ và không coi đó là giá hiện hành. |
 | `ram-16-ddr5` | 5.790.000đ | [Lê Phụng: Corsair CMK16GX5M1B5200C40](https://lephung.vn/san-pham/ram-5-corsair-16gb-5200-cmk-c40) | Đúng 1×16GB DDR5-5200 CL40; trang cập nhật 15/12/2026 nhưng yêu cầu liên hệ kiểm tra hàng. SQL đã ghi SKU và estimate theo giá niêm yết. |
 | `ram-32-ddr5` | 14.509.000đ | [Trí Việt: Kingston KF556C40BBK2-32](https://trivietpc.vn/ram-desktop-kingston-fury-beast-32gb-ddr5-kf556c40bbk2-32/) | Đúng kit 2×16GB DDR5-5600 CL40, trang ghi còn hàng; SQL đã ghi SKU và estimate theo giá niêm yết. |
 | `ssd-nv2` | 1.600.000đ | [TechSpace: NV2 1TB 1.600.000đ](https://techspace.vn/o-cung-ssd-kingston-nv2-1tb-pcie-4-0-x4) | Đúng NV2 1TB, trang ghi còn hàng; estimate SQL đã cập nhật. |
-| `ssd-sn770` | 1.890.000đ | [GEARVN: SN770 1TB 2.190.000đ](https://gearvn.com/products/ssd-wd-black-sn770-1tb-m-2-nvme-pcie-gen4) | Trang ghi sản phẩm mới và có luồng mua/giao hàng nhưng không xác nhận tồn kho; estimate chưa đổi. |
+| `ssd-sn770` | 2.190.000đ | [GEARVN: SN770 1TB 2.190.000đ](https://gearvn.com/products/ssd-wd-black-sn770-1tb-m-2-nvme-pcie-gen4) | Trang hiện ghi đúng model 1 TB và giá 2.190.000đ; estimate đã căn theo báo giá. Tồn kho vẫn `unknown` vì trang không xác nhận rõ. |
 
 Các báo giá cửa hàng lưu riêng trong năm cột provenance của `dbo.linh_kien`;
-17 sản phẩm có URL/ngày kiểm tra và 16 có giá niêm yết. Chín estimate được căn
-chỉnh theo các trang có biến thể xác định: case Air 100 ARGB, Zotac RTX 3060,
-2 mainboard B650, PSU MWE Gold 750 V2, hai SKU RAM, case H5 Flow 2022 và SSD NV2. Các estimate vẫn
-được API gắn nhãn `catalog_estimate`; không có báo giá nào được ghi vào
+17 sản phẩm có URL/ngày kiểm tra và 16 có giá niêm yết. Cả 16 estimate hiện bằng
+báo giá cửa hàng đã ghi; giá trị và trạng thái tồn kho/độ khớp SKU vẫn là hai
+thông tin riêng, nên các dòng cần liên hệ hoặc chưa xác nhận tồn kho không được
+coi là hàng có sẵn. `psu-650` không có báo giá vì trang bán lẻ báo hết hàng, còn
+estimate cũ được giữ riêng. Các estimate vẫn được API gắn nhãn `catalog_estimate`; không có báo giá nào được ghi vào
 `gia_thi_truong`. Một giá từ một cửa hàng không đại diện cho giá trung bình hoặc
-giá áp dụng ở mọi thành phố. Những dòng còn chênh lớn cần xác nhận SKU/tồn kho
-trước khi dùng để chốt ngân sách.
+giá áp dụng ở mọi thành phố.
 
 Schema compact đang có 13 bảng vật lý và 30 view. Backup trước cập nhật nằm tại
 `PCBuildLocal_before_external_audit_20261214T171733Z.bak` (lưu ngoài repository trên máy SQL);
@@ -153,15 +153,31 @@ CHECKSUM`. `DBCC CHECKDB` sau cập nhật không báo lỗi;
 `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS` không trả về vi phạm. SQL xác nhận
 17 sản phẩm, 0 giá thị trường, 45.525 dòng reference, 2.000 dòng training và
 8 ví dụ runtime; 46 linh kiện trong build đã lưu đều khớp ID catalog. Giá sản phẩm null/không dương, ID thiếu/trùng đều bằng 0.
+Sau khi căn lại bốn estimate và nguồn Gigabyte, backup cuối
+`PCBuildLocal_audit_complete_20261214T181111.646Z.bak` cũng qua
+`RESTORE VERIFYONLY WITH CHECKSUM`; `DBCC CHECKDB` và kiểm tra constraint chạy
+lại sau backup đều không báo lỗi.
 
-Ngày 15/12, tệp dữ liệu/nhật ký trước khi thu gọn là 200/264 MB; dung lượng đã
-dùng lần lượt khoảng 60/16 MB. Sau backup và xác minh, tệp dữ liệu còn 128 MB, log
-còn 72 MB do ranh giới VLF của SQL Server; tổng giảm từ 464 xuống 200 MB
-(264 MB, khoảng 57%). Mức tăng tự động đặt 32 MB cho data và 16 MB cho log;
-recovery model vẫn `SIMPLE`. Backup trước thao tác
-`PCBuildLocal_before_database_shrink_20261214T174038Z.bak` và backup sau thao tác
-`PCBuildLocal_compacted_20261214T174500Z.bak` đều qua `RESTORE VERIFYONLY WITH
-CHECKSUM`. `DBCC CHECKDB` và kiểm tra constraint sau thu gọn không báo lỗi.
+Ngày 15/12, file dữ liệu/nhật ký lúc bắt đầu là 200/264 MB; dung lượng đã dùng
+lần lượt khoảng 60/16 MB. Sau hai lần thu gọn có backup và checkpoint, file dữ
+liệu còn 96 MB, log còn 40 MB (SQL Server giữ một VLF cuối); tổng giảm từ 464
+xuống 136 MB, tức 328 MB (khoảng 71%). `sp_spaceused` ghi 61.168 KB đã cấp phát,
+40.104 KB data và 17.208 KB index; file còn 36 MB trống. Log hiện chiếm khoảng
+4 MB trong file 40 MB. Mức tăng tự động đặt 32 MB cho data và 16 MB cho log; recovery
+model vẫn `SIMPLE`. Backup trước lần thu gọn cuối
+`PCBuildLocal_before_final_shrink_20261214T174857Z.bak` và backup cuối
+`PCBuildLocal_final_compacted_20261214T174914Z.bak` đều qua
+`RESTORE VERIFYONLY WITH CHECKSUM`. `DBCC CHECKDB` và kiểm tra constraint sau
+thu gọn không báo lỗi.
+
+Phát hiện lỗi lệch ngày khi bind `Date` từ Node.js vào SQL `DATE`: năm hàng bị
+ghi 14/12 dù mã kiểm tra khai báo 15/12. Đã đổi sang chuỗi ISO với
+`CONVERT(date, ..., 23)`, sửa năm hàng và xác nhận cả 17 URL bán lẻ có ngày kiểm
+tra `2026-12-15`. Estimate AK400 và SN770 được căn theo giá đang hiển thị; tồn
+kho SN770 vẫn để `unknown` vì trang không xác nhận rõ. Cùng ngày đã căn thêm
+estimate Ryzen 5 7600, Ryzen 7 7800X3D, Gigabyte RTX 4060 Windforce OC và MSI
+RTX 4060 Ventus 2X Black theo báo giá cửa hàng. Giá các CPU/RTX 4060 MSI đã khớp
+giá ghi trong SQL; Gigabyte được đổi nguồn cũ sang đúng SKU N4060WF2OC_8GD.
 
 Quyền runtime giữ ở mức tối thiểu: `pcbuild_app` thuộc `pcbuild_runtime`, không
 phải `db_owner`, `db_datawriter` hay `sysadmin`; vai trò runtime chỉ có quyền
@@ -173,11 +189,12 @@ khóa hoặc thông tin xác thực vào kho mã.
 ### Giới hạn còn lại
 
 - Ryzen 5 7600 chưa phân biệt bản đóng hộp/OEM. Trang ASUS RTX 4060 không công
-  bố mã SKU cụ thể nên giữ độ khớp `variant_uncertain`. Tình trạng RTX 4060
-  Gigabyte, RTX 4060 MSI và WD SN770 chưa được cửa hàng xác nhận trực tiếp.
+  bố mã SKU cụ thể nên giữ độ khớp `variant_uncertain`. Trang Gigabyte ghi còn
+  hàng; PCStore không xác nhận tồn kho MSI và GEARVN không xác nhận tồn kho SN770,
+  nên hai dòng đó vẫn để `unknown`.
 - RM650e đang hết hàng ở nguồn được kiểm tra và trang không công bố giá. Nguồn
-  AK400 có dấu cập nhật cũ; giá nền của hai CPU và các SKU chưa xác nhận còn hàng
-  vẫn cần kiểm tra trước khi dùng làm báo giá mua thực tế.
+  AK400 không nêu SKU cụ thể; giá các CPU đã khớp trang bán nhưng vẫn cần xác
+  nhận biến thể và hàng thực tế trước khi chốt mua.
 - Giá catalog còn gắn `catalog_estimate`; một giá cửa hàng không phải giá trung
   bình hay cam kết giá tại mọi thành phố. Không có giá vùng trong `gia_thi_truong`.
 - 45.525 bản ghi tham khảo khớp hash và provenance, nhưng không thể mở lại từng
@@ -188,9 +205,11 @@ khóa hoặc thông tin xác thực vào kho mã.
 
 - Sau cập nhật catalog ngày 15/12: backend `npm test` 60/60 qua;
   `npm run test:sql-integration` và `npm run test:marketplace-integration` qua.
-  Tài khoản runtime đọc lại 17 sản phẩm; 9 dòng vừa kiểm tra trả về đúng tên,
-  giá estimate, báo giá, ngày kiểm tra và trạng thái khớp SKU.
-- Các file backend thay đổi đã qua `node --check`.
+  Tài khoản runtime đọc lại 17 sản phẩm; truy vấn đối chiếu xác nhận 17/17 URL
+  có ngày đúng, 16/16 estimate có báo giá khớp giá niêm yết và metadata lưu đúng.
+- Các file backend thay đổi đã qua `node --check`. Migration đổi ngày ISO sang
+  SQL `DATE` bằng style 23; bài kiểm thử khóa hành vi này cùng trạng thái AK400
+  và nguồn/mức khớp SKU Gigabyte.
 - `npm run test:sql-integration`: qua với SQL Server thật; truy vấn 45.525 tham
   khảo, 2.000 SFT và 17 sản phẩm. Lời gọi suy luận được mock trong kiểm thử này.
 - `npm run test:marketplace-integration`: qua với SQL runtime giới hạn quyền;
@@ -199,10 +218,16 @@ khóa hoặc thông tin xác thực vào kho mã.
   `npm run test:sql-integration` và `npm run test:marketplace-integration`; cả ba
   đều qua. Tài khoản runtime vẫn đọc được catalog, 45.525 dòng reference và
   2.000 dòng training; SQL integration không gọi model thật.
+- Kiểm tra lại toàn bộ cột JSON trong tài khoản, build, quét, AI, nội dung,
+  đề nghị và kiểm duyệt: 0 JSON sai; 0 giá không hợp lệ; 0 provenance tham khảo
+  thiếu trường; 0 hash reference/training trùng; 0 khóa ngoại hoặc CHECK không
+  bật/tin cậy.
 - SQL sau kiểm tra: 13 bảng, 30 view, 17 sản phẩm; không có hàng giá thị trường,
   khóa ngoại lỗi, lỗi CHECK, JSON sai định dạng hoặc dữ liệu tích hợp còn sót.
-- Backend API trả HTTP 200 qua ngrok; API đọc 17 sản phẩm và metadata báo giá.
-  LM Studio liệt kê model cấu hình và trả kết quả suy luận trực tiếp.
+- Lần kiểm tra hiện tại: backend API trả HTTP 200 qua localhost và HTTPS ngrok;
+  tài khoản runtime đọc 17 sản phẩm cùng metadata báo giá. LM Studio `/v1/models`
+  trả HTTP 200 và liệt kê 2 model; kiểm thử marketplace gọi chat qua backend
+  thành công.
 - `flutter analyze`, `flutter test` (23 bài) và `flutter build web`: qua.
   APK Android debug dùng URL ngrok đã build, cài và mở trên Redmi K70 Pro
   (Android 16/API 36). Đăng ký tài khoản tổng hợp qua ứng dụng thành công;
