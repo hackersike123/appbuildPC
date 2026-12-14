@@ -222,6 +222,42 @@ nhận tương thích toàn bộ.
   [Corsair FRAME 4000D](https://www.corsair.com/jp/cf/explorer/diy-builder/cases/corsair-frame-4000-series/).
   Dữ liệu SQL giữ nguyên snapshot/hash gốc. Prompt backend nay gắn các điều kiện
   trên với bản ghi case tương ứng để tránh kết luận tương thích sai.
+- Đối chiếu thêm 9 bản ghi PSU với trang hãng: công suất, chứng nhận hiệu suất,
+  chuẩn ATX và đầu cáp PCIe 5.x nhìn chung khớp model. Có hai giới hạn về cách
+  hiểu trường:
+  - `form_factor` ở 8 dòng ghi `ATX 3.0`/`ATX 3.1`, là chuẩn điện ATX chứ không
+    phải kích cỡ vật lý. Chỉ PSU Lian Li SP750 V2 ghi `SFX` trong trường này.
+    Không dùng trường đó để xác nhận PSU lắp vừa case; kiểm tra cỡ ATX/SFX và
+    chiều dài thật theo đúng model.
+  - Dòng MSI MPG A850GS ghi `pcie_5_connectors: 2`; trang MSI gọi “Dual-native”
+    nhưng danh sách đầu phía GPU ghi 1 đầu 12V-2x6. Số đếm có thể tính đầu phía
+    PSU hoặc cáp khác nhau; không diễn giải thành hai đầu GPU nếu chưa đối chiếu
+    sơ đồ cáp của đúng SKU.
+  Nguồn hãng: [ASRock PG-1600G](https://pg.asrock.com/Power-Supply/PG-1600G/index.asp),
+  [ASUS ROG Strix 1000W Platinum](https://rog.asus.com/us/power-supply-units/rog-strix/rog-strix-1000p-gaming/spec/),
+  [be quiet! Dark Power 13](https://www.bequiet.com/en/powersupply/4044),
+  [be quiet! Power Zone 2](https://www.bequiet.com/en/powersupply/5762),
+  [Cooler Master MWE Gold 850 V3](https://www.coolermaster.com/en-global/products/mwe-gold-850-v3-atx-3-1.html),
+  [Lian Li SP750 V2](https://lian-li.com/product/sp-v2/),
+  [MSI MPG A850GS PCIE5](https://us.msi.com/Power-Supply/MPG-A850GS-PCIE5),
+  [NZXT C1000 Gold ATX 3.1](https://nzxt.com/products/c1000-gold-atx) và
+  [Thermaltake Toughpower GT 850W](https://uk.thermaltake.com/products/toughpower-gt-850w-atx31).
+  Prompt backend hiện giữ các điều kiện này khi PSU snapshot được đưa vào câu trả lời.
+- Đối chiếu 12 bản ghi SSD với datasheet hãng theo dung lượng: Samsung 870 EVO
+  2 TB, 9100 PRO 1/2/4 TB, 990 EVO Plus 4 TB, 990 PRO 1/4 TB; WD Blue SA510
+  2 TB, WD_BLACK SN7100 1 TB, SN8100 2/4 TB và SN850X 8 TB. Dung lượng, giao
+  tiếp M.2/SATA và tốc độ đọc/ghi tuần tự được đối chiếu khớp các trang hãng.
+  Samsung 990 EVO Plus hỗ trợ PCIe Gen4 x4 **hoặc** Gen5 x2; trường `interface`
+  trong snapshot chỉ ghi Gen4 x4 nên chưa liệt kê hết khả năng tương thích.
+  Tốc độ là mức “up to” của hãng, không phải cam kết tốc độ trên mọi máy.
+  Datasheet hãng: [Samsung 870 EVO](https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1_230509_10129500053000.pdf),
+  [Samsung 9100 PRO](https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_9100_PRO_Datasheet_Rev.2.0_10149814992944.pdf),
+  [Samsung 990 EVO Plus](https://download.semiconductor.samsung.com/resources/data-sheet/samsung_nvme_ssd_990_evo_plus_datasheet_rev.1.0.pdf),
+  [Samsung 990 PRO](https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_990_PRO_Datasheet_Rev.1.0_10129514072296.pdf),
+  [WD Blue SA510](https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-blue-ssd/product-brief-wd-blue-sa510-sata-ssd.pdf),
+  [WD_BLACK SN7100](https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-black-ssd/data-sheet-wd-black-sn7100-nvme-ssd.pdf),
+  [WD_BLACK SN8100](https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-black-ssd/data-sheet-wd-black-sn8100-nvme-ssd.pdf) và
+  [WD_BLACK SN850X](https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-black-ssd/data-sheet-wd-black-sn850x-nvme-ssd.pdf).
 
 Để snapshot lịch sử không ảnh hưởng các câu trả lời về linh kiện hiện hành,
 backend chỉ truy vấn `ai_external_parts_reference` khi câu hỏi nêu rõ bộ/tập dữ

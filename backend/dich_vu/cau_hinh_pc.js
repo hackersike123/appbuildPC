@@ -251,6 +251,14 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
           knownLimits.push('Thermaltake View 270 Plus TG ARGB mã CA-1Y7-00M1WN-01 hỗ trợ thêm E-ATX; mảng form factor snapshot không liệt kê E-ATX.');
         }
       }
+      if (item.category === 'psu' && item.sourceDataset === 'iBlessi/pc-builder-parts') {
+        if (/^ATX 3\.[01]$/i.test(String(specs?.form_factor || ''))) {
+          knownLimits.push('Trong snapshot, form_factor ghi ATX 3.x là chuẩn nguồn, không phải kích cỡ vật lý ATX. Kiểm tra kích cỡ ATX/SFX và chiều dài PSU theo đúng model trước khi xác nhận lắp vừa case.');
+        }
+        if (/MPG A850GS PCIE5/i.test(item.name || '') && Number(specs?.pcie_5_connectors) === 2) {
+          knownLimits.push('MSI dùng cụm từ Dual-native 12V-2x6, còn bảng kết nối GPU liệt kê một đầu 12V-2x6; số 2 trong snapshot chưa định nghĩa phía nào của cáp đang được đếm. Không kết luận PSU có hai đầu cấp GPU; kiểm tra sơ đồ cáp đúng model.');
+        }
+      }
       return JSON.stringify({
         category: item.category,
         name: item.name,

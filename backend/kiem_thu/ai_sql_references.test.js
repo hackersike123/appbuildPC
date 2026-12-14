@@ -199,6 +199,40 @@ test('AI prompt preserves case snapshot discrepancies and conditional clearances
   assert.match(prompt, /E-ATX có bề rộng tối đa 277 mm/);
 });
 
+test('AI prompt does not confuse PSU electrical standards with physical size or cable ends', () => {
+  const prompt = pcKnowledgePrompt(
+    [],
+    'hcm',
+    [],
+    null,
+    [{ role: 'user', content: 'Theo bộ tham khảo, PSU có kích cỡ và đầu cấp GPU nào?' }],
+    [{
+      category: 'psu',
+      name: 'NZXT C1000 Gold ATX 3.1',
+      specsJson: '{"form_factor":"ATX 3.1","wattage_w":1000,"pcie_5_connectors":1}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/c1000',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }, {
+      category: 'psu',
+      name: 'MSI MPG A850GS PCIE5',
+      specsJson: '{"form_factor":"ATX 3.1","wattage_w":850,"pcie_5_connectors":2}',
+      sourceDataset: 'iBlessi/pc-builder-parts',
+      sourceUrl: 'https://example.invalid/a850gs',
+      sourceCommit: 'abc123def456',
+      snapshotDate: '2026-10-01',
+      license: 'CC BY 4.0',
+    }],
+  );
+
+  assert.match(prompt, /chuẩn nguồn, không phải kích cỡ vật lý ATX/);
+  assert.match(prompt, /một đầu 12V-2x6/);
+  assert.match(prompt, /chưa định nghĩa phía nào của cáp/);
+  assert.match(prompt, /Không kết luận PSU có hai đầu cấp GPU/);
+});
+
 test('AI prompt omits the external section when SQL found no matching rows', () => {
   const prompt = pcKnowledgePrompt([], 'hcm', [], null, [], []);
 
