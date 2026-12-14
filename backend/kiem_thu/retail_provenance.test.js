@@ -29,7 +29,7 @@ test('retail reference migration is target guarded and records all catalog produ
   assert.match(retailMigration, /--verified-backup-path/);
   const references = [...retailMigration.matchAll(/\{ id: '[-a-z0-9]+'/g)];
   assert.equal(references.length, 17);
-  assert.match(retailMigration, /CHECKED_ON = '2026-12-14'/);
+  assert.match(retailMigration, /CHECKED_ON = '2026-12-15'/);
   assert.match(retailMigration, /physicalTables\) !== 13/);
 });
 

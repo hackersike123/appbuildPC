@@ -4,7 +4,7 @@ require('dotenv').config({ path: require('node:path').join(__dirname, '.env'), q
 const sql = require('mssql');
 
 const TARGET = 'PCBuildLocal';
-const CHECKED_ON = '2026-12-14';
+const CHECKED_ON = '2026-12-15';
 const COLUMNS = [
   'gia_tham_khao_ban_le',
   'url_tham_khao_ban_le',
@@ -13,24 +13,25 @@ const COLUMNS = [
   'do_khop_tham_khao_ban_le',
 ];
 
-// A one-store quote is kept separate from dbo.linh_kien.gia and dbo.market.
-// Availability and SKU match are captured as seen on the retailer page.
+// One-store quotes are stored as provenance, not regional market rows. A catalog
+// estimate may be aligned with a verified SKU quote while retaining its
+// catalog_estimate label; availability and SKU match remain explicit.
 const REFERENCES = [
   { id: 'cpu-7600', price: 4830000, url: 'https://lephung.vn/san-pham/amd-ryzen-5-7600', availability: 'contact', match: 'variant_uncertain' },
   { id: 'cpu-7800x3d', price: 11990000, url: 'https://gearvn.com/products/amd-ryzen-7-7800x3d', availability: 'unknown', match: 'variant_uncertain' },
-  { id: 'gpu-4060', price: 8690000, url: 'https://cuongtech.vn/san-pham/vga-asus-dual-rtx-4060-oc-8gb', availability: 'available', match: 'exact' },
+  { id: 'gpu-4060', price: 8690000, url: 'https://cuongtech.vn/san-pham/vga-asus-dual-rtx-4060-oc-8gb', availability: 'available', match: 'variant_uncertain' },
   { id: 'gpu-4060-msi', price: 8450000, url: 'https://pcstore.vn/linh-kien/card-man-hinh-msi-rtx-4060-ventus-2x-black-8gb-oc-7631.html', availability: 'unknown', match: 'exact' },
   { id: 'gpu-4060-gigabyte', price: 9150000, url: 'https://gearshop.vn/vga-gigabyte-rtx-4060-windforce-oc-8g', availability: 'unknown', match: 'exact' },
   { id: 'gpu-3060-zotac', price: 7850000, url: 'https://365pc.vn/card-man-hinh-zotac-rtx-3060-12g-gddr6-gaming-twin-edge-new-601-15.html', availability: 'available', match: 'exact' },
   { id: 'mb-b650-aorus', price: 6899000, url: 'https://npcshop.vn/amd-b650?brand=2&filter=409', availability: 'available', match: 'exact' },
   { id: 'mb-b650m', price: 3590000, url: 'https://lephung.vn/san-pham/mainboard-msi-b650m-gaming-plus-wifi', availability: 'available', match: 'exact' },
-  { id: 'case-air-100', price: 1250000, url: 'https://kccshop.vn/case-montech/', availability: 'available', match: 'variant_uncertain' },
+  { id: 'case-air-100', price: 1250000, url: 'https://kccshop.vn/vo-case-montech-air-100-argb-black-c631cnc10003/', availability: 'available', match: 'exact' },
   { id: 'case-h5-flow', price: 1730000, url: 'https://lephung.vn/danh-muc/case/nzxt', availability: 'contact', match: 'exact' },
   { id: 'cooler-ak400', price: 590000, url: 'https://kccshop.vn/tan-nhiet-cpu-chinh-hang-deepcool-ak400/', availability: 'unknown', match: 'variant_uncertain' },
   { id: 'psu-750', price: 2590000, url: 'https://baoanpc.com/psu-nguon-may-tinh/nguon-may-tinh-cooler-master-mwe-gold-750-v2-750w-80-plus-gold-mau-den-full-modular-pv405.html', availability: 'available', match: 'exact' },
   { id: 'psu-650', price: null, url: 'https://cellphones.com.vn/nguon-may-tinh-corsair-rm650e.html', availability: 'out_of_stock', match: 'variant_uncertain' },
-  { id: 'ram-16-ddr5', price: 5040000, url: 'https://dntechstore.com/san-pham/ram-corsair-vengeance-16gb-1-x-16gb-ddr5-5200mhz-cmk16gx5m1b5200c40', availability: 'contact', match: 'variant_uncertain' },
-  { id: 'ram-32-ddr5', price: 13959000, url: 'https://trivietpc.vn/ram-desktop-kingston-fury-beast-32gb-ddr5-kf556c40bbk2-32/', availability: 'available', match: 'variant_uncertain' },
+  { id: 'ram-16-ddr5', price: 5790000, url: 'https://lephung.vn/san-pham/ram-5-corsair-16gb-5200-cmk-c40', availability: 'contact', match: 'exact' },
+  { id: 'ram-32-ddr5', price: 14509000, url: 'https://trivietpc.vn/ram-desktop-kingston-fury-beast-32gb-ddr5-kf556c40bbk2-32/', availability: 'available', match: 'exact' },
   { id: 'ssd-nv2', price: 1600000, url: 'https://techspace.vn/o-cung-ssd-kingston-nv2-1tb-pcie-4-0-x4', availability: 'available', match: 'exact' },
   { id: 'ssd-sn770', price: 2190000, url: 'https://gearvn.com/products/ssd-wd-black-sn770-1tb-m-2-nvme-pcie-gen4', availability: 'unknown', match: 'exact' },
 ];

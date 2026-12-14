@@ -93,68 +93,81 @@ nguồn chuẩn để xác minh sự thật bên ngoài. Nội dung riêng của
 | `ssd-nv2` | Kingston NV2 1 TB, M.2 2280, PCIe 4.0 x4 | [Kingston NV2](https://www.kingston.com/datasheets/snv2s_en.pdf) |
 | `ssd-sn770` | WD_BLACK SN770 1 TB, PCIe Gen4 | [WD_BLACK SN770](https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-black-ssd/product-brief-wd-black-sn770-nvme-ssd.pdf) |
 
-### Đối chiếu giá bán lẻ tại Việt Nam ngày 14/12/2026
+### Đối chiếu giá bán lẻ tại Việt Nam ngày 15/12/2026
 
-SQL hiện có 0 báo giá thị trường; 17 giá trong catalog vẫn trả về nhãn
-`catalog_estimate`. Bảng dưới ghi lại giá trên trang bán lẻ khi kiểm tra, để
-đánh giá độ lệch và tình trạng SKU. Đây là ảnh chụp từ từng cửa hàng, không phải
-giá trung bình thị trường. Không tự chuyển trang báo “liên hệ kiểm tra”, hết
-hàng hoặc sai biến thể thành báo giá hiện hành.
+SQL hiện có 0 báo giá thị trường; 17 giá catalog được API trả về với nhãn
+`catalog_estimate`. Các giá dưới đây là ảnh chụp của cửa hàng cụ thể, không phải
+giá trung bình thị trường. Giá estimate được đồng bộ với báo giá khi xác định
+được đúng biến thể và trang đang niêm yết giá; các trường hợp thiếu SKU, yêu cầu
+liên hệ hoặc chưa xác nhận tồn kho vẫn được giữ trạng thái tương ứng.
 
-| ID | Giá ước tính trong SQL | Trang bán lẻ đối chiếu | Kết quả |
+| ID | Giá estimate trong SQL | Trang bán lẻ đối chiếu | Kết quả |
 |---|---:|---|---|
-| `cpu-7600` | 4.890.000đ | [Lê Phụng: 4.830.000đ](https://lephung.vn/san-pham/amd-ryzen-5-7600) | Gần khớp; trang cập nhật 01/12/2026 nhưng yêu cầu liên hệ kiểm tra hàng. |
-| `cpu-7800x3d` | 8.990.000đ | [GEARVN: 11.990.000đ](https://gearvn.com/products/amd-ryzen-7-7800x3d) | Lệch 3.000.000đ; trang bán lẻ không ghi rõ tình trạng hàng trong nội dung đã đọc. |
-| `gpu-4060` | 8.690.000đ | [Cường Tech: 8.690.000đ](https://cuongtech.vn/san-pham/vga-asus-dual-rtx-4060-oc-8gb) | Trang ghi còn hàng; tên khớp nhưng không nêu SKU cụ thể. |
-| `gpu-4060-msi` | 8.490.000đ | [PCStore: 8.450.000đ](https://pcstore.vn/linh-kien/card-man-hinh-msi-rtx-4060-ventus-2x-black-8gb-oc-7631.html) | Gần khớp; trang có nút mua nhưng không xác nhận tồn kho, thời hạn bảo hành ghi 1 năm. |
-| `gpu-4060-gigabyte` | 7.250.000đ | [Gearshop: 9.150.000đ](https://gearshop.vn/vga-gigabyte-rtx-4060-windforce-oc-8g) | Lệch 1.900.000đ; kết quả cửa hàng ghi còn hàng, nhưng bản ghi được lập chỉ mục cách khoảng hai tháng. |
-| `gpu-3060-zotac` | 5.900.000đ | [365PC: Twin Edge 12GB 7.850.000đ](https://365pc.vn/card-man-hinh-zotac-rtx-3060-12g-gddr6-gaming-twin-edge-new-601-15.html) | Đúng model, 224,1 mm, PSU 600W; trang ghi còn hàng và bảo hành 36 tháng. |
-| `mb-b650-aorus` | 5.290.000đ | [NPCShop: 6.899.000đ](https://npcshop.vn/amd-b650?brand=2&filter=409) | Lệch 1.609.000đ; đúng B650 AORUS Elite AX và trang ghi còn hàng tại TP.HCM. |
-| `mb-b650m` | 3.690.000đ | [Lê Phụng: 3.590.000đ](https://lephung.vn/san-pham/mainboard-msi-b650m-gaming-plus-wifi) | Gần khớp; cùng model, trang cập nhật 14/12/2026 và ghi có sẵn. |
-| `case-air-100` | 1.190.000đ | [KCCSHOP: Air 100 ARGB 1.250.000đ](https://kccshop.vn/case-montech/) | Gần khớp, trang ghi còn hàng; SQL chưa xác định ARGB hay Lite nên chưa thể coi là cùng biến thể. |
-| `case-h5-flow` | 2.190.000đ | [Lê Phụng: H5 Flow 1.730.000đ](https://lephung.vn/danh-muc/case/nzxt) | Trang ghi VGA 365 mm, phù hợp thông số đời 2022, nhưng yêu cầu liên hệ kiểm tra hàng. |
-| `cooler-ak400` | 790.000đ | [KCCSHOP: AK400 590.000đ](https://kccshop.vn/tan-nhiet-cpu-chinh-hang-deepcool-ak400/) | Trang ghi còn hàng nhưng thông tin cập nhật 18/10/2026, nên không xác nhận tồn kho hiện tại. |
-| `psu-750` | 2.290.000đ | [Bảo An PC: MWE Gold 750 V2 2.590.000đ](https://baoanpc.com/psu-nguon-may-tinh/nguon-may-tinh-cooler-master-mwe-gold-750-v2-750w-80-plus-gold-mau-den-full-modular-pv405.html) | Đúng V2 full modular; trang ghi còn hàng, bảo hành 60 tháng. |
-| `psu-650` | 1.790.000đ | [CellphoneS: Corsair RM650e](https://cellphones.com.vn/nguon-may-tinh-corsair-rm650e.html) | Trang báo hết hàng và không công bố giá; chưa xác minh được báo giá mới. |
-| `ram-16-ddr5` | 1.190.000đ | [DN TECH: 16GB DDR5-5200, 1 thanh, 5.040.000đ](https://dntechstore.com/san-pham/ram-corsair-vengeance-16gb-1-x-16gb-ddr5-5200mhz-cmk16gx5m1b5200c40) | Chênh lớn; trang ghi còn hàng nhưng gọi giá là tham khảo. Catalog SQL chưa có tốc độ, SKU hoặc xác định một thanh. |
-| `ram-32-ddr5` | 2.150.000đ | [Trí Việt: kit 2×16GB DDR5-5600 13.959.000đ](https://trivietpc.vn/ram-desktop-kingston-fury-beast-32gb-ddr5-kf556c40bbk2-32/) | Chênh lớn; trang ghi có sẵn SKU KF556C40BBK2-32. SQL chưa có SKU, bus hoặc cấu hình kit nên cần chốt biến thể trước khi sửa. |
-| `ssd-nv2` | 1.590.000đ | [TechSpace: NV2 1TB 1.600.000đ](https://techspace.vn/o-cung-ssd-kingston-nv2-1tb-pcie-4-0-x4) | Gần khớp; trang ghi còn hàng, được cập nhật cách khoảng ba tuần. |
-| `ssd-sn770` | 1.890.000đ | [GEARVN: SN770 1TB 2.190.000đ](https://gearvn.com/products/ssd-wd-black-sn770-1tb-m-2-nvme-pcie-gen4) | Lệch 300.000đ; trang ghi sản phẩm mới, có nút mua và giao/nhận tại cửa hàng. |
+| `cpu-7600` | 4.890.000đ | [Lê Phụng: 4.830.000đ](https://lephung.vn/san-pham/amd-ryzen-5-7600) | Gần khớp; trang cập nhật 14/12/2026 nhưng yêu cầu liên hệ kiểm tra hàng; chưa chốt CPU đóng hộp hay OEM. |
+| `cpu-7800x3d` | 8.990.000đ | [GEARVN: 11.990.000đ](https://gearvn.com/products/amd-ryzen-7-7800x3d) | Lệch 3.000.000đ; trang không nêu rõ tồn kho, nên chưa dùng báo giá này để đổi estimate. |
+| `gpu-4060` | 8.690.000đ | [Cường Tech: 8.690.000đ](https://cuongtech.vn/san-pham/vga-asus-dual-rtx-4060-oc-8gb) | Trang ghi còn hàng; chưa nêu SKU/phiên bản bo mạch nên SQL hạ độ khớp xuống `variant_uncertain`. |
+| `gpu-4060-msi` | 8.490.000đ | [PCStore: 8.450.000đ](https://pcstore.vn/linh-kien/card-man-hinh-msi-rtx-4060-ventus-2x-black-8gb-oc-7631.html) | Gần khớp; trang có nút mua nhưng không xác nhận tồn kho, bảo hành ghi 1 năm. |
+| `gpu-4060-gigabyte` | 7.250.000đ | [Gearshop: 9.150.000đ](https://gearshop.vn/vga-gigabyte-rtx-4060-windforce-oc-8g) | Lệch 1.900.000đ; trang ghi còn hàng trong dữ liệu lập chỉ mục cũ khoảng hai tháng, chưa xác nhận lại tồn kho. |
+| `gpu-3060-zotac` | 7.850.000đ | [365PC: Twin Edge 12GB 7.850.000đ](https://365pc.vn/card-man-hinh-zotac-rtx-3060-12g-gddr6-gaming-twin-edge-new-601-15.html) | Đúng model, 224,1 mm, PSU 600W; trang ghi còn hàng và bảo hành 36 tháng. Estimate SQL đã cập nhật theo báo giá này. |
+| `mb-b650-aorus` | 6.899.000đ | [NPCShop: 6.899.000đ](https://npcshop.vn/amd-b650?brand=2&filter=409) | Đúng B650 AORUS Elite AX, trang ghi còn hàng; estimate SQL đã cập nhật. |
+| `mb-b650m` | 3.590.000đ | [Lê Phụng: 3.590.000đ](https://lephung.vn/san-pham/mainboard-msi-b650m-gaming-plus-wifi) | Đúng model, trang cập nhật 14/12/2026 và ghi có sẵn; estimate SQL đã cập nhật. |
+| `case-air-100` | 1.250.000đ | [KCCSHOP: Air 100 ARGB Black 1.250.000đ](https://kccshop.vn/vo-case-montech-air-100-argb-black-c631cnc10003/) | Trang xác nhận SKU C631CNC10003, mATX, GPU tối đa 330 mm và còn hàng; SQL đã ghi rõ biến thể này. |
+| `case-h5-flow` | 2.190.000đ | [Lê Phụng: H5 Flow 1.730.000đ](https://lephung.vn/danh-muc/case/nzxt) | Trang ghi VGA 365 mm, khớp đời 2022 nhưng yêu cầu liên hệ xác nhận hàng; estimate chưa đổi. |
+| `cooler-ak400` | 790.000đ | [KCCSHOP: AK400 590.000đ](https://kccshop.vn/tan-nhiet-cpu-chinh-hang-deepcool-ak400/) | Trang có báo còn hàng nhưng dấu cập nhật là 18/10/2026; trạng thái SQL vẫn `unknown`. |
+| `psu-750` | 2.590.000đ | [Bảo An PC: MWE Gold 750 V2 2.590.000đ](https://baoanpc.com/psu-nguon-may-tinh/nguon-may-tinh-cooler-master-mwe-gold-750-v2-750w-80-plus-gold-mau-den-full-modular-pv405.html) | Đúng V2 full modular; trang ghi còn hàng và bảo hành 60 tháng; tên/estimate SQL đã làm rõ theo biến thể. |
+| `psu-650` | 1.790.000đ | [CellphoneS: Corsair RM650e](https://cellphones.com.vn/nguon-may-tinh-corsair-rm650e.html) | Trang báo hết hàng, không có giá; giữ estimate cũ và không coi đó là giá hiện hành. |
+| `ram-16-ddr5` | 5.790.000đ | [Lê Phụng: Corsair CMK16GX5M1B5200C40](https://lephung.vn/san-pham/ram-5-corsair-16gb-5200-cmk-c40) | Đúng 1×16GB DDR5-5200 CL40; trang cập nhật 15/12/2026 nhưng yêu cầu liên hệ kiểm tra hàng. SQL đã ghi SKU và estimate theo giá niêm yết. |
+| `ram-32-ddr5` | 14.509.000đ | [Trí Việt: Kingston KF556C40BBK2-32](https://trivietpc.vn/ram-desktop-kingston-fury-beast-32gb-ddr5-kf556c40bbk2-32/) | Đúng kit 2×16GB DDR5-5600 CL40, trang ghi còn hàng; SQL đã ghi SKU và estimate theo giá niêm yết. |
+| `ssd-nv2` | 1.600.000đ | [TechSpace: NV2 1TB 1.600.000đ](https://techspace.vn/o-cung-ssd-kingston-nv2-1tb-pcie-4-0-x4) | Đúng NV2 1TB, trang ghi còn hàng; estimate SQL đã cập nhật. |
+| `ssd-sn770` | 1.890.000đ | [GEARVN: SN770 1TB 2.190.000đ](https://gearvn.com/products/ssd-wd-black-sn770-1tb-m-2-nvme-pcie-gen4) | Trang ghi sản phẩm mới và có luồng mua/giao hàng nhưng không xác nhận tồn kho; estimate chưa đổi. |
 
-Các báo giá cửa hàng hiện được lưu riêng trong năm cột provenance của
-`dbo.linh_kien`; 17 sản phẩm có URL/ngày kiểm tra, 16 có số tiền hiển thị được
-trên trang. Giá gốc `dbo.linh_kien.gia` chưa bị thay đổi và API tiếp tục gắn
-nhãn `catalog_estimate`; báo giá riêng lẻ không được ghi vào `gia_thi_truong`.
-Tình trạng (`available`, `contact`, `out_of_stock`, `unknown`) và độ khớp SKU
-được lưu cùng báo giá để người xem không nhầm một trang cửa hàng với giá khu vực.
-Schema vẫn có 13 bảng vật lý và 30 view.
+Các báo giá cửa hàng lưu riêng trong năm cột provenance của `dbo.linh_kien`;
+17 sản phẩm có URL/ngày kiểm tra và 16 có giá niêm yết. Tám estimate được căn
+chỉnh theo các trang có biến thể xác định: case Air 100 ARGB, Zotac RTX 3060,
+2 mainboard B650, PSU MWE Gold 750 V2, hai SKU RAM và SSD NV2. Các estimate vẫn
+được API gắn nhãn `catalog_estimate`; không có báo giá nào được ghi vào
+`gia_thi_truong`. Một giá từ một cửa hàng không đại diện cho giá trung bình hoặc
+giá áp dụng ở mọi thành phố. Những dòng còn chênh lớn cần xác nhận SKU/tồn kho
+trước khi dùng để chốt ngân sách.
 
-Backup trước cập nhật provenance được lưu tại
-`/var/opt/mssql/data/PCBuildLocal_retail_reference_20261214T162120Z.bak`;
-`RESTORE VERIFYONLY WITH CHECKSUM` thành công bằng tài khoản SQL quản trị.
+Schema compact đang có 13 bảng vật lý và 30 view. Backup trước cập nhật nằm tại
+`PCBuildLocal_before_external_audit_20261214T171733Z.bak` (lưu ngoài repository trên máy SQL);
+backup trạng thái sau cập nhật nằm tại
+`PCBuildLocal_catalog_audit_20261214T172524Z.bak` (lưu ngoài repository trên máy SQL).
+Cả hai đều qua `BACKUP ... WITH CHECKSUM` và `RESTORE VERIFYONLY ... WITH
+CHECKSUM`. `DBCC CHECKDB` sau cập nhật không báo lỗi;
+`DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS` không trả về vi phạm. SQL xác nhận
+17 sản phẩm, 0 giá thị trường, 45.525 dòng reference, 2.000 dòng training và
+8 ví dụ runtime; giá sản phẩm null/không dương, ID thiếu/trùng đều bằng 0.
 
-Quyền SQL runtime cũng được thu hẹp: `pcbuild_app` rời `db_owner` và chỉ thuộc
-`pcbuild_runtime`. Tài khoản vẫn đọc catalog/market và chạy các thao tác nghiệp
-vụ cần thiết, nhưng không có `CONTROL`, `ALTER`, `CREATE ANY DATABASE` hoặc quyền
-cập nhật trực tiếp giá/thông số catalog.
+Quyền runtime giữ ở mức tối thiểu: `pcbuild_app` thuộc `pcbuild_runtime`, không
+phải `db_owner`, `db_datawriter` hay `sysadmin`; vai trò runtime chỉ có quyền
+trên các bảng/view cần cho thao tác ứng dụng và một số cột sản phẩm. Vì vậy API
+đọc catalog và các thao tác nghiệp vụ hoạt động, còn sửa catalog là công việc
+quản trị riêng. SSH bằng khóa vào máy Linux thành công; không đưa địa chỉ máy,
+khóa hoặc thông tin xác thực vào kho mã.
 
 ### Giới hạn còn lại
 
-- Tên catalog RAM chưa chỉ rõ SKU, tốc độ, timing hoặc một thanh/kit; MWE Gold
-  750 W chưa ghi revision. Khả năng tương thích DDR5 và công suất tổng được đối
-  chiếu, nhưng không thể xác nhận cấu hình thanh RAM hay revision cụ thể.
-- `Montech Air 100` chưa lưu biến thể ARGB/Lite; cần SKU thực tế để khẳng định
-  đúng vỏ. Tên H5 Flow đã cố định đời 2022 theo thông số đang lưu.
-- Giá cơ sở trong catalog chưa có nguồn xác nhận cho mọi món. Báo giá tham khảo
-  là ảnh chụp của một cửa hàng, không phải giá trung bình hay lời khẳng định mọi
-  thành phố đều bán ở mức đó. Một số trang cũ hoặc SKU chưa chốt cần kiểm tra lại.
-- 45.525 bản ghi tham khảo được so hash và provenance đầy đủ, nhưng không thể
-  mở lại từng URL của toàn bộ corpus để xác minh lại từng thông số. Tập này được
-  giữ như tham khảo lịch sử, không làm nguồn dữ liệu thực tế có thẩm quyền.
+- Ryzen 5 7600 chưa phân biệt bản đóng hộp/OEM. Trang ASUS RTX 4060 không công
+  bố mã SKU cụ thể nên giữ độ khớp `variant_uncertain`. Tình trạng RTX 4060
+  Gigabyte, RTX 4060 MSI và WD SN770 chưa được cửa hàng xác nhận trực tiếp.
+- RM650e đang hết hàng ở nguồn được kiểm tra và trang không công bố giá. Nguồn
+  AK400 có dấu cập nhật cũ; giá nền của hai CPU và các SKU chưa xác nhận còn hàng
+  vẫn cần kiểm tra trước khi dùng làm báo giá mua thực tế.
+- Giá catalog còn gắn `catalog_estimate`; một giá cửa hàng không phải giá trung
+  bình hay cam kết giá tại mọi thành phố. Không có giá vùng trong `gia_thi_truong`.
+- 45.525 bản ghi tham khảo khớp hash và provenance, nhưng không thể mở lại từng
+  URL của toàn bộ corpus để xác minh từng thông số hiện hành. Tập này được giữ
+  làm tham khảo lịch sử, không làm nguồn dữ liệu thực tế có thẩm quyền.
 
 ## Kiểm thử sau cập nhật
 
-- Backend `npm test`: 60/60 qua; các file backend thay đổi đã qua `node --check`.
+- Sau cập nhật catalog ngày 15/12: backend `npm test` 60/60 qua;
+  `npm run test:sql-integration` và `npm run test:marketplace-integration` qua.
+  Tài khoản runtime đọc lại 17 sản phẩm; 9 dòng vừa kiểm tra trả về đúng tên,
+  giá estimate, báo giá, ngày kiểm tra và trạng thái khớp SKU.
+- Các file backend thay đổi đã qua `node --check`.
 - `npm run test:sql-integration`: qua với SQL Server thật; truy vấn 45.525 tham
   khảo, 2.000 SFT và 17 sản phẩm. Lời gọi suy luận được mock trong kiểm thử này.
 - `npm run test:marketplace-integration`: qua với SQL runtime giới hạn quyền;
