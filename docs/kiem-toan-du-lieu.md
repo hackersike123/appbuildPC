@@ -113,6 +113,24 @@ nhận tương thích toàn bộ.
   này làm thông số hiện hành hoặc khẳng định vô điều kiện. [Product Sheet chính
   thức](https://assets.fractal-design.com/files/uxzbxy2o/production/0a886c56e7ba1f672acf612d4687aa3ee67328db.pdf),
   [hướng dẫn GPU của Fractal](https://support.fractal-design.com/support/solutions/articles/4000188962-ridge-gpu-installation-information).
+- Đối chiếu thêm 11 bản ghi mainboard iBlessi với trang hãng: 10 dòng khớp các
+  trường socket, chipset, kích cỡ, RAM, số khe M.2 và PCIe. Riêng `ASUS ROG
+  Strix B650-A Gaming WiFi` ghi `pcie_gen: Gen4`, đúng với khe mở rộng x16
+  chính; hãng đồng thời ghi M.2_1 hỗ trợ PCIe Gen5 khi dùng Ryzen 9000/7000.
+  Trường đơn `pcie_gen` không phân biệt loại khe hay điều kiện CPU nên thiếu
+  ngữ cảnh nếu hiểu là mức tối đa của mọi khe trên bo mạch. Giữ nguyên snapshot
+  lịch sử và không diễn giải trường này vượt quá phạm vi khe x16. Các trang hãng
+  được đối chiếu: [ASRock A620AM-X](https://www.asrock.com/mb/AMD/A620AM-X/index.asp),
+  [ASRock B860 Pro RS](https://www.asrock.com/mb/Intel/B860%20Pro%20RS/index.asp),
+  [ASRock B860I WiFi](https://www.asrock.com/mb/Intel/B860I%20WiFi/index.asp),
+  [ASRock B860M-X Gen5 WiFi](https://www.asrock.com/mb/Intel/B860M-X%20Gen5%20WiFi/index.asp),
+  [ASUS Prime B860-PLUS WiFi-CSM](https://www.asus.com/motherboards-components/motherboards/prime/prime-b860-plus-wifi-csm/techspec/),
+  [ASUS Prime Z890-P WiFi](https://www.asus.com/motherboards-components/motherboards/prime/prime-z890-p-wifi/techspec/),
+  [ROG Strix B650-A](https://rog.asus.com/motherboards/rog-strix/rog-strix-b650-a-gaming-wifi-model/spec/),
+  [ROG Strix B850-I](https://rog.asus.com/motherboards/rog-strix/rog-strix-b850-i-gaming-wifi/spec/),
+  [ROG Strix B860-I](https://rog.asus.com/motherboards/rog-strix/rog-strix-b860-i-gaming-wifi/spec/),
+  [TUF Gaming B850-PLUS](https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b850-plus-wifi/techspec/) và
+  [TUF Gaming X870-PLUS](https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-x870-plus-wifi/techspec/).
 
 Để snapshot lịch sử không ảnh hưởng các câu trả lời về linh kiện hiện hành,
 backend chỉ truy vấn `ai_external_parts_reference` khi câu hỏi nêu rõ bộ/tập dữ
