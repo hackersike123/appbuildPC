@@ -85,6 +85,10 @@ nhận tương thích toàn bộ.
   repository, không phải trang hãng riêng cho từng mặt hàng. Vì vậy đây là dữ
   liệu lịch sử, không có cơ sở để coi giá trị từng dòng là thông tin hiện hành
   ngoài thị trường. [README nguồn](https://github.com/docyx/pc-part-dataset#readme).
+- Quét đủ 45.428 dòng PCPartPicker trong JSONL đã nạp: không dòng nào có URL
+  HTTP trong thông số hoặc trường `url`/`source`/`link`; 45.428 provenance đều
+  dùng cùng URL repository. Điều này xác nhận không có liên kết sản phẩm riêng
+  để kiểm tra tự động từng model; hash chỉ xác nhận khớp snapshot đã ghim.
 - Kiểm tra HEAD ngày 15/12/2026 cho đủ 97 URL trong nhóm iBlessi: 33 trang hãng
   trả HTTP 200; 56 URL Newegg và 7 URL G.Skill bị HTTP 403; 1 URL `pg.asrock.com`
   lỗi HTTP/2. 403 có thể do chống bot, không chứng minh URL/sản phẩm đã mất.
