@@ -70,6 +70,11 @@ nguồn chuẩn để xác minh sự thật bên ngoài. Nội dung riêng của
   về GitHub/dataset, 97 URL còn lại trỏ tới Newegg hoặc trang hãng. Đây là nguồn
   provenance, không phải xác nhận live cho từng linh kiện. Việc đối chiếu hãng
   và cửa hàng hiện tại trong báo cáo áp dụng riêng cho 17 sản phẩm catalog.
+- Kiểm tra HEAD ngày 15/12/2026 cho đủ 97 URL trong nhóm iBlessi: 33 trang hãng
+  trả HTTP 200; 56 URL Newegg và 7 URL G.Skill bị HTTP 403; 1 URL `pg.asrock.com`
+  lỗi HTTP/2. 403 có thể do chống bot, không chứng minh URL/sản phẩm đã mất.
+  Đây chỉ là khả năng truy cập link, không xác minh nội dung trang, thông số,
+  tồn kho hay giá. Những giá trị này vẫn được giữ là snapshot lịch sử.
 - Đối chiếu chỉ đọc với tệp iBlessi tại commit
   [`3daf3d0d6d0bb90c54f94364980d2115a894aea9`](https://huggingface.co/datasets/iBlessi/pc-builder-parts-2026/resolve/3daf3d0d6d0bb90c54f94364980d2115a894aea9/pc-builder-parts.json):
   tệp có 126 mục, 125 mục qua điều kiện URL nguồn HTTP(S), 1 mục bị loại do thiếu
