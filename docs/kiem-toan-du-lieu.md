@@ -131,6 +131,14 @@ nhận tương thích toàn bộ.
   [ROG Strix B860-I](https://rog.asus.com/motherboards/rog-strix/rog-strix-b860-i-gaming-wifi/spec/),
   [TUF Gaming B850-PLUS](https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b850-plus-wifi/techspec/) và
   [TUF Gaming X870-PLUS](https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-x870-plus-wifi/techspec/).
+- Đối chiếu tiếp 11 bản ghi RAM iBlessi theo SKU với Corsair (3), G.Skill (7)
+  và TeamGroup (1): dung lượng, số thanh, DDR5, tốc độ định mức và CAS khớp
+  trang hãng. Tốc độ trên các trang Corsair/G.Skill được ghi là “up to” và cần
+  profile XMP/EXPO hoặc điều chỉnh BIOS; trường `speed_mtps` của snapshot không
+  lưu điều kiện này, nên chỉ được hiểu là tốc độ định mức của kit, không phải
+  mức bảo đảm trên mọi CPU/mainboard. Ví dụ: [Corsair Vengeance 16GB](https://www.corsair.com/us/en/p/memory/cmk16gx5m2e6000z36/vengeance-16gb-2x8gb-ddr5-dram-6000mts-cl36-memory-kit-grey-cmk16gx5m2e6000z36),
+  [G.Skill Trident Z5 CK RGB 48GB](https://www.gskill.com/specification/165/437/1730699700/F5-8200C4052G24GX2-TZ5CRK-Specification) và
+  [TeamGroup Delta RGB 32GB](https://www.teamgroupinc.com/en/product-detail/memory/T-FORCE/delta-rgb-ddr5-black/delta-rgb-ddr5-black-FF3D532G6000HC30DC01/).
 
 Để snapshot lịch sử không ảnh hưởng các câu trả lời về linh kiện hiện hành,
 backend chỉ truy vấn `ai_external_parts_reference` khi câu hỏi nêu rõ bộ/tập dữ
