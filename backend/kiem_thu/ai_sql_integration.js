@@ -1,10 +1,11 @@
 // Read-only SQL/AI prompt integration check; model inference is stubbed locally.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const dotenv = require('dotenv');
 
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
+const corpusImporter = require('../import_ai_training_data');
+const { manifest, rawRecords, examples, recordsById } = corpusImporter.loadSourceData();
 
 const target = String(process.env.MSSQL_DATABASE || '');
 if (!['PCBuildLocal', 'PCBuildLocal_AIDataTest'].includes(target)) {
@@ -12,10 +13,7 @@ if (!['PCBuildLocal', 'PCBuildLocal_AIDataTest'].includes(target)) {
 }
 process.env.LM_STUDIO_URL = 'http://127.0.0.1:1/v1';
 process.env.LM_STUDIO_TIMEOUT_MS = '5000';
-const manifestPath = path.join(__dirname, '..', '..', 'training', 'data', 'external_parts_2026', 'manifest.json');
-const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-const sftPath = path.join(__dirname, '..', '..', 'training', 'data', 'pc_external_parts_sft_2026.jsonl');
-const expectedSftSample = JSON.parse(fs.readFileSync(sftPath, 'utf8').split(/\r?\n/).find(Boolean));
+const expectedSftSample = examples[0];
 
 const sqlModels = require('../kho_sql');
 const { getPool, sql } = require('../kho_sql/ket_noi');
@@ -69,6 +67,58 @@ async function main() {
   assert.equal(Number(counts.recordsets[3][0].unique_ordinals), 2000, 'SFT ordinal uniqueness');
   assert.equal(Number(counts.recordsets[3][0].min_ordinal), 0, 'SFT first ordinal');
   assert.equal(Number(counts.recordsets[3][0].max_ordinal), 1999, 'SFT last ordinal');
+
+  const referenceRows = await pool.request()
+    .input('referenceDataset', sql.NVarChar(64), 'open_parts_2026_v1')
+    .query(`SELECT id, category, name, specsJson, sourceDataset, sourceUrl, sourceCommit,
+              CONVERT(varchar(10), snapshotDate, 23) AS snapshotDate,
+              CONVERT(varchar(10), lastVerified, 23) AS lastVerified, license, contentHash
+            FROM dbo.ai_external_parts_reference
+            WHERE datasetName=@referenceDataset AND enabled=1;`);
+  const referenceById = new Map(referenceRows.recordset.map((row) => [row.id, row]));
+  assert.equal(referenceById.size, referenceRows.recordset.length, 'SQL reference IDs should be unique');
+  assert.equal(referenceRows.recordset.length, rawRecords.length, 'SQL reference row count must equal the pinned source');
+  for (const record of rawRecords) {
+    const expected = corpusImporter.toReferenceRow(record);
+    const actual = referenceById.get(expected.id);
+    assert.ok(actual, `SQL reference should contain ${expected.id}`);
+    assert.equal(actual.contentHash, expected.contentHash, `SQL reference content hash: ${expected.id}`);
+    assert.equal(actual.category, expected.category, `SQL reference category: ${expected.id}`);
+    assert.equal(actual.name, expected.name, `SQL reference name: ${expected.id}`);
+    assert.equal(actual.specsJson, expected.specsJson, `SQL reference specs: ${expected.id}`);
+    assert.equal(actual.sourceDataset, expected.sourceDataset, `SQL reference source dataset: ${expected.id}`);
+    assert.equal(actual.sourceUrl ?? null, expected.sourceUrl, `SQL reference source URL: ${expected.id}`);
+    assert.equal(actual.sourceCommit, expected.sourceCommit, `SQL reference source commit: ${expected.id}`);
+    assert.equal(actual.snapshotDate, record.provenance.snapshot_date, `SQL reference snapshot date: ${expected.id}`);
+    assert.equal(actual.lastVerified ?? null, record.provenance.last_verified || null, `SQL reference verification date: ${expected.id}`);
+    assert.equal(actual.license, expected.license, `SQL reference license: ${expected.id}`);
+  }
+  assert.equal(referenceById.size, rawRecords.length, 'SQL references should have no extra rows');
+
+  const trainingRows = await pool.request()
+    .input('trainingDataset', sql.NVarChar(64), 'pc_external_parts_sft_2026')
+    .query(`SELECT id, ordinal, category, userPrompt, assistantResponse, sourceDataset, sourceUrl,
+              provenanceJson, contentHash
+            FROM dbo.ai_training_examples
+            WHERE datasetName=@trainingDataset AND enabled=1;`);
+  const trainingById = new Map(trainingRows.recordset.map((row) => [row.id, row]));
+  assert.equal(trainingById.size, trainingRows.recordset.length, 'SQL SFT IDs should be unique');
+  assert.equal(trainingRows.recordset.length, examples.length, 'SQL SFT row count must equal the pinned source');
+  for (const [ordinal, example] of examples.entries()) {
+    const expected = corpusImporter.toTrainingExampleRow(example, recordsById.get(example.record_id), ordinal);
+    const actual = trainingById.get(expected.id);
+    assert.ok(actual, `SQL training example should contain ${expected.id}`);
+    assert.equal(actual.contentHash, expected.contentHash, `SQL training content hash: ${expected.id}`);
+    assert.equal(Number(actual.ordinal), expected.ordinal, `SQL training ordinal: ${expected.id}`);
+    assert.equal(actual.category, expected.category, `SQL training category: ${expected.id}`);
+    assert.equal(actual.userPrompt, expected.userPrompt, `SQL training prompt: ${expected.id}`);
+    assert.equal(actual.assistantResponse, expected.assistantResponse, `SQL training response: ${expected.id}`);
+    assert.equal(actual.sourceDataset, expected.sourceDataset, `SQL training source dataset: ${expected.id}`);
+    assert.equal(actual.sourceUrl ?? null, expected.sourceUrl, `SQL training source URL: ${expected.id}`);
+    assert.equal(actual.provenanceJson, expected.provenanceJson, `SQL training provenance: ${expected.id}`);
+  }
+  assert.equal(trainingById.size, examples.length, 'SQL training examples should have no extra rows');
+
   const sftSampleResult = await pool.request()
     .input('trainingDataset', sql.NVarChar(64), 'pc_external_parts_sft_2026')
     .query(`SELECT TOP(1) id,ordinal,userPrompt,assistantResponse,sourceDataset,sourceUrl,provenanceJson
@@ -142,7 +192,9 @@ async function main() {
     server: String((await pool.request().query('SELECT @@SERVERNAME AS name;')).recordset[0].name),
     database: target,
     referenceRowsReadFromSql: Number(countRow.reference_count),
+    referenceRowsComparedFieldByField: referenceById.size,
     trainingRowsReadFromSql: Number(countRow.training_count),
+    trainingRowsComparedFieldByField: trainingById.size,
     sourceCounts: bySource,
     categoryCounts: byCategory,
     liveCatalogProductCount: Number(countRow.products_count),

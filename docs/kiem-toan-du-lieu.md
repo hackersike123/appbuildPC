@@ -266,3 +266,8 @@ khóa hoặc thông tin xác thực vào kho mã.
 - Kết nối SSH bằng khóa từ laptop tới máy chủ Linux chạy thành công ở chế độ
   `BatchMode`; khóa riêng và thông tin xác thực không được thêm vào kho mã.
 - Cửa hàng web: `npm run typecheck` và `npm run build`: qua.
+- Lượt đối chiếu SQL chỉ đọc bổ sung ngày 15/12/2026: manifest SHA-256 của hai
+  tệp dữ liệu khớp; 45.525/45.525 bản tham khảo và 2.000/2.000 mẫu SFT khớp
+  từng hash, trường nguồn, thông số/nội dung, thứ tự và provenance; không có
+  dòng thiếu, thừa, trùng hoặc lệch. `npm run test:sql-integration` đã được
+  mở rộng để tự kiểm tra lại toàn bộ các trường này với SQL Server thật.
