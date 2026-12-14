@@ -153,8 +153,10 @@ CHECKSUM`. `DBCC CHECKDB` sau cập nhật không báo lỗi;
 `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS` không trả về vi phạm. SQL xác nhận
 17 sản phẩm, 0 giá thị trường, 45.525 dòng reference, 2.000 dòng training và
 8 ví dụ runtime; 46 linh kiện trong build đã lưu đều khớp ID catalog. Giá sản phẩm null/không dương, ID thiếu/trùng đều bằng 0.
-Sau khi căn lại bốn estimate và nguồn Gigabyte, backup cuối
-`PCBuildLocal_audit_complete_20261214T181111.646Z.bak` cũng qua
+Đã chạy migration provenance có kiểm tra target và backup bằng quyền quản trị
+qua SSH; migration xác nhận 17 sản phẩm, 17 URL và 16 báo giá. Không cấp thêm
+quyền cho tài khoản runtime. Backup cuối sau migration
+`PCBuildLocal_audit_complete_20261214T182802.932Z.bak` qua
 `RESTORE VERIFYONLY WITH CHECKSUM`; `DBCC CHECKDB` và kiểm tra constraint chạy
 lại sau backup đều không báo lỗi.
 
@@ -163,7 +165,7 @@ lần lượt khoảng 60/16 MB. Sau hai lần thu gọn có backup và checkpoi
 liệu còn 96 MB, log còn 40 MB (SQL Server giữ một VLF cuối); tổng giảm từ 464
 xuống 136 MB, tức 328 MB (khoảng 71%). `sp_spaceused` ghi 61.168 KB đã cấp phát,
 40.104 KB data và 17.208 KB index; file còn 36 MB trống. Log hiện chiếm khoảng
-4 MB trong file 40 MB. Mức tăng tự động đặt 32 MB cho data và 16 MB cho log; recovery
+6 MB trong file 40 MB. Mức tăng tự động đặt 32 MB cho data và 16 MB cho log; recovery
 model vẫn `SIMPLE`. Backup trước lần thu gọn cuối
 `PCBuildLocal_before_final_shrink_20261214T174857Z.bak` và backup cuối
 `PCBuildLocal_final_compacted_20261214T174914Z.bak` đều qua
@@ -213,7 +215,8 @@ khóa hoặc thông tin xác thực vào kho mã.
 - `npm run test:sql-integration`: qua với SQL Server thật; truy vấn 45.525 tham
   khảo, 2.000 SFT và 17 sản phẩm. Lời gọi suy luận được mock trong kiểm thử này.
 - `npm run test:marketplace-integration`: qua với SQL runtime giới hạn quyền;
-  đã kiểm tra thêm chat thật qua backend tới LM Studio và dữ liệu kiểm thử được dọn.
+  lượt chạy có `PCBUILD_TEST_LM_STUDIO=true` kiểm tra chat thật qua backend tới
+  LM Studio; dữ liệu kiểm thử được dọn.
 - Sau khi thu gọn file SQL, chạy lại `npm test` (60/60),
   `npm run test:sql-integration` và `npm run test:marketplace-integration`; cả ba
   đều qua. Tài khoản runtime vẫn đọc được catalog, 45.525 dòng reference và
