@@ -70,9 +70,11 @@ Sau khi nạp corpus tham khảo vào SQL, kiểm tra riêng luồng SQL → bac
 npm run test:sql-integration
 ```
 
-Test này chỉ đọc SQL và dùng mock cho LM Studio; nó xác nhận backend lấy bản ghi
-tham khảo từ SQL, đưa đúng nguồn/ngày snapshot/thông số vào prompt, nhưng không
-chạy suy luận trên model thật.
+Test này chỉ đọc SQL và dùng mock cho LM Studio; nó so sánh từng trường của toàn
+bộ 45.525 bản tham khảo, 2.000 mẫu SFT và metadata bán lẻ của 17 sản phẩm (giá,
+URL, ngày kiểm tra, tồn kho, mức khớp SKU và giá estimate) với snapshot đã kiểm
+chứng. Nó cũng xác nhận backend đưa đúng nguồn/ngày snapshot/thông số vào prompt,
+nhưng không chạy suy luận trên model thật.
 
 Kiểm thử marketplace kết nối SQL và API thật, tạo tài khoản thử nghiệm dùng
 email `.invalid`, xác minh đăng nhập, tải ảnh, tin đăng, lưu tin, trao đổi,

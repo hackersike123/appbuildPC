@@ -5,6 +5,7 @@ const dotenv = require('dotenv');
 
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 const corpusImporter = require('../import_ai_training_data');
+const { REFERENCES: expectedRetailReferences, CHECKED_ON: retailCheckedOn } = require('../migrate_retail_references');
 const { manifest, rawRecords, examples, recordsById } = corpusImporter.loadSourceData();
 
 const target = String(process.env.MSSQL_DATABASE || '');
@@ -119,6 +120,29 @@ async function main() {
   }
   assert.equal(trainingById.size, examples.length, 'SQL training examples should have no extra rows');
 
+  const productRows = await pool.request().query(`
+    SELECT id, CAST(price AS BIGINT) AS price, CAST(retailReferencePrice AS BIGINT) AS retailReferencePrice,
+      retailReferenceUrl, CONVERT(varchar(10), retailReferenceCheckedOn, 23) AS retailReferenceCheckedOn,
+      retailReferenceAvailability, retailReferenceMatch
+    FROM dbo.products;
+  `);
+  const productById = new Map(productRows.recordset.map((row) => [row.id, row]));
+  assert.equal(productById.size, productRows.recordset.length, 'SQL product IDs should be unique');
+  assert.equal(productRows.recordset.length, expectedRetailReferences.length, 'SQL catalog must match the audited product count');
+  for (const expected of expectedRetailReferences) {
+    const actual = productById.get(expected.id);
+    assert.ok(actual, `SQL catalog should contain ${expected.id}`);
+    assert.equal(actual.retailReferencePrice === null ? null : Number(actual.retailReferencePrice), expected.price, `retail quote price: ${expected.id}`);
+    assert.equal(actual.retailReferenceUrl, expected.url, `retail quote source URL: ${expected.id}`);
+    assert.equal(actual.retailReferenceCheckedOn, retailCheckedOn, `retail quote check date: ${expected.id}`);
+    assert.equal(actual.retailReferenceAvailability, expected.availability, `retail quote availability: ${expected.id}`);
+    assert.equal(actual.retailReferenceMatch, expected.match, `retail quote SKU match: ${expected.id}`);
+    if (expected.price !== null) {
+      assert.equal(Number(actual.price), expected.catalogPrice ?? expected.price, `catalog estimate: ${expected.id}`);
+    }
+  }
+  assert.equal(productById.size, expectedRetailReferences.length, 'SQL catalog should have no extra products');
+
   const sftSampleResult = await pool.request()
     .input('trainingDataset', sql.NVarChar(64), 'pc_external_parts_sft_2026')
     .query(`SELECT TOP(1) id,ordinal,userPrompt,assistantResponse,sourceDataset,sourceUrl,provenanceJson
@@ -195,6 +219,7 @@ async function main() {
     referenceRowsComparedFieldByField: referenceById.size,
     trainingRowsReadFromSql: Number(countRow.training_count),
     trainingRowsComparedFieldByField: trainingById.size,
+    retailReferenceRowsCompared: productById.size,
     sourceCounts: bySource,
     categoryCounts: byCategory,
     liveCatalogProductCount: Number(countRow.products_count),

@@ -262,26 +262,17 @@ npm start
 Invoke-RestMethod http://localhost:3000/health
 ```
 
-Hai file YAML v3 cấu hình hai `endpoints` riêng. Mở hai cửa sổ PowerShell để chạy
-từng agent; ngrok thay danh sách `endpoints` khi gộp nhiều file v3. Xem
-[tài liệu cấu hình ngrok v3](https://ngrok.com/docs/gateway/agent/config/v3).
+Vì backend và LM Studio chạy cùng máy, chỉ cần công khai tunnel HTTPS cho backend;
+backend gọi model qua `http://127.0.0.1:3105/v1`. Không mở Local Server của
+LM Studio ra Internet trong cấu hình demo này. `minh.yaml` giữ tunnel backend;
+`tuan.yaml` vẫn nằm local để dùng khi backend cần gọi một LM Studio ở máy khác.
+Xem [tài liệu cấu hình ngrok v3](https://ngrok.com/docs/gateway/agent/config/v3).
 
 Cửa sổ thứ nhất chạy tunnel backend:
 
 ```powershell
 ngrok config check --config="$env:USERPROFILE\minh.yaml"
 ngrok start --all --config="$env:USERPROFILE\minh.yaml"
-```
-
-Cửa sổ thứ hai chạy tunnel LM Studio ở cổng kiểm tra ngrok `4041`:
-
-```powershell
-$override = Join-Path $env:TEMP 'pcbuild-ngrok-agent-4041.yaml'
-$yaml = "version: 3`nagent:`n  web_addr: 127.0.0.1:4041`n"
-[System.IO.File]::WriteAllText($override, $yaml, [System.Text.UTF8Encoding]::new($false))
-ngrok config check --config="$env:USERPROFILE\tuan.yaml"
-ngrok config check --config="$override"
-ngrok start --all --config="$env:USERPROFILE\tuan.yaml" --config="$override"
 ```
 
 Dùng URL HTTPS của tunnel backend khi chạy Web hoặc điện thoại thật:
@@ -321,7 +312,7 @@ npm run test:marketplace-integration
 ```
 
 Website: `npm run typecheck` và `npm run build` trong `web_cua_hang/`.
-Lượt kiểm tra ngày 2026-12-14 đạt backend 55/55, Flutter 23/23, `flutter analyze`
+Lượt kiểm tra ngày 2026-12-15 đạt backend 61/61, Flutter 23/23, `flutter analyze`
 sạch, website typecheck/build và tích hợp trực tiếp với SQL/API. Tích hợp
 marketplace dùng tài khoản `.invalid` rồi tự dọn dữ liệu kiểm thử.
 
@@ -331,15 +322,16 @@ marketplace dùng tài khoản `.invalid` rồi tự dọn dữ liệu kiểm th
   23117RK66C, Android 16. Điện thoại gọi health qua tunnel backend và nhận HTTP
   200; giữ nguyên dữ liệu đăng nhập đã có trên máy, không gửi thông tin đó.
 - `npm run typecheck` và `npm run build` trong `web_cua_hang/`: thành công.
-- Backend `npm test`: 55/55; `npm run test:sql-integration` đọc 45.525 dòng tham
-  khảo và 2.000 mẫu train từ SQL; kiểm thử không gọi model thật.
+- Backend `npm test`: 61/61; `npm run test:sql-integration` so sánh từng trường
+  của 45.525 bản tham khảo, 2.000 mẫu SFT và metadata bán lẻ của 17 sản phẩm;
+  kiểm thử này không gọi model thật.
 - `npm run test:marketplace-integration`: qua đăng nhập, upload ảnh, tin đăng,
   lưu tin, đề nghị/tin nhắn, cộng đồng, điều phối, chia sẻ build và CSRF.
 - Sau migration, database có 13 bảng vật lý, 30 view, 15 khóa ngoại được xác
   nhận tin cậy; không còn bảng lưu tạm. Dữ liệu catalog, giá, corpus và JSON được
   đối chiếu; API, `/docs` và `/openapi.json` trả HTTP 200.
-- LM Studio cổng `3105` liệt kê hai model; đã nhận phản hồi suy luận thật. Tunnel
-  LM Studio và tunnel backend đều hoạt động. Bài SQL integration vẫn mock model.
+- LM Studio cổng `3105` liệt kê hai model; chat thật qua backend và HTTPS tunnel
+  ngrok thành công. Tunnel chỉ công khai backend; Local Server LM Studio ở loopback.
 - Chưa thử chụp ảnh trực tiếp bằng camera vật lý trong lượt này. Không gửi SMTP
   thật và không chạy huấn luyện model.
 

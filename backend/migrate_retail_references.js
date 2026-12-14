@@ -21,7 +21,7 @@ const REFERENCES = [
   { id: 'cpu-7800x3d', price: 11990000, url: 'https://gearvn.com/products/amd-ryzen-7-7800x3d', availability: 'unknown', match: 'variant_uncertain' },
   { id: 'gpu-4060', price: 8690000, url: 'https://cuongtech.vn/san-pham/vga-asus-dual-rtx-4060-oc-8gb', availability: 'available', match: 'variant_uncertain' },
   { id: 'gpu-4060-msi', price: 8450000, url: 'https://pcstore.vn/linh-kien/card-man-hinh-msi-rtx-4060-ventus-2x-black-8gb-oc-7631.html', availability: 'unknown', match: 'exact' },
-  { id: 'gpu-4060-gigabyte', price: 8600000, url: 'https://maytinhmanhdung.vn/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc-8gd', availability: 'available', match: 'exact' },
+  { id: 'gpu-4060-gigabyte', price: 7999000, catalogPrice: 7999000, url: 'https://anphatcomputer24h.vn/san-pham/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc_8gd/', availability: 'available', match: 'exact' },
   { id: 'gpu-3060-zotac', price: 7850000, url: 'https://365pc.vn/card-man-hinh-zotac-rtx-3060-12g-gddr6-gaming-twin-edge-new-601-15.html', availability: 'available', match: 'exact' },
   { id: 'mb-b650-aorus', price: 6899000, url: 'https://npcshop.vn/amd-b650?brand=2&filter=409', availability: 'available', match: 'exact' },
   { id: 'mb-b650m', price: 3590000, url: 'https://lephung.vn/san-pham/mainboard-msi-b650m-gaming-plus-wifi', availability: 'available', match: 'exact' },
@@ -232,7 +232,11 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(JSON.stringify({ code: error.code, number: error.number, message: error.message, rollbackError: error.rollbackError }));
-  process.exitCode = 1;
-});
+module.exports = { REFERENCES, CHECKED_ON, TARGET };
+
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(JSON.stringify({ code: error.code, number: error.number, message: error.message, rollbackError: error.rollbackError }));
+    process.exitCode = 1;
+  });
+}

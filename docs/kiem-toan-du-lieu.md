@@ -125,7 +125,7 @@ liên hệ hoặc chưa xác nhận tồn kho vẫn được giữ trạng thái
 | `cpu-7800x3d` | 11.990.000đ | [GEARVN: Ryzen 7 7800X3D, 11.990.000đ](https://gearvn.com/products/amd-ryzen-7-7800x3d) | Mã CPU-AMD-RYZ-7-7800X3D khớp model; estimate đã căn theo giá trang. Trang không xác nhận tồn kho và chưa làm rõ biến thể nên giữ `unknown` và `variant_uncertain`. |
 | `gpu-4060` | 8.690.000đ | [Cường Tech: 8.690.000đ](https://cuongtech.vn/san-pham/vga-asus-dual-rtx-4060-oc-8gb) | Trang ghi còn hàng; chưa nêu SKU/phiên bản bo mạch nên SQL hạ độ khớp xuống `variant_uncertain`. |
 | `gpu-4060-msi` | 8.450.000đ | [PCStore: MSI RTX 4060 Ventus 2X Black OC, 8.450.000đ](https://pcstore.vn/linh-kien/card-man-hinh-msi-rtx-4060-ventus-2x-black-8gb-oc-7631.html) | Đúng model; estimate đã căn theo giá niêm yết. Trang có luồng mua/giao hàng nhưng không xác nhận tồn kho, nên giữ `unknown`. |
-| `gpu-4060-gigabyte` | 8.600.000đ | [Máy Tính Mạnh Dũng: Gigabyte RTX 4060 Windforce OC, mã N4060WF2OC_8GD, 8.600.000đ](https://maytinhmanhdung.vn/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc-8gd) | Đúng mã hàng; trang niêm yết còn hàng và bảo hành 36 tháng. Estimate và báo giá đã cập nhật; SQL ghi `available`/`exact`. |
+| `gpu-4060-gigabyte` | 7.999.000đ | [An Phát: Gigabyte RTX 4060 Windforce OC, mã N4060WF2OC_8GD, 7.999.000đ](https://anphatcomputer24h.vn/san-pham/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc_8gd/) | Trang ghi đúng SKU, còn hàng; giá khuyến mại 7.999.000đ, bảo hành 36 tháng. Estimate và báo giá SQL đã cập nhật theo một cửa hàng, không phải giá trung bình. |
 | `gpu-3060-zotac` | 7.850.000đ | [365PC: Twin Edge 12GB 7.850.000đ](https://365pc.vn/card-man-hinh-zotac-rtx-3060-12g-gddr6-gaming-twin-edge-new-601-15.html) | Đúng model, 224,1 mm, PSU 600W; trang ghi còn hàng và bảo hành 36 tháng. Estimate SQL đã cập nhật theo báo giá này. |
 | `mb-b650-aorus` | 6.899.000đ | [NPCShop: 6.899.000đ](https://npcshop.vn/amd-b650?brand=2&filter=409) | Đúng B650 AORUS Elite AX, trang ghi còn hàng; estimate SQL đã cập nhật. |
 | `mb-b650m` | 3.590.000đ | [Lê Phụng: 3.590.000đ](https://lephung.vn/san-pham/mainboard-msi-b650m-gaming-plus-wifi) | Đúng model, trang cập nhật 14/12/2026 và ghi có sẵn; estimate SQL đã cập nhật. |
@@ -195,6 +195,12 @@ kho SN770 vẫn để `unknown` vì trang không xác nhận rõ. Cùng ngày đ
 estimate Ryzen 5 7600, Ryzen 7 7800X3D, Gigabyte RTX 4060 Windforce OC và MSI
 RTX 4060 Ventus 2X Black theo báo giá cửa hàng. Giá các CPU/RTX 4060 MSI đã khớp
 giá ghi trong SQL; Gigabyte được đổi nguồn cũ sang đúng SKU N4060WF2OC_8GD.
+
+Đối chiếu lại trực tiếp ngày 15/12 cho Gigabyte RTX 4060 Windforce OC cho thấy
+URL Mạnh Dũng không truy cập được và kết quả tìm kiếm của nguồn đó đã cũ. Trang
+An Phát đang niêm yết đúng SKU `N4060WF2OC_8GD`, ghi còn hàng, bảo hành 36 tháng
+và giá khuyến mại 7.999.000đ. Đã chuyển provenance sang An Phát và căn lại giá
+estimate/báo giá riêng của sản phẩm này; các nguồn còn lại không bị thay đổi.
 
 Quyền runtime giữ ở mức tối thiểu: `pcbuild_app` thuộc `pcbuild_runtime`, không
 phải `db_owner`, `db_datawriter` hay `sysadmin`; vai trò runtime chỉ có quyền
@@ -271,3 +277,27 @@ khóa hoặc thông tin xác thực vào kho mã.
   từng hash, trường nguồn, thông số/nội dung, thứ tự và provenance; không có
   dòng thiếu, thừa, trùng hoặc lệch. `npm run test:sql-integration` đã được
   mở rộng để tự kiểm tra lại toàn bộ các trường này với SQL Server thật.
+- Đối chiếu lại catalog ngày 15/12/2026: metadata bán lẻ của 17/17 sản phẩm
+  khớp snapshot gồm giá, URL, ngày kiểm tra, tồn kho và độ khớp SKU; 16/16 giá
+  estimate có báo giá bằng nhau, 1 PSU hết hàng không có báo giá, 0 giá thị
+  trường. Bài
+  `test:sql-integration` kiểm tra các trường này cùng corpus trên SQL thật.
+- Trang cũ của Gigabyte RTX 4060 Windforce OC không truy cập được; kết quả tìm
+  kiếm của trang cũ là snapshot đã cũ. Đã chuyển sang An Phát, đúng mã
+  `N4060WF2OC_8GD`, trang ghi còn hàng và giá khuyến mại 7.999.000đ. Migration
+  cập nhật cả estimate và báo giá, giữ nhãn `catalog_estimate`.
+- Bản sao trước cập nhật `PCBuildLocal_before_gpu_quote_refresh_20261214T192547Z.bak`
+  và bản sao sau cập nhật
+  `PCBuildLocal_gpu_quote_refreshed_20261214T192745Z.bak` đều là `COPY_ONLY`,
+  có checksum và qua `RESTORE VERIFYONLY WITH CHECKSUM`. Sau cập nhật, giá catalog
+  và báo giá của Gigabyte đều là 7.999.000đ; 0 estimate lệch báo giá; `DBCC
+  CHECKDB` và `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS` không báo lỗi. Schema
+  vẫn 13 bảng/30 view; file dữ liệu/log lần lượt 96/40 MB.
+- Chạy `npm run test:marketplace-integration` qua HTTPS ngrok với
+  `PCBUILD_TEST_LM_STUDIO=true`: chat thật qua backend tới LM Studio và các luồng
+  marketplace/SQL đều qua; tiến trình tự dọn ảnh cùng dữ liệu tài khoản thử
+  nghiệm `.invalid` trước khi thoát mã 0.
+- Sau khi cập nhật SQL, `npm test` đạt 61/61 và `npm run test:sql-integration`
+  đọc/đối chiếu đủ 45.525 reference, 2.000 SFT và metadata bán lẻ của 17 sản
+  phẩm. Bài tích hợp đọc snapshot bán lẻ dùng bởi migration để kiểm tra lại giá,
+  URL, ngày, tồn kho, SKU và giá estimate với SQL Server.

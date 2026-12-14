@@ -32,12 +32,19 @@ test('retail reference migration is target guarded and records all catalog produ
   assert.match(retailMigration, /CHECKED_ON = '2026-12-15'/);
   assert.match(retailMigration, /physicalTables\) !== 13/);
   assert.match(retailMigration, /id: 'cooler-ak400', price: 590000,[^\n]+availability: 'available', match: 'variant_uncertain'/);
-  assert.match(retailMigration, /id: 'gpu-4060-gigabyte', price: 8600000,[^\n]+availability: 'available', match: 'exact'/);
+  assert.match(retailMigration, /id: 'gpu-4060-gigabyte', price: 7999000, catalogPrice: 7999000, url: 'https:\/\/anphatcomputer24h\.vn\/san-pham\/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc_8gd\//);
   assert.match(retailMigration, /id: 'ram-32-ddr5', price: 13959000, catalogPrice: 13959000,[^\n]+availability: 'available', match: 'exact'/);
   assert.match(retailMigration, /gia=COALESCE\(@catalogPrice,gia\)/);
   assert.match(retailMigration, /price <> retailReferencePrice/);
   assert.match(retailMigration, /\.input\('checkedOn', sql\.NVarChar\(10\), CHECKED_ON\)/);
   assert.match(retailMigration, /ngay_kiem_tra_tham_khao_ban_le=CONVERT\(date,@checkedOn,23\)/);
+});
+
+test('retail reference snapshot can be imported without starting a database migration', () => {
+  const snapshot = require('../migrate_retail_references');
+  assert.equal(snapshot.TARGET, 'PCBuildLocal');
+  assert.equal(snapshot.REFERENCES.length, 17);
+  assert.equal(snapshot.REFERENCES.find((item) => item.id === 'gpu-4060-gigabyte').catalogPrice, 7999000);
 });
 
 test('runtime SQL permissions exclude database ownership and catalog price writes', () => {
