@@ -1,6 +1,6 @@
 # Báo cáo kiểm toán SQL và dữ liệu PCBuild
 
-**Ngày kiểm tra:** 14/12/2026
+**Ngày kiểm tra:** 15/12/2026
 
 **Cơ sở dữ liệu:** `PCBuildLocal` trên SQL Server `sql2025`
 
@@ -164,8 +164,17 @@ cập nhật trực tiếp giá/thông số catalog.
 - Backend API trả HTTP 200 qua ngrok; API đọc 17 sản phẩm và metadata báo giá.
   LM Studio liệt kê model cấu hình và trả kết quả suy luận trực tiếp.
 - `flutter analyze`, `flutter test` (23 bài) và `flutter build web`: qua.
-  APK Android debug đã build, cài và mở trên một điện thoại Xiaomi Android 16.
-  Máy thứ hai không xuất hiện trong danh sách ADB ở lần kiểm tra này. Trên máy
-  đã thử, ứng dụng mở tới màn hình đăng nhập; chưa xác nhận luồng đăng nhập và
-  gọi catalog trực tiếp từ giao diện điện thoại.
+  APK Android debug dùng URL ngrok đã build, cài và mở trên Redmi K70 Pro
+  (Android 16/API 36). Đăng ký tài khoản tổng hợp qua ứng dụng thành công;
+  màn hình chính lấy dữ liệu thị trường theo Hà Nội, danh sách CPU nhận dữ liệu
+  từ API/SQL, và thẻ CPU hiển thị biểu tượng đúng loại linh kiện. Đã thấy
+  `/api/v1/auth/register` trả 201, `/api/v1/products` và các lần đọc khu vực,
+  giá thị trường, build, thông báo trả 200 trong lịch sử ngrok. Hai tài khoản
+  tổng hợp `.invalid` dùng cho smoke test đã được xóa; kiểm tra sau xóa cho thấy
+  0 user, hội thoại, build, sự kiện và lượt quét còn lại cho hai ID đó.
+- Sau khi làm mới ADB, chỉ Redmi K70 Pro xuất hiện; `adb mdns services` cũng
+  không phát hiện máy Android thứ hai, nên chưa thể kết luận app chạy trên máy
+  thứ hai. Không cấp quyền vị trí trong lần test này; khu vực được chọn thủ công.
+- Kết nối SSH bằng khóa từ laptop tới máy chủ Linux chạy thành công ở chế độ
+  `BatchMode`; khóa riêng và thông tin xác thực không được thêm vào kho mã.
 - Cửa hàng web: `npm run typecheck` và `npm run build`: qua.

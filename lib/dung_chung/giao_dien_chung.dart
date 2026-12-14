@@ -512,6 +512,18 @@ class ComponentRow extends StatelessWidget {
   }
 }
 
+IconData _productCategoryIcon(String type) => switch (type.toUpperCase()) {
+  'CPU' => Icons.memory,
+  'GPU' => Icons.videogame_asset,
+  'MAINBOARD' => Icons.developer_board,
+  'RAM' => Icons.sd_card,
+  'SSD' => Icons.storage,
+  'PSU' => Icons.power,
+  'CASE' => Icons.desktop_windows,
+  'COOLER' || 'CPU_COOLER' => Icons.ac_unit,
+  _ => Icons.devices_other,
+};
+
 class ProductCard extends StatelessWidget {
   const ProductCard({super.key, required this.product, required this.onTap});
   final Product product;
@@ -531,11 +543,16 @@ class ProductCard extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
-            child: Image.asset(
-              product.image,
+            child: Container(
               width: 64,
               height: 64,
-              fit: BoxFit.cover,
+              color: panel2,
+              alignment: Alignment.center,
+              child: Icon(
+                _productCategoryIcon(product.type),
+                color: mint,
+                size: 34,
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -905,10 +922,7 @@ class ChatBubble extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text.rich(
-          _chatMessageSpan(text),
-          style: const TextStyle(fontSize: 12),
-        ),
+        Text.rich(_chatMessageSpan(text), style: const TextStyle(fontSize: 12)),
       ],
     ),
   );

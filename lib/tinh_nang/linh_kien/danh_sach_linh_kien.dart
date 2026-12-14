@@ -4,7 +4,8 @@ String? retailReferenceSummary(Map<String, dynamic> item) {
   final url = item['retailReferenceUrl']?.toString();
   if (url == null || url.isEmpty) return null;
   final quote = parseApiNumber(item['retailReferencePrice']);
-  final availability = switch (item['retailReferenceAvailability']?.toString()) {
+  final availability = switch (item['retailReferenceAvailability']
+      ?.toString()) {
     'available' => 'trang ghi còn hàng',
     'contact' => 'cần liên hệ kiểm tra',
     'out_of_stock' => 'trang ghi hết hàng',
@@ -83,12 +84,10 @@ class _ProductListScreenState extends State<ProductListScreen> {
               ? '${(price / 1000000).toStringAsFixed(2).replaceAll('.', ',')}tr'
               : 'Chưa có giá SQL',
           '${item['socket'] ?? item['ram'] ?? item['form'] ?? 'Linh kiện'} · ${priceEstimate ? 'Giá ước tính' : 'Giá khu vực'}',
-          item['type'] == 'GPU'
-              ? 'assets/hinh_minh_hoa/gpu1.jpeg'
-              : 'assets/hinh_minh_hoa/gpu2.png',
           hasPrice: hasPrice,
           priceEstimate: priceEstimate,
           id: id,
+          type: item['type']?.toString() ?? widget.componentType,
           powerW: (parseApiNumber(item['power']) ?? 0).toInt(),
           priceSource: item['priceSource']?.toString() ?? 'missing',
           retailReferenceSummary: retailReferenceSummary(item),
