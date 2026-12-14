@@ -2,6 +2,18 @@ const { sql, getPool } = require('./ket_noi');
 
 const DATASET_NAME = 'open_parts_2026_v1';
 
+function isStaticPartReferenceRequest(value) {
+  const normalized = String(value || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/đ/g, 'd');
+  return /\b(?:bo|tap)\s+(?:du lieu\s+)?tham khao\b/.test(normalized)
+    || /\bdu lieu tham khao(?: tinh)?\b/.test(normalized)
+    || /\b(?:corpus|dataset)\b.{0,60}\b(?:tham khao|reference|static)\b/.test(normalized)
+    || /\b(?:open_parts_2026_v1|pc[- ]part[- ]dataset|pc-builder-parts|docyx|iblessi)\b/.test(normalized);
+}
+
 function extractReferenceSearchTerms(value) {
   const tokens = String(value || '').normalize('NFKC').toLowerCase().match(/[a-z0-9][a-z0-9.+-]*/g) || [];
   return [...new Set(tokens.filter((token) => token.length >= 3 && /\d{3,}/.test(token)))].slice(0, 4);
@@ -43,6 +55,7 @@ async function searchExternalPartReferences(query, limit = 4) {
 
 module.exports = {
   DATASET_NAME,
+  isStaticPartReferenceRequest,
   extractReferenceSearchTerms,
   buildReferenceSearchQuery,
   searchExternalPartReferences,

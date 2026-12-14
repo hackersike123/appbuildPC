@@ -1,8 +1,16 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { extractReferenceSearchTerms, buildReferenceSearchQuery } = require('../kho_sql/ai_du_lieu');
+const { isStaticPartReferenceRequest, extractReferenceSearchTerms, buildReferenceSearchQuery } = require('../kho_sql/ai_du_lieu');
 const { pcKnowledgePrompt } = require('../dich_vu/cau_hinh_pc');
+
+test('static part corpus is retrieved only for explicit reference-data requests', () => {
+  assert.equal(isStaticPartReferenceRequest('Theo bộ dữ liệu tham khảo tĩnh trong SQL, 7700X dùng socket nào?'), true);
+  assert.equal(isStaticPartReferenceRequest('Cho tôi xem dataset pc-builder-parts'), true);
+  assert.equal(isStaticPartReferenceRequest('Ryzen 7 7700X dùng socket nào?'), false);
+  assert.equal(isStaticPartReferenceRequest('Tư vấn card RTX 4060 cho cấu hình này'), false);
+  assert.equal(isStaticPartReferenceRequest('Giá tham khảo của RTX 4060 là bao nhiêu?'), false);
+});
 
 test('reference search extracts model identifiers instead of budget numbers', () => {
   assert.deepEqual(

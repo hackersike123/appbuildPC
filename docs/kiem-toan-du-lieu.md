@@ -81,6 +81,13 @@ nguồn chuẩn để xác minh sự thật bên ngoài. Nội dung riêng của
   đều là tham khảo tĩnh, không được coi là danh mục hiện hành; corpus đã ghim
   trong SQL được giữ nguyên, không tự thay các sản phẩm catalog theo nguồn này.
 
+Để snapshot lịch sử không ảnh hưởng các câu trả lời về linh kiện hiện hành,
+backend chỉ truy vấn `ai_external_parts_reference` khi câu hỏi nêu rõ bộ/tập dữ
+liệu tham khảo hoặc tên corpus. Hỏi model CPU/GPU thông thường không đưa các
+dòng chưa xác minh hiện hành vào prompt; catalog và giá vận hành tiếp tục lấy từ
+`dbo.products`/`dbo.market`. Corpus cũ vẫn giữ nguyên và chỉ được trả lời như
+tham khảo khi người dùng yêu cầu rõ.
+
 ## Đối chiếu catalog với tài liệu hãng
 
 Đã đối chiếu 17 dòng catalog với tài liệu nhà sản xuất. Các sửa trực tiếp:
@@ -243,6 +250,19 @@ khóa hoặc thông tin xác thực vào kho mã.
 - `npm run test:marketplace-integration`: qua với SQL runtime giới hạn quyền;
   lượt chạy có `PCBUILD_TEST_LM_STUDIO=true` kiểm tra chat thật qua backend tới
   LM Studio; dữ liệu kiểm thử được dọn.
+- Kiểm tra bổ sung ngày 15/12/2026 sau khi giới hạn tra cứu corpus lịch sử:
+  backend `npm test` đạt 62/62; bài `api.test.js` xác nhận câu hỏi sản phẩm có
+  mã số không truy vấn corpus tĩnh, còn `test:sql-integration` vẫn truy xuất
+  được đúng nguồn/commit/ngày khi người dùng hỏi rõ bộ tham khảo. Bài SQL đọc
+  và đối chiếu 45.525 reference, 2.000 mẫu SFT và metadata của đủ 17 sản phẩm.
+- Xác minh quyền runtime ngày 15/12: dry-run báo `pcbuild_app` thuộc
+  `pcbuild_runtime`, không thuộc `db_owner`, schema có 13 bảng/30 view. Gọi
+  `ensureFeatureSchema()` bằng chính tài khoản runtime thành công; API trả
+  `/health` HTTP 200 và `/api/v1/products` HTTP 200 với 17 sản phẩm. Lệnh thử
+  cập nhật `dbo.products.price` bị SQL từ chối (lỗi 230); đây là quyền quản trị
+  catalog được giữ riêng, không cản khởi động hay thao tác nghiệp vụ của app.
+  Truy vấn sau đó xác nhận 0 transaction còn mở, giá Ryzen 5 7600 vẫn 4.830.000đ,
+  database vẫn có 17 sản phẩm và 0 giá thị trường.
 - Sau khi thu gọn file SQL, chạy lại `npm test` (60/60),
   `npm run test:sql-integration` và `npm run test:marketplace-integration`; cả ba
   đều qua. Tài khoản runtime vẫn đọc được catalog, 45.525 dòng reference và

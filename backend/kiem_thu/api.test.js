@@ -454,7 +454,7 @@ test('AI chat uses SQL for filtered catalog questions without asking the model t
   assert.doesNotMatch(res.body.choices[0].message.content, /RTX 5060/);
 });
 
-test('AI chat does not review a normal answer as though it were a message list', async (t) => {
+test('AI chat skips historical reference rows for normal product questions', async (t) => {
   const oldUrl = process.env.LM_STUDIO_URL;
   const oldModel = process.env.LM_STUDIO_MODEL;
   process.env.LM_STUDIO_URL = 'http://lm-studio.test/v1';
@@ -469,13 +469,17 @@ test('AI chat does not review a normal answer as though it were a message list',
   t.mock.method(sqlModels, 'listProducts', async () => []);
   t.mock.method(sqlModels, 'listAiPcExamples', async () => []);
   t.mock.method(sqlModels, 'listBuildsByUser', async () => []);
-  t.mock.method(sqlModels, 'searchExternalPartReferences', async () => []);
+  let referenceSearchCount = 0;
+  t.mock.method(sqlModels, 'searchExternalPartReferences', async () => {
+    referenceSearchCount++;
+    return [];
+  });
   let requestCount = 0;
   t.mock.method(global, 'fetch', async () => {
     requestCount++;
     return {
       ok: true,
-      text: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Kiểm tra dây nguồn và các đầu nối trước khi bật máy.' } }] })
+      text: async () => JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Hãy đối chiếu mã CPU với socket mainboard và tài liệu AMD trước khi chọn linh kiện.' } }] })
     };
   });
 
@@ -485,13 +489,14 @@ test('AI chat does not review a normal answer as though it were a message list',
     res,
     method: 'POST',
     parts: ['api', 'v1', 'ai', 'chat'],
-    body: { messages: [{ role: 'user', content: 'Tôi nên kiểm tra gì trước khi bật PC lần đầu?' }] },
+    body: { messages: [{ role: 'user', content: 'Ryzen 7 7700X dùng socket gì để ghép mainboard?' }] },
     user: { id: 'ai-chat-review-test', areaId: 'hcm' }
   });
 
   assert.equal(res.statusCode, 200);
   assert.equal(requestCount, 1);
-  assert.match(res.body.choices[0].message.content, /Kiểm tra dây nguồn/);
+  assert.equal(referenceSearchCount, 0);
+  assert.match(res.body.choices[0].message.content, /đối chiếu mã CPU với socket mainboard/);
 });
 
 test('gaming SQL build selection favors the stronger priced GPU within the budget', () => {

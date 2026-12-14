@@ -36,11 +36,14 @@ module.exports = async function handleAiRoutes(context) {
         .slice(-10)
         .map(({ role, content }) => ({ role, content }));
       const latestQuestion = [...conversation].reverse().find((message) => message.role === 'user')?.content || '';
+      const referenceLookup = sqlModels.isStaticPartReferenceRequest(latestQuestion)
+        ? sqlModels.searchExternalPartReferences(latestQuestion)
+        : Promise.resolve([]);
       const [catalog, examples, builds, externalReferences] = await Promise.all([
         sqlModels.listProducts({ areaId: user.areaId }),
         sqlModels.listAiPcExamples(),
         sqlModels.listBuildsByUser(user.id),
-        sqlModels.searchExternalPartReferences(latestQuestion)
+        referenceLookup
       ]);
       const catalogAnswer = formatCatalogQuestionAnswer(latestQuestion, catalog);
       if (catalogAnswer) {
@@ -194,11 +197,14 @@ module.exports = async function handleAiRoutes(context) {
     try {
       const history = await sqlModels.listMessages(conversation.id);
       const latestQuestion = [...history].reverse().find((message) => message.role === 'user')?.content || '';
+      const referenceLookup = sqlModels.isStaticPartReferenceRequest(latestQuestion)
+        ? sqlModels.searchExternalPartReferences(latestQuestion)
+        : Promise.resolve([]);
       const [catalog, examples, builds, externalReferences] = await Promise.all([
         sqlModels.listProducts({ areaId: user.areaId }),
         sqlModels.listAiPcExamples(),
         sqlModels.listBuildsByUser(user.id),
-        sqlModels.searchExternalPartReferences(latestQuestion)
+        referenceLookup
       ]);
       const catalogAnswer = formatCatalogQuestionAnswer(latestQuestion, catalog);
       if (catalogAnswer) {
