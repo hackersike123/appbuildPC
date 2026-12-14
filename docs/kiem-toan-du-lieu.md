@@ -120,6 +120,37 @@ nhận tương thích toàn bộ.
   không lưu revision phần cứng, prompt nêu giới hạn này và yêu cầu xác định
   revision trước khi kết luận cho bo mạch cụ thể. Nguồn hãng: [rev. 1.0/1.1](https://www.gigabyte.com/se/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/sp),
   [rev. 1.2](https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-12/sp).
+- Đối chiếu field `max_memory` giữa snapshot phụ PCPartPicker có SHA-256
+  `5e7c8a602951e085a298dc9fc0df72fce3bd190299e16bf7c13ea951d9d1d509` và 4.927
+  bản ghi mainboard ghép được duy nhất theo nhóm + tên không phân biệt hoa/thường:
+  97 giá trị khác nhau. Đây chỉ là danh sách nghi vấn từ dữ liệu scrape, không
+  phải kết luận sự thật. Trang hãng xác nhận thêm hai sai lệch trong snapshot
+  2025: MSI PRO B850M-A WIFI 128 → 256 GB và Gigabyte Z890 AORUS TACHYON ICE
+  256 → 128 GB. Prompt runtime đã bổ sung cảnh báo cho hai model này.
+- Đã kiểm tra phản ví dụ để không áp dụng mù quáng giá trị của snapshot phụ:
+  ASUS ROG Strix Z790-I còn ghi tối đa 96 GB trên trang hãng; snapshot phụ ghi
+  128 GB, trong khi snapshot 2025 đã ghi đúng 96 GB. Vì vậy các sai khác còn
+  lại cần xác minh riêng theo model trước khi sửa. Nguồn hãng: [MSI PRO B850M-A WIFI](https://www.msi.com/Motherboard/PRO-B850M-A-WIFI/Specification),
+  [Gigabyte Z890 AORUS TACHYON ICE](https://www.gigabyte.com/Motherboard/Z890-AORUS-TACHYON-ICE/sp) và
+  [ASUS ROG Strix Z790-I](https://rog.asus.com/motherboards/rog-strix/rog-strix-z790-i-gaming-wifi-model/spec/).
+- Đối chiếu thêm các trường GPU/case có sai khác trong so sánh exact-name: XFX
+  Mercury RX 9070 XT khớp mã `RX-97TMERCB9`; snapshot ghi base/boost 1870/3100
+  MHz, nhưng trang XFX cho đúng mã ghi base/game/boost 1660/2400/2970 MHz.
+  Prompt runtime đã sửa cách diễn giải xung của model này; không áp dụng 3100 MHz
+  của biến thể OC.
+- Antec FLUX SE trong snapshot ghi side panel kính; trang hãng hiện ghi cả hai
+  mặt bên là tấm cách âm. SilverStone RM52 bị phân loại `ATX Full Tower`, trong
+  khi tài liệu SilverStone xác định đây là chassis rackmount 5U và nêu cấu hình
+  khay ổ gắn với PSU SFX. Prompt runtime giữ các giới hạn trên khi trả lời.
+- CiT Range màu đen bị ghi `ATX Mid Tower`; nhiều listing khớp MPN
+  `CIT-RANGE-B`/EAN `5055492414359` ghi vỏ Micro-ATX, hỗ trợ main Micro-ATX và
+  Mini-ITX. Vì nguồn đối chiếu là listing bán lẻ chứ không phải trang hãng, báo
+  cáo ghi rõ loại nguồn; prompt yêu cầu xác minh mã vỏ và không xác nhận main ATX.
+  Nguồn: [CiT Range tại PC Belfast](https://www.pcbelfast.co.uk/product/cit-range-black-matx-gaming-case-with-tempered-glass-front-and-side-panels-with-3-x-cit-celsius-dual-ring-infinity-fans-bundled/),
+  [CiT Range tại CCL](https://www.cclonline.com/cit-range-b-cit-range-mid-tower-gaming-case-black-502430/),
+  [Antec FLUX SE](https://www.antec.com/product/case/flux-se),
+  [tài liệu SilverStone RM52](https://gzhls.at/blob/ldb/8/2/f/a/931996b4b944c6a5d37b47eaa36d94566444.pdf) và
+  [XFX RX-97TMERCB9](https://www.xfxforce.com/shop/xfx-mercury-amd-radeon-rx-9070xt-gaming-edition?pn=RX-97TMERCB9).
 - Kiểm tra HEAD ngày 15/12/2026 cho đủ 97 URL trong nhóm iBlessi: 33 trang hãng
   trả HTTP 200; 56 URL Newegg và 7 URL G.Skill bị HTTP 403; 1 URL `pg.asrock.com`
   lỗi HTTP/2. 403 có thể do chống bot, không chứng minh URL/sản phẩm đã mất.

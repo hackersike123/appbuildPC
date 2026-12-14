@@ -160,6 +160,30 @@ test('AI prompt preserves GPU snapshot discrepancies against manufacturer pages'
   assert.match(prompt, /giá trị bị nêu là sai lệch/);
 });
 
+test('AI prompt corrects the exact XFX Mercury RX 9070 XT clocks', () => {
+  const prompt = pcKnowledgePrompt(
+    [],
+    'hcm',
+    [],
+    null,
+    [{ role: 'user', content: 'Theo bộ tham khảo, xung GPU này thế nào?' }],
+    [{
+      category: 'gpu',
+      name: 'XFX Mercury',
+      specsJson: '{"chipset":"Radeon RX 9070 XT","core_clock":1870,"boost_clock":3100,"memory":16}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }],
+  );
+
+  assert.match(prompt, /RX-97TMERCB9/);
+  assert.match(prompt, /base clock 1660 MHz, game clock 2400 MHz và boost clock 2970 MHz/);
+  assert.match(prompt, /3100 MHz thuộc một số biến thể OC khác/);
+});
+
 test('AI prompt flags manufacturer corrections in the 2025 community snapshot', () => {
   const prompt = pcKnowledgePrompt(
     [],
@@ -221,6 +245,38 @@ test('AI prompt flags manufacturer corrections in the 2025 community snapshot', 
   assert.match(prompt, /Snapshot không lưu revision bo mạch/);
   assert.match(prompt, /xác nhận bo mạch này là mATX 24,4 × 24,4 cm/);
   assert.match(prompt, /xác định C8 Curve Wood là Full Tower/);
+});
+
+test('AI prompt applies independently verified B850 and Z890 memory corrections', () => {
+  const prompt = pcKnowledgePrompt(
+    [],
+    'hcm',
+    [],
+    null,
+    [{ role: 'user', content: 'Thông số bộ tham khảo hiện nay là gì?' }],
+    [{
+      category: 'motherboard',
+      name: 'MSI PRO B850M-A WIFI',
+      specsJson: '{"max_memory":128,"form_factor":"Micro-ATX","socket":"AM5"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }, {
+      category: 'motherboard',
+      name: 'Gigabyte Z890 AORUS TACHYON ICE',
+      specsJson: '{"max_memory":256,"form_factor":"E-ATX","socket":"LGA1851"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }],
+  );
+
+  assert.match(prompt, /256 GB cho PRO B850M-A WIFI/);
+  assert.match(prompt, /128 GB với 2 khe DDR5/);
 });
 
 test('AI prompt preserves case snapshot discrepancies and conditional clearances', () => {
@@ -285,6 +341,49 @@ test('AI prompt preserves case snapshot discrepancies and conditional clearances
   assert.match(prompt, /spine chỉnh được/);
   assert.match(prompt, /ATX, Micro-ATX và Mini-ITX/);
   assert.match(prompt, /E-ATX có bề rộng tối đa 277 mm/);
+});
+
+test('AI prompt corrects verified case type, panel, and motherboard fit discrepancies', () => {
+  const prompt = pcKnowledgePrompt(
+    [],
+    'hcm',
+    [],
+    null,
+    [{ role: 'user', content: 'Theo bộ tham khảo, các case này có kiểu gì?' }],
+    [{
+      category: 'case',
+      name: 'Antec FLUX SE',
+      specsJson: '{"side_panel":"Tempered Glass","type":"ATX Mid Tower"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }, {
+      category: 'case',
+      name: 'CiT Range',
+      specsJson: '{"color":"Black","type":"ATX Mid Tower"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }, {
+      category: 'case',
+      name: 'Silverstone RM52',
+      specsJson: '{"internal_35_bays":2,"type":"ATX Full Tower"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }],
+  );
+
+  assert.match(prompt, /cả hai mặt bên là tấm cách âm/);
+  assert.match(prompt, /case Micro-ATX, hỗ trợ main Micro-ATX và Mini-ITX/);
+  assert.match(prompt, /khung rackmount 5U/);
+  assert.match(prompt, /cặp vị trí phụ gắn với khay PSU SFX/);
 });
 
 test('AI prompt does not confuse PSU electrical standards with physical size or cable ends', () => {

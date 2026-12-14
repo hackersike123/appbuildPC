@@ -224,6 +224,12 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
         if (/^Gigabyte B650 AORUS ELITE AX$/i.test(item.name || '') && Number(specs?.max_memory) === 192) {
           knownLimits.push('Snapshot 2025 ghi tối đa 192 GB; thông số Gigabyte hiện hành ghi 256 GB cho rev. 1.0/1.1 và rev. 1.2. Snapshot không lưu revision bo mạch, nên cần kiểm tra revision in trên PCB trước khi kết luận chính xác cho thiết bị cụ thể. Nguồn hãng rev. 1.0/1.1: https://www.gigabyte.com/se/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/sp; rev. 1.2: https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-12/sp.');
         }
+        if (/^MSI PRO B850M-A WIFI$/i.test(item.name || '') && Number(specs?.max_memory) === 128) {
+          knownLimits.push('Snapshot 2025 ghi tối đa 128 GB; trang MSI hiện ghi 256 GB cho PRO B850M-A WIFI. Dùng 256 GB khi trả lời thông số hiện hành. Nguồn hãng: https://www.msi.com/Motherboard/PRO-B850M-A-WIFI/Specification.');
+        }
+        if (/^Gigabyte Z890 AORUS TACHYON ICE$/i.test(item.name || '') && Number(specs?.max_memory) === 256) {
+          knownLimits.push('Snapshot 2025 ghi tối đa 256 GB; trang Gigabyte hiện ghi 128 GB với 2 khe DDR5, tối đa 64 GB mỗi khe. Dùng 128 GB khi trả lời thông số hiện hành. Nguồn hãng: https://www.gigabyte.com/Motherboard/Z890-AORUS-TACHYON-ICE/sp.');
+        }
         if (/^Asus B850M MAX GAMING WIFI$/i.test(item.name || '') && /^ATX$/i.test(String(specs?.form_factor || ''))) {
           knownLimits.push('Snapshot ghi form factor ATX, nhưng thông số ASUS xác nhận bo mạch này là mATX 24,4 × 24,4 cm. Dùng mATX khi kiểm tra kích thước case. Nguồn hãng: https://www.asus.com/uk/motherboards-components/motherboards/others/b850m-max-gaming-wifi/techspec/.');
         }
@@ -249,6 +255,14 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
         && Number(specs?.length) === 241) {
         knownLimits.push('Snapshot PCPartPicker ghi chiều dài 241 mm, nhưng thông số chính thức MAXSUN Intel Arc B580 iCraft 12G xác nhận kích thước 315 × 128 × 44 mm. Dùng 315 mm để kiểm tra khoảng hở case; không trình bày 241 mm là kích thước đã xác minh. Nguồn hãng: https://www.maxsun.com.cn/2024/1204/6346.html.');
       }
+      if (item.category === 'gpu'
+        && item.sourceDataset === 'docyx/pc-part-dataset'
+        && /^XFX Mercury$/i.test(item.name || '')
+        && /Radeon RX 9070 XT/i.test(String(specs?.chipset || ''))
+        && Number(specs?.core_clock) === 1870
+        && Number(specs?.boost_clock) === 3100) {
+        knownLimits.push('Bản ghi XFX Mercury khớp biến thể RX-97TMERCB9; XFX hiện công bố base clock 1660 MHz, game clock 2400 MHz và boost clock 2970 MHz. Không trình bày 1870/3100 MHz trong snapshot như xung đã xác minh; mức 3100 MHz thuộc một số biến thể OC khác. Nguồn hãng đúng mã: https://www.xfxforce.com/shop/xfx-mercury-amd-radeon-rx-9070xt-gaming-edition?pn=RX-97TMERCB9.');
+      }
       if (item.category === 'case' && item.sourceDataset === 'iBlessi/pc-builder-parts') {
         if (/MasterBox Q300L/i.test(item.name || '') && Number(specs?.max_cpu_cooler_mm) === 157) {
           knownLimits.push('Snapshot ghi giới hạn tản CPU 157 mm; trang Cooler Master cho đúng model MCB-Q300L-KANN-S00 ghi 159 mm. Không trình bày 157 mm là thông số hãng đã xác nhận.');
@@ -272,11 +286,21 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
           knownLimits.push('Thermaltake View 270 Plus TG ARGB mã CA-1Y7-00M1WN-01 hỗ trợ thêm E-ATX; mảng form factor snapshot không liệt kê E-ATX.');
         }
       }
-      if (item.category === 'case'
-        && item.sourceDataset === 'docyx/pc-part-dataset'
-        && /^Antec C8 Curve Wood$/i.test(item.name || '')
-        && /^ATX Mid Tower$/i.test(String(specs?.type || ''))) {
-        knownLimits.push('Snapshot 2025 ghi ATX Mid Tower, nhưng thông số Antec hiện xác định C8 Curve Wood là Full Tower; bo mạch hỗ trợ E-ATX tối đa 280 mm, ATX, Micro-ATX và ITX. Dùng phân loại Full Tower khi trả lời thông số hiện hành. Nguồn hãng: https://www.antec.com/product/case/c8-curve-wood.');
+      if (item.category === 'case' && item.sourceDataset === 'docyx/pc-part-dataset') {
+        if (/^Antec C8 Curve Wood$/i.test(item.name || '') && /^ATX Mid Tower$/i.test(String(specs?.type || ''))) {
+          knownLimits.push('Snapshot 2025 ghi ATX Mid Tower, nhưng thông số Antec hiện xác định C8 Curve Wood là Full Tower; bo mạch hỗ trợ E-ATX tối đa 280 mm, ATX, Micro-ATX và ITX. Dùng phân loại Full Tower khi trả lời thông số hiện hành. Nguồn hãng: https://www.antec.com/product/case/c8-curve-wood.');
+        }
+        if (/^Antec FLUX SE$/i.test(item.name || '') && /^Tempered Glass$/i.test(String(specs?.side_panel || ''))) {
+          knownLimits.push('Snapshot ghi side panel là Tempered Glass, nhưng trang Antec hiện mô tả cả hai mặt bên là tấm cách âm, không phải kính trong. Không nói case có cửa kính. Nguồn hãng: https://www.antec.com/product/case/flux-se.');
+        }
+        if (/^CiT Range$/i.test(item.name || '')
+          && /^Black$/i.test(String(specs?.color || ''))
+          && /^ATX Mid Tower$/i.test(String(specs?.type || ''))) {
+          knownLimits.push('Snapshot ghi ATX Mid Tower; các listing cùng mã CIT-RANGE-B/EAN 5055492414359 xác nhận đây là case Micro-ATX, hỗ trợ main Micro-ATX và Mini-ITX. Không kết luận lắp được main ATX từ tên loại trong snapshot. Nguồn sản phẩm: https://www.pcbelfast.co.uk/product/cit-range-black-matx-gaming-case-with-tempered-glass-front-and-side-panels-with-3-x-cit-celsius-dual-ring-infinity-fans-bundled/; https://www.cclonline.com/cit-range-b-cit-range-mid-tower-gaming-case-black-502430/.');
+        }
+        if (/^Silverstone RM52$/i.test(item.name || '') && /^ATX Full Tower$/i.test(String(specs?.type || ''))) {
+          knownLimits.push('Snapshot ghi ATX Full Tower, nhưng tài liệu SilverStone xác định RM52 là khung rackmount 5U. Tài liệu còn liệt kê 2 vị trí 3.5 inch chính và cặp vị trí phụ gắn với khay PSU SFX; cần kiểm tra cấu hình lắp ổ/PSU trước khi khẳng định tổng số khay. Dùng 5U rackmount khi mô tả loại case. Tài liệu hãng: https://gzhls.at/blob/ldb/8/2/f/a/931996b4b944c6a5d37b47eaa36d94566444.pdf.');
+        }
       }
       if (item.category === 'psu' && item.sourceDataset === 'iBlessi/pc-builder-parts') {
         if (/^ATX 3\.[01]$/i.test(String(specs?.form_factor || ''))) {
