@@ -1,14 +1,15 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "PCBuild API",
+    "title": "API PCBuild",
     "version": "1.0.0",
-    "description": "API có bảo vệ JWT cho cấu hình máy tính PCBuild."
+    "description": "API PCBuild cho ứng dụng Flutter và website Chợ PC. Nguồn dữ liệu là SQL Server; trình duyệt dùng cookie pcbuild_session HttpOnly, ứng dụng có thể dùng Bearer JWT."
   },
   "servers": [{ "url": "/" }],
   "components": {
     "securitySchemes": {
-      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" },
+      "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "pcbuild_session", "description": "Cookie HttpOnly được cấp khi đăng nhập/đăng ký trên website." }
     },
     "schemas": {
       "Credentials": {
@@ -39,51 +40,51 @@
   },
   "paths": {
     "/health": {
-      "get": { "summary": "Health check", "responses": { "200": { "description": "API is running" } } }
+      "get": { "summary": "Kiểm tra trạng thái API", "responses": { "200": { "description": "API đang hoạt động" } } }
     },
     "/api/v1/auth/register": {
       "post": {
-        "summary": "Create an account",
+        "summary": "Tạo tài khoản",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Credentials" } } } },
         "responses": { "201": { "description": "Created" }, "409": { "description": "Email exists" } }
       }
     },
     "/api/v1/auth/login": {
       "post": {
-        "summary": "Login and receive a JWT",
+        "summary": "Đăng nhập và nhận JWT",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Credentials" } } } },
         "responses": { "200": { "description": "JWT returned" }, "401": { "description": "Invalid credentials" } }
       }
     },
     "/api/v1/auth/forgot-password": {
       "post": {
-        "summary": "Send a one-time password reset email",
+        "summary": "Gửi email đặt lại mật khẩu dùng một lần",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email"], "properties": { "email": { "type": "string", "format": "email" } } } } } },
         "responses": { "202": { "description": "Request accepted" }, "422": { "description": "Invalid email" }, "503": { "description": "SMTP unavailable" } }
       }
     },
     "/api/v1/auth/reset-password": {
       "post": {
-        "summary": "Set a new password using a one-time token",
+        "summary": "Đặt mật khẩu mới bằng token dùng một lần",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["token", "password"], "properties": { "token": { "type": "string" }, "password": { "type": "string", "format": "password", "minLength": 8 } } } } } },
         "responses": { "200": { "description": "Password updated" }, "400": { "description": "Invalid or expired token" }, "422": { "description": "Invalid request" } }
       }
     },
     "/api/v1/auth/me": {
       "get": {
-        "summary": "Current user",
+        "summary": "Thông tin tài khoản hiện tại",
         "security": [{ "bearerAuth": [] }],
         "responses": { "200": { "description": "User profile" }, "401": { "description": "Unauthorized" } }
       }
     },
     "/api/v1/builds": {
       "get": {
-        "summary": "List the current user's builds",
+        "summary": "Danh sách cấu hình của tài khoản",
         "security": [{ "bearerAuth": [] }],
         "responses": { "200": { "description": "Build list" } }
       },
       "post": {
-        "summary": "Create a build",
+        "summary": "Tạo cấu hình PC",
         "security": [{ "bearerAuth": [] }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Build" } } } },
         "responses": { "201": { "description": "Build created" } }
@@ -92,25 +93,25 @@
     "/api/v1/builds/{id}": {
       "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
       "get": {
-        "summary": "Get one build",
+        "summary": "Xem một cấu hình",
         "security": [{ "bearerAuth": [] }],
         "responses": { "200": { "description": "Build" }, "404": { "description": "Not found" } }
       },
       "put": {
-        "summary": "Update build metadata",
+        "summary": "Cập nhật thông tin cấu hình",
         "security": [{ "bearerAuth": [] }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Build" } } } },
         "responses": { "200": { "description": "Updated build" }, "404": { "description": "Not found" } }
       },
       "delete": {
-        "summary": "Delete one build",
+        "summary": "Xóa cấu hình",
         "security": [{ "bearerAuth": [] }],
         "responses": { "204": { "description": "Deleted" }, "404": { "description": "Not found" } }
       }
     },
     "/api/v1/builds/{id}/components/{type}": {
       "put": {
-        "summary": "Add or replace a component",
+        "summary": "Thêm hoặc thay linh kiện",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
@@ -122,7 +123,7 @@
     },
     "/api/v1/builds/{id}/duplicate": {
       "post": {
-        "summary": "Duplicate a saved build",
+        "summary": "Sao chép cấu hình đã lưu",
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": { "201": { "description": "Duplicated build" }, "404": { "description": "Not found" } }
@@ -130,7 +131,7 @@
     },
     "/api/v1/compare": {
       "get": {
-        "summary": "Compare two or three catalog products",
+        "summary": "So sánh hai hoặc ba sản phẩm trong catalog",
         "parameters": [{ "name": "productIds", "in": "query", "required": true, "schema": { "type": "string", "description": "Comma-separated product IDs" } }],
         "responses": { "200": { "description": "Comparison result" }, "422": { "description": "Invalid product count" } }
       }
@@ -271,6 +272,57 @@
         "security": [{ "bearerAuth": [] }],
         "responses": { "200": { "description": "Notifications" } }
       }
+    },
+    "/api/v1/marketplace/listings": {
+      "get": {
+        "summary": "Tìm tin đăng công khai",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "condition", "in": "query", "schema": { "type": "string", "enum": ["used", "new"] } },
+          { "name": "trade", "in": "query", "schema": { "type": "string", "enum": ["sell", "trade", "gift"] } },
+          { "name": "areaId", "in": "query", "schema": { "type": "string" } },
+          { "name": "minPrice", "in": "query", "schema": { "type": "integer", "minimum": 0 } },
+          { "name": "maxPrice", "in": "query", "schema": { "type": "integer", "minimum": 0 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 24, "maximum": 50 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0, "minimum": 0 } }
+        ],
+        "responses": { "200": { "description": "Danh sách tin đăng" }, "422": { "description": "Bộ lọc giá không hợp lệ" } }
+      },
+      "post": {
+        "summary": "Tạo tin đăng kèm ảnh đã tải lên",
+        "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["category", "trade", "condition", "title", "model", "description", "areaId", "imageIds"], "properties": { "category": { "type": "string" }, "trade": { "type": "string", "enum": ["sell", "trade", "gift"] }, "condition": { "type": "string", "enum": ["used", "new"] }, "title": { "type": "string", "maxLength": 160 }, "model": { "type": "string", "maxLength": 160 }, "description": { "type": "string", "maxLength": 3000 }, "areaId": { "type": "string" }, "price": { "type": "integer", "minimum": 0 }, "catalog": { "type": "string" }, "imageIds": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "string" } } } } } } },
+        "responses": { "201": { "description": "Tin đăng đã tạo" }, "401": { "description": "Cần đăng nhập" }, "422": { "description": "Dữ liệu không hợp lệ" } }
+      }
+    },
+    "/api/v1/marketplace/listings/{id}": {
+      "get": { "summary": "Xem tin đăng", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Chi tiết tin đăng" }, "404": { "description": "Không tìm thấy" } } },
+      "patch": { "summary": "Mở hoặc đóng tin của mình", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "type": "string", "enum": ["open", "closed"] } } } } } }, "responses": { "200": { "description": "Trạng thái đã cập nhật" }, "404": { "description": "Không tìm thấy tin thuộc tài khoản" } } }
+    },
+    "/api/v1/marketplace/listings/{id}/offers": {
+      "post": { "summary": "Gửi đề nghị mua, đổi hoặc lời nhắn", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "type": { "type": "string", "enum": ["message", "buy", "trade"] }, "amount": { "type": "integer", "minimum": 1 }, "tradeDetails": { "type": "string" }, "message": { "type": "string", "maxLength": 2000 } } } } } }, "responses": { "201": { "description": "Đề nghị đã tạo" }, "422": { "description": "Dữ liệu không hợp lệ" } } }
+    },
+    "/api/v1/marketplace/images": {
+      "post": { "summary": "Tải ảnh tin đăng tạm thời (JPEG, PNG, WebP; tối đa 5 MB)", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "requestBody": { "required": true, "content": { "image/jpeg": { "schema": { "type": "string", "format": "binary" } }, "image/png": { "schema": { "type": "string", "format": "binary" } }, "image/webp": { "schema": { "type": "string", "format": "binary" } } } }, "responses": { "201": { "description": "Ảnh đã tải lên" }, "413": { "description": "Ảnh vượt giới hạn dung lượng" }, "415": { "description": "Định dạng ảnh không hỗ trợ" } } }
+    },
+    "/api/v1/marketplace/mine/listings": { "get": { "summary": "Danh sách tin của tài khoản hiện tại", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "responses": { "200": { "description": "Tin đăng của tôi" } } } },
+    "/api/v1/marketplace/saved": { "get": { "summary": "Danh sách ID tin đã lưu", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "responses": { "200": { "description": "ID tin đã lưu" } } } },
+    "/api/v1/marketplace/listings/{id}/saved": { "put": { "summary": "Lưu hoặc bỏ lưu tin", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["saved"], "properties": { "saved": { "type": "boolean" } } } } } }, "responses": { "200": { "description": "Tương tác đã lưu" } } } },
+    "/api/v1/marketplace/offers": { "get": { "summary": "Danh sách trao đổi của tài khoản", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "responses": { "200": { "description": "Đề nghị và tin nhắn" } } } },
+    "/api/v1/marketplace/offers/{id}/messages": { "post": { "summary": "Gửi tin nhắn trong trao đổi", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["text"], "properties": { "text": { "type": "string", "maxLength": 2000 } } } } } }, "responses": { "201": { "description": "Tin nhắn đã gửi" }, "404": { "description": "Không thuộc trao đổi của tài khoản" } } } },
+    "/api/v1/marketplace/offers/{id}/status": { "patch": { "summary": "Cập nhật trạng thái đề nghị", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "type": "string", "enum": ["accepted", "rejected", "closed"] } } } } } }, "responses": { "200": { "description": "Trạng thái đã cập nhật" } } } },
+    "/api/v1/community/posts": {
+      "get": { "summary": "Danh sách bài viết công khai", "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" } }, { "name": "topic", "in": "query", "schema": { "type": "string" } }, { "name": "limit", "in": "query", "schema": { "type": "integer", "maximum": 50 } }, { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0 } }], "responses": { "200": { "description": "Bài viết cộng đồng" } } },
+      "post": { "summary": "Tạo bài viết", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["title", "topic", "body"], "properties": { "title": { "type": "string", "minLength": 6, "maxLength": 180 }, "topic": { "type": "string" }, "body": { "type": "string", "minLength": 20, "maxLength": 5000 } } } } } }, "responses": { "201": { "description": "Bài viết đã tạo" } } }
+    },
+    "/api/v1/community/posts/{id}": { "get": { "summary": "Xem bài viết và bình luận", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Bài viết" }, "404": { "description": "Không tìm thấy" } } } },
+    "/api/v1/community/posts/{id}/comments": { "post": { "summary": "Bình luận bài viết", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["text"], "properties": { "text": { "type": "string", "minLength": 3, "maxLength": 1500 } } } } } }, "responses": { "201": { "description": "Bình luận đã tạo" } } } },
+    "/api/v1/content-reports": { "post": { "summary": "Báo cáo tin đăng hoặc bài viết", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["targetType", "targetId", "reason"], "properties": { "targetType": { "type": "string", "enum": ["listing", "post"] }, "targetId": { "type": "string" }, "reason": { "type": "string" }, "detail": { "type": "string", "maxLength": 1500 } } } } } }, "responses": { "201": { "description": "Báo cáo đã gửi" } } } },
+    "/api/v1/moderation/reports": { "get": { "summary": "Danh sách báo cáo cho điều phối viên", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "parameters": [{ "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pending", "resolved", "all"] } }], "responses": { "200": { "description": "Hàng đợi báo cáo" }, "403": { "description": "Cần vai trò moderator" } } } },
+    "/api/v1/moderation/reports/{id}": { "patch": { "summary": "Ẩn, khôi phục hoặc kết thúc báo cáo", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["action", "reason"], "properties": { "action": { "type": "string", "enum": ["hide", "restore", "dismiss"] }, "reason": { "type": "string", "minLength": 5, "maxLength": 1500 } } } } } }, "responses": { "200": { "description": "Đã ghi quyết định và nhật ký" } } } },
+    "/api/v1/builds/{id}/share": { "post": { "summary": "Tạo snapshot công khai cho build", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["confirmed"], "properties": { "confirmed": { "type": "boolean", "enum": [true] }, "expiresAt": { "type": "string", "format": "date-time" } } } } } }, "responses": { "201": { "description": "Liên kết snapshot đã tạo" } } } },
+    "/api/v1/builds/{id}/shares": { "delete": { "summary": "Thu hồi các snapshot của build", "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }], "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "204": { "description": "Liên kết đã thu hồi" } } } },
+    "/api/v1/shared-builds/{token}": { "get": { "summary": "Xem snapshot công khai", "parameters": [{ "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Snapshot chỉ đọc" }, "404": { "description": "Liên kết không tồn tại, hết hạn hoặc đã bị thu hồi" } } } }
     }
   }
-}

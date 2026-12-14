@@ -39,6 +39,6 @@ test('unauthenticated debug profile sends one 401 response', async () => {
   assert.equal(res.statusCode, 401);
   assert.deepEqual(res.body, {
     error: 'UNAUTHORIZED',
-    message: 'Bearer token is required.'
+    message: 'Vui lòng đăng nhập để tiếp tục.'
   });
 });

@@ -7,6 +7,8 @@
     "start": "node server.js",
     "test": "node --test",
     "test:sql-integration": "node kiem_thu/ai_sql_integration.js",
+    "test:marketplace-integration": "node kiem_thu/marketplace_integration.js",
+    "migrate:marketplace": "node migrate_marketplace.js",
     "migrate:json-to-sql": "node migrate-json-to-sql.js"
   },
   "dependencies": {

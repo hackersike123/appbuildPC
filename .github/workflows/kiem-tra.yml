@@ -15,6 +15,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  storefront:
+    name: Kiểm tra website Chợ PC
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web_cua_hang
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v7
+
+      - name: Cài Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web_cua_hang/package-lock.json
+
+      - name: Cài dependency website
+        run: npm ci
+
+      - name: Kiểm tra kiểu TypeScript
+        run: npm run typecheck
+
+      - name: Build website
+        run: npm run build
+
   flutter:
     name: Flutter trên ${{ matrix.target }}
     runs-on: ${{ matrix.os }}

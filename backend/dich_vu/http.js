@@ -41,4 +41,27 @@ function readBody(req) {
   });
 }
 
-module.exports = { send, sendHtml, readBody };
+function readRawBody(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let rejected = false;
+    req.on('data', (chunk) => {
+      if (rejected) return;
+      size += chunk.length;
+      if (size > maxBytes) {
+        rejected = true;
+        const error = new Error('Payload too large');
+        error.statusCode = 413;
+        reject(error);
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => { if (!rejected) resolve(Buffer.concat(chunks)); });
+    req.on('error', (error) => { if (!rejected) reject(error); });
+  });
+}
+
+module.exports = { send, sendHtml, readBody, readRawBody };

@@ -422,7 +422,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? () {}
                         : () async {
                             if (!email.text.contains('@') ||
-                                password.text.length < 6) {
+                                password.text.length < 8) {
                               showDemoMessage(
                                 context,
                                 'Email hợp lệ và mật khẩu tối thiểu 8 ký tự là bắt buộc.',

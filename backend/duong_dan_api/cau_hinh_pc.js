@@ -33,11 +33,15 @@ module.exports = async function handleBuildRoutes(context) {
     const builds = await sqlModels.listBuildsByUser(user.id);
     return send(res, 200, await Promise.all(builds.map(buildView)));
   }
+  if (method === 'DELETE' && parts[0] === 'api' && parts[1] === 'v1' && parts[2] === 'builds' && parts[3] && parts[4] === 'shares') {
+    await sqlModels.revokeBuildShares(parts[3], user.id);
+    return send(res, 204, {});
+  }
   if (parts[0] === 'api' && parts[1] === 'v1' && parts[2] === 'builds' && parts[3]) {
     const build = await sqlModels.getBuildById(parts[3], user.id);
     if (!build) return send(res, 404, { error: 'BUILD_NOT_FOUND' });
     if (method === 'GET') return send(res, 200, await buildView(build));
-    if (method === 'DELETE') {
+    if (method === 'DELETE' && parts.length === 4) {
       const deleted = await sqlModels.deleteBuild(build.id, user.id);
       return deleted
         ? send(res, 204, {})

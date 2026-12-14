@@ -86,6 +86,18 @@ async function ensureFeatureSchema() {
        OR OBJECT_ID(N'dbo.hoi_thoai_tin_nhan', N'U') IS NULL
        OR OBJECT_ID(N'dbo.ket_qua_quet', N'U') IS NULL
       THROW 51000, N'Schema PCBuild tiếng Việt chưa được khởi tạo. Hãy chạy hướng dẫn nâng cấp SQL đã xác nhận.', 1;
+    IF COL_LENGTH(N'dbo.nguoi_dung', N'vai_tro') IS NULL
+       OR COL_LENGTH(N'dbo.nguoi_dung', N'gioi_thieu') IS NULL
+       OR OBJECT_ID(N'dbo.tin_dang', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.anh_tin_dang', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.de_nghi', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.tin_nhan_trao_doi', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.noi_dung_cong_dong', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.tuong_tac', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.bao_cao_noi_dung', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.nhat_ky_dieu_phoi', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.chia_se_cau_hinh', N'U') IS NULL
+      THROW 51001, N'Thiếu schema Chợ PC. Hãy chạy backend/migrate_marketplace.js theo hướng dẫn.', 1;
     IF OBJECT_ID(N'dbo.users', N'V') IS NULL OR OBJECT_ID(N'dbo.products', N'V') IS NULL
       THROW 51000, N'Thiếu các view tương thích API trong schema PCBuild.', 1;
   `);

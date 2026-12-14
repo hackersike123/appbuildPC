@@ -10,7 +10,9 @@ async function findUserByEmail(email) {
   const pool = await getPool();
   const result = await pool.request()
     .input('email', sql.NVarChar, email)
-    .query('SELECT * FROM dbo.users WHERE LOWER(email) = LOWER(@email)');
+    .query(`SELECT u.*, n.vai_tro AS role, n.gioi_thieu AS bio
+            FROM dbo.users u JOIN dbo.nguoi_dung n ON n.ma_nguoi_dung = u.id
+            WHERE LOWER(u.email) = LOWER(@email)`);
   return result.recordset[0];
 }
 
@@ -18,7 +20,9 @@ async function findUserById(id) {
   const pool = await getPool();
   const result = await pool.request()
     .input('id', sql.NVarChar, id)
-    .query('SELECT * FROM dbo.users WHERE id = @id');
+    .query(`SELECT u.*, n.vai_tro AS role, n.gioi_thieu AS bio
+            FROM dbo.users u JOIN dbo.nguoi_dung n ON n.ma_nguoi_dung = u.id
+            WHERE u.id = @id`);
   return result.recordset[0];
 }
 
@@ -56,8 +60,13 @@ async function updateUser(userId, fields) {
     setClauses.push('passwordHash = @passwordHash');
     request.input('passwordHash', sql.NVarChar, fields.passwordHash);
   }
-  if (setClauses.length === 0) return findUserById(userId);
-  await request.query(`UPDATE dbo.users SET ${setClauses.join(', ')} WHERE id = @id`);
+  if (setClauses.length) await request.query(`UPDATE dbo.users SET ${setClauses.join(', ')} WHERE id = @id`);
+  if (fields.bio !== undefined) {
+    await pool.request()
+      .input('id', sql.NVarChar(64), userId)
+      .input('bio', sql.NVarChar(500), fields.bio)
+      .query('UPDATE dbo.nguoi_dung SET gioi_thieu = @bio WHERE ma_nguoi_dung = @id');
+  }
   return findUserById(userId);
 }
 

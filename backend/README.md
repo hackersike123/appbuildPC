@@ -7,6 +7,7 @@ API Node.js native HTTP. Runtime hiện tại truy cập SQL Server qua facade
 ## Cấu trúc backend
 
 - `server.js` kiểm tra schema tiếng Việt và chỉ mở HTTP khi SQL sẵn sàng.
+- `web_cua_hang/dist` được phục vụ tại `/` khi đã build website; API vẫn nằm dưới `/api/v1`.
 - `duong_dan_api/` chia endpoint theo hệ thống, tài khoản, cấu hình, quét, tư vấn và hỗ trợ; `dieu_phoi.js` điều phối request.
 - `dich_vu/` chứa bảo mật/tài khoản, HTTP, AI và logic cấu hình/tương thích.
 - `kho_sql.js` là facade; `kho_sql/` chia truy vấn theo tài khoản, linh kiện, cấu hình, cảnh báo, hoạt động và thị trường.
@@ -22,6 +23,15 @@ npm start
 
 Node API kết nối SQL Server từ xa và nghe ở cổng `3000`. Runtime kiểm tra schema
 tiếng Việt và từ chối khởi động nếu còn thiếu bảng hoặc view tương thích.
+Runtime cũng yêu cầu các bảng marketplace. Khi nâng cấp database lõi hiện có,
+chạy migration bổ sung một lần từ thư mục `backend`:
+
+```powershell
+npm run migrate:marketplace -- --target=<TEN_DATABASE_TREN_MSSQL>
+```
+
+Lệnh xác nhận database đích, thêm hai cột hồ sơ cùng chín bảng Chợ PC/cộng đồng,
+và giữ nguyên dữ liệu PCBuild hiện tại. Không chạy ba migration JSON cũ.
 Model LM Studio cần được nạp sẵn qua Local Server theo cấu hình `LM_STUDIO_URL`;
 backend không khởi động model tự huấn luyện.
 
@@ -61,6 +71,24 @@ npm run test:sql-integration
 Test này chỉ đọc SQL và dùng mock cho LM Studio; nó xác nhận backend lấy bản ghi
 tham khảo từ SQL, đưa đúng nguồn/ngày snapshot/thông số vào prompt, nhưng không
 chạy suy luận trên model thật.
+
+Kiểm thử marketplace kết nối SQL và API thật, tạo tài khoản thử nghiệm dùng
+email `.invalid`, xác minh đăng nhập, tải ảnh, tin đăng, lưu tin, trao đổi,
+cộng đồng, kiểm duyệt, snapshot cấu hình và CSRF; cuối lượt tự xóa dữ liệu và
+ảnh thử nghiệm:
+
+```powershell
+npm run test:marketplace-integration
+```
+
+Nếu cần xác minh model local thật, khởi động LM Studio rồi bật lượt chat thật:
+
+```powershell
+$env:PCBUILD_TEST_LM_STUDIO = 'true'
+npm run test:marketplace-integration
+```
+
+Chỉ chạy lệnh này khi API hoạt động và database đích đã được xác nhận.
 
 Swagger UI mở tại `http://localhost:3000/docs`. OpenAPI JSON ở
 `http://localhost:3000/openapi.json`.
@@ -160,11 +188,16 @@ trong catalog nhân 1,3 cộng 100W dự phòng, và mức sàn 450W. API trả 
 
 ### Cấu trúc SQL Server
 
-Schema vận hành có 13 bảng vật lý với tên và cột tiếng Việt không dấu:
+Schema vận hành sau phần bổ sung có 22 bảng vật lý. 13 bảng lõi:
 `nguoi_dung`, `khu_vuc`, `linh_kien`, `cau_hinh`, `canh_bao_gia`,
 `gia_thi_truong`, `hoi_thoai_tin_nhan`, `ket_qua_quet`, `thong_bao`,
 `yeu_cau_ho_tro`, `vi_du_tu_van_ai`, `tham_khao_linh_kien_ai` và
 `du_lieu_huan_luyen_ai`.
+
+Chín bảng marketplace là `tin_dang`, `anh_tin_dang`, `de_nghi`,
+`tin_nhan_trao_doi`, `noi_dung_cong_dong`, `tuong_tac`, `bao_cao_noi_dung`,
+`nhat_ky_dieu_phoi` và `chia_se_cau_hinh`. Cột `vai_tro` và `gioi_thieu` được
+thêm vào `nguoi_dung`.
 
 `gia_thi_truong` gộp giá hiện tại với lịch sử; `hoi_thoai_tin_nhan` gộp dòng
 hội thoại với tin nhắn; `ket_qua_quet.ung_vien_json` lưu ứng viên cùng lượt quét;
@@ -205,6 +238,25 @@ cách lặp an toàn; API không tự đổi cấu trúc database.
 
 `migrate-json-to-sql.js`, `migrate_from_json.js` và `migrate_to_tables.js` là
 các migration cũ, không dùng với runtime hiện tại.
+
+## Website Chợ PC
+
+Frontend React/TypeScript ở `web_cua_hang/` dùng cookie phiên HttpOnly và gọi
+cùng REST API; không kết nối SQL/LM Studio trực tiếp. Từ thư mục website:
+
+```powershell
+npm ci
+npm run typecheck
+npm run build
+```
+
+`npm start` phục vụ bản build ở `http://localhost:3000/`. Khi phát triển giao
+diện, `npm run dev -- --host 0.0.0.0` mở Vite ở cổng 5173 và proxy `/api` तथा
+`/media` tới backend. Chi tiết luồng chức năng ở `../web_cua_hang/README.md`.
+
+Tài khoản mới mặc định có vai trò `member`. Người quản trị phải cấp vai trò
+`moderator` trực tiếp theo chính sách SQL của dự án trước khi tài khoản có thể
+vào hàng đợi kiểm duyệt; không có tài khoản điều phối hoặc mật khẩu mặc định.
 
 Kiểm tra kết nối:
 

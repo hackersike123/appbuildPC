@@ -10,7 +10,9 @@ function createMockResponse() {
   return {
     statusCode: null,
     body: null,
+    headers: {},
     writableEnded: false,
+    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
     writeHead(status) {
       this.statusCode = status;
     },
@@ -46,6 +48,7 @@ function context(path, body, user) {
 test('registration stores a salted password hash and never returns it', async (t) => {
   let createdUser;
   mockMethod(t, sqlModels, 'findUserByEmail', async () => null);
+  mockMethod(t, sqlModels, 'listAreas', async () => [{ id: 'hcm', name: 'TP. Hồ Chí Minh' }]);
   mockMethod(t, sqlModels, 'createUser', async (user) => {
     createdUser = user;
     return user;
@@ -67,6 +70,7 @@ test('registration stores a salted password hash and never returns it', async (t
     needsRehash: false
   });
   assert.equal('passwordHash' in request.res.body.user, false);
+  assert.match(request.res.headers['set-cookie'], /^pcbuild_session=/);
 });
 
 test('login upgrades a valid legacy SHA-256 hash to scrypt', async (t) => {

@@ -63,7 +63,7 @@ test('health and OpenAPI work while debug headers require authentication', async
   assert.equal(debugHeaders.status, 401);
   assert.deepEqual(await debugHeaders.json(), {
     error: 'UNAUTHORIZED',
-    message: 'Bearer token is required.'
+    message: 'Vui lòng đăng nhập để tiếp tục.'
   });
 });
 

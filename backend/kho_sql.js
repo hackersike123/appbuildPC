@@ -6,6 +6,7 @@ const alerts = require('./kho_sql/canh_bao_gia');
 const activity = require('./kho_sql/hoat_dong_nguoi_dung');
 const market = require('./kho_sql/thi_truong');
 const aiData = require('./kho_sql/ai_du_lieu');
+const marketplace = require('./kho_sql/cho_pc');
 
 module.exports = {
   ...users,
@@ -16,4 +17,5 @@ module.exports = {
   ...activity,
   ...market,
   ...aiData,
+  ...marketplace,
 };

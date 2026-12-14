@@ -3,6 +3,28 @@ const path = require('node:path');
 const { send, sendHtml } = require('../dich_vu/http');
 const { auth } = require('../dich_vu/tai_khoan');
 
+const storefrontRoot = path.resolve(__dirname, '..', '..', 'web_cua_hang', 'dist');
+const staticTypes = new Map([
+  ['.html', 'text/html; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'],
+  ['.css', 'text/css; charset=utf-8'], ['.svg', 'image/svg+xml'], ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'], ['.webp', 'image/webp'], ['.woff2', 'font/woff2'],
+]);
+
+function serveStorefront(req, res, url) {
+  if (!['GET', 'HEAD'].includes(req.method) || url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) return false;
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); } catch { return false; }
+  const requested = path.resolve(storefrontRoot, `.${pathname}`);
+  if (!requested.startsWith(`${storefrontRoot}${path.sep}`) && requested !== storefrontRoot) return false;
+  const filePath = path.extname(requested) ? requested : path.join(storefrontRoot, 'index.html');
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return false;
+  const type = staticTypes.get(path.extname(filePath).toLowerCase()) || 'application/octet-stream';
+  res.writeHead(200, { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': path.extname(filePath) ? 'public, max-age=3600' : 'no-cache' });
+  if (req.method === 'HEAD') { res.end(); return true; }
+  fs.createReadStream(filePath).pipe(res);
+  return true;
+}
+
 module.exports = async function handleSystemRoutes(context) {
   const { req, res, method, url, parts, body, user, id } = context;
   if (method === 'OPTIONS') return send(res, 204, {});
@@ -14,6 +36,7 @@ module.exports = async function handleSystemRoutes(context) {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'access-control-allow-origin': '*' });
     return res.end(`<!doctype html><html><head><title>PCBuild API</title><link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"></head><body><div id="swagger-ui"></div><script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script><script>SwaggerUIBundle({url:'/openapi.json',dom_id:'#swagger-ui'});</script></body></html>`);
   }
+  if (serveStorefront(req, res, url)) return;
   if (method === 'GET' && url.pathname === '/reset-password') {
     const token = JSON.stringify(url.searchParams.get('token') || '');
     return sendHtml(res, 200, `<!doctype html>

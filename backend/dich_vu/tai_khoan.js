@@ -114,16 +114,38 @@ function verifyAccessToken(token) {
 
 async function auth(req) {
   const header = String(req.headers.authorization || '');
-  if (!header.startsWith('Bearer ')) return null;
-  const claims = verifyAccessToken(header.slice(7));
+  const bearer = header.startsWith('Bearer ') ? header.slice(7) : '';
+  const cookieValue = String(req.headers.cookie || '')
+    .split(';')
+    .map((entry) => entry.trim())
+    .find((entry) => entry.startsWith('pcbuild_session='))
+    ?.slice('pcbuild_session='.length);
+  const token = bearer || cookieValue;
+  if (!token) return null;
+  if (!bearer && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    const origin = req.headers.origin;
+    const host = req.headers.host;
+    if (!origin || !host) return null;
+    try {
+      if (new URL(origin).host !== host) return null;
+    } catch {
+      return null;
+    }
+  }
+  const claims = verifyAccessToken(token);
   if (!claims) return null;
   // Load user from DB
   return await sqlModels.findUserById(claims.sub);
 }
+function sessionCookie(token, req, clear = false) {
+  const forwarded = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const secure = forwarded === 'https' || Boolean(req.socket?.encrypted);
+  return `pcbuild_session=${clear ? '' : encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}${clear ? '; Max-Age=0' : `; Max-Age=${JWT_EXPIRES_IN}`}`;
+}
 async function requireAuth(req, res) {
   const user = await auth(req);
   if (!user) {
-    send(res, 401, { error: 'UNAUTHORIZED', message: 'Bearer token is required.' });
+    send(res, 401, { error: 'UNAUTHORIZED', message: 'Vui lòng đăng nhập để tiếp tục.' });
     return null;
   }
   return user;
@@ -187,4 +209,5 @@ module.exports = {
   resetUrlFor,
   sendPasswordResetEmail,
   JWT_EXPIRES_IN,
+  sessionCookie,
 };

@@ -32,6 +32,7 @@ backend/data.json
 backend/.env
 backend/login.json
 backend/node_modules/
+backend/storage/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/

@@ -1,6 +1,11 @@
 # Kế hoạch website marketplace, cộng đồng và PC Builder
 
-> **Trạng thái:** kế hoạch kiến trúc và chuẩn bị sản phẩm. Chưa thay đổi API, database hoặc runtime.
+> **Trạng thái:** roadmap ban đầu được viết trước khi triển khai. Tính đến
+> 2026-12-14, MVP website đã được tích hợp vào `web_cua_hang/`, backend và SQL.
+> Một số đề xuất cũ trong tài liệu này (SSR/Next.js, object storage ngoài SQL,
+> route và mô hình dữ liệu dự kiến) chưa khớp bản chạy hiện tại; xem
+> [`web_cua_hang/README.md`](../web_cua_hang/README.md) và
+> [`backend/README.md`](../backend/README.md) để biết cách vận hành thực tế.
 
 ## Tầm nhìn
 

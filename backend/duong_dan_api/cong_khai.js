@@ -10,9 +10,12 @@ module.exports = async function handlePublicRoutes(context) {
     const email = String(body.email || '').trim().toLowerCase();
     const name = String(body.name || '').trim();
     const password = String(body.password || '');
-    if (!email || !email.includes('@') || name.length < 2 || password.length < 8) {
-      return send(res, 422, { error: 'INVALID_ACCOUNT', message: 'Vui lòng nhập họ tên, email hợp lệ và mật khẩu tối thiểu 8 ký tự.' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255 || name.length < 2 || name.length > 100 || password.length < 8 || password.length > 128) {
+      return send(res, 422, { error: 'INVALID_ACCOUNT', message: 'Vui lòng nhập họ tên từ 2 đến 100 ký tự, email hợp lệ và mật khẩu từ 8 đến 128 ký tự.' });
     }
+    const areaId = String(body.areaId || 'hcm');
+    const areas = await sqlModels.listAreas();
+    if (!areas.some((area) => area.id === areaId)) return send(res, 422, { error: 'INVALID_AREA', message: 'Khu vực không hợp lệ.' });
     // Check for existing email
     const existing = await sqlModels.findUserByEmail(email);
     if (existing) {
@@ -22,8 +25,10 @@ module.exports = async function handlePublicRoutes(context) {
       id: id('user'),
       name,
       email,
-      areaId: body.areaId || 'hcm',
+      areaId,
       preferences: { pricePreference: true, priceNotifications: true },
+      role: 'member',
+      bio: '',
       passwordHash: await accountAuth.hashPassword(password)
     };
     await sqlModels.createUser(user);
@@ -35,7 +40,9 @@ module.exports = async function handlePublicRoutes(context) {
       targetPrice: 0,
       areaId: user.areaId
     }).catch(()=>{}); // ignore if not needed
-    return send(res, 201, { user: accountAuth.publicUser(user) });
+    const accessToken = accountAuth.createAccessToken(user);
+    res.setHeader('set-cookie', accountAuth.sessionCookie(accessToken, req));
+    return send(res, 201, { accessToken, tokenType: 'Bearer', expiresIn: accountAuth.JWT_EXPIRES_IN, user: accountAuth.publicUser(user) });
 
 
   }
@@ -48,7 +55,13 @@ module.exports = async function handlePublicRoutes(context) {
       user.passwordHash = await accountAuth.hashPassword(body.password || '');
       await sqlModels.updateUserPassword(user.id, user.passwordHash);
     }
-    return send(res, 200, { accessToken: accountAuth.createAccessToken(user), tokenType: 'Bearer', expiresIn: accountAuth.JWT_EXPIRES_IN, user: accountAuth.publicUser(user) });
+    const accessToken = accountAuth.createAccessToken(user);
+    res.setHeader('set-cookie', accountAuth.sessionCookie(accessToken, req));
+    return send(res, 200, { accessToken, tokenType: 'Bearer', expiresIn: accountAuth.JWT_EXPIRES_IN, user: accountAuth.publicUser(user) });
+  }
+  if (method === 'POST' && parts.join('/') === 'api/v1/auth/logout') {
+    res.setHeader('set-cookie', accountAuth.sessionCookie('', req, true));
+    return send(res, 200, { ok: true });
   }
   if (method === 'POST' && parts.join('/') === 'api/v1/auth/forgot-password') {
     const email = String(body.email || '').trim().toLowerCase();

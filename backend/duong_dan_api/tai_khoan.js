@@ -23,10 +23,12 @@ module.exports = async function handleAccountRoutes(context) {
   if (method === 'PUT' && parts.join('/') === 'api/v1/auth/me') {
     const name = body.name === undefined ? user.name : String(body.name).trim();
     const areaId = body.areaId === undefined ? user.areaId : String(body.areaId);
+    const bio = body.bio === undefined ? String(user.bio || '') : String(body.bio).trim();
     if (name.length < 2) return send(res, 422, { error: 'INVALID_NAME', message: 'Tên người dùng tối thiểu 2 ký tự.' });
+    if (bio.length > 500) return send(res, 422, { error: 'INVALID_BIO', message: 'Giới thiệu tối đa 500 ký tự.' });
     const areas = await sqlModels.listAreas();
     if (!areas.some((area) => area.id === areaId)) return send(res, 422, { error: 'INVALID_AREA', message: 'Khu vực không hợp lệ.' });
-    const fields = { name, areaId };
+    const fields = { name, areaId, bio };
     if (body.preferences && typeof body.preferences === 'object') {
       let currentPreferences = user.preferences || {};
       if (typeof currentPreferences === 'string') {

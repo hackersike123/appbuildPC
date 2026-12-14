@@ -127,7 +127,20 @@ void main() {
     expect(find.text('ASUS Dual GeForce RTX 4060 OC 8GB'), findsNothing);
   });
 
-  testWidgets('validates login and opens the demo home', (tester) async {
+  testWidgets('requires an eight-character password before login', (
+    tester,
+  ) async {
+    var requests = 0;
+    ApiClient.instance.setClientFactoryForTesting(
+      () => MockClient((_) async {
+        requests++;
+        return http.Response('{}', 200);
+      }),
+    );
+    addTearDown(() {
+      ApiClient.instance.setClientFactoryForTesting(() => http.Client());
+      ApiClient.instance.logout();
+    });
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.tap(find.text('Đăng nhập'));
     await tester.pump();
@@ -140,6 +153,7 @@ void main() {
     await tester.tap(find.text('Đăng nhập'));
     await tester.pumpAndSettle();
     expect(find.text('Xin chào, Minh 👋'), findsNothing);
+    expect(requests, 0);
   });
 
   testWidgets('forgot-password closes the dialog after an accepted request', (

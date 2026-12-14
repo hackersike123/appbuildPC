@@ -1,7 +1,7 @@
 # PCBuild
 
-Ứng dụng Flutter cho Web và Android để xây cấu hình PC, xem giá theo khu vực,
-kiểm tra tương thích, lưu build theo tài khoản, quét linh kiện và hỏi trợ lý PC.
+PCBuild gồm ứng dụng Flutter cho Web/Android và website React cho Chợ PC, cộng
+đồng, hộp thư và chia sẻ cấu hình. Backend Node.js phục vụ cả hai giao diện.
 
 ## Kiến trúc
 
@@ -12,6 +12,8 @@ Flutter Web / Android
 Node.js API :3000 ------> SQL Server từ xa
         |
         +---------------> LM Studio (chat, scan, AI Build fallback)
+        |
+        +---------------> React storefront (static build served by API)
 ```
 
 - Flutter gọi API Node.js; client không kết nối trực tiếp tới SQL hoặc model AI.
@@ -25,13 +27,21 @@ Node.js API :3000 ------> SQL Server từ xa
   LM Studio chọn phương án dự phòng từ catalog SQL rút gọn.
 - Model tự huấn luyện không được nạp hoặc gọi trong app/backend hiện tại; adapter
   và tập train được giữ lại để huấn luyện sau này trên phần cứng phù hợp.
+- Website React trong `web_cua_hang/` dùng cùng API/SQL và không lưu phiên đăng
+  nhập trong `localStorage`.
 
 ## Cấu trúc SQL
 
-Database dùng 13 bảng vật lý với tên và cột tiếng Việt không dấu: `nguoi_dung`,
+Database PCBuild dùng 22 bảng vật lý sau khi cài phần bổ sung Chợ PC. 13 bảng
+cốt lõi gồm `nguoi_dung`,
 `khu_vuc`, `linh_kien`, `cau_hinh`, `canh_bao_gia`, `gia_thi_truong`,
 `hoi_thoai_tin_nhan`, `ket_qua_quet`, `thong_bao`, `yeu_cau_ho_tro`,
 `vi_du_tu_van_ai`, `tham_khao_linh_kien_ai` và `du_lieu_huan_luyen_ai`.
+
+Chín bảng bổ sung là `tin_dang`, `anh_tin_dang`, `de_nghi`,
+`tin_nhan_trao_doi`, `noi_dung_cong_dong`, `tuong_tac`, `bao_cao_noi_dung`,
+`nhat_ky_dieu_phoi` và `chia_se_cau_hinh`. Phần bổ sung thêm vai trò và giới
+thiệu hồ sơ người dùng, còn lại giữ nguyên dữ liệu PCBuild hiện có.
 
 `gia_thi_truong` lưu cả giá hiện tại lẫn lịch sử; `hoi_thoai_tin_nhan` lưu dòng
 hội thoại và tin nhắn; `ket_qua_quet.ung_vien_json` giữ danh sách ứng viên ngay
@@ -57,12 +67,18 @@ vật lý bổ sung.
   trực quan. Có thể quản lý cảnh báo giá.
 - Lưu lịch sử quét vào SQL; linh kiện nhận diện được có thể tạo build nháp.
 - Hoạt ảnh mô hình lắp ráp PC theo linh kiện đã chọn.
+- Chợ linh kiện: đăng tin có ảnh, tìm/lọc, lưu tin, gửi đề nghị và trao đổi tin
+  nhắn; chấp nhận đề nghị không tạo đơn hàng hoặc thanh toán.
+- Cộng đồng có bài viết, bình luận, báo cáo vi phạm và hàng đợi điều phối.
+- Trang tài khoản quản lý hồ sơ, tin đăng, hội thoại, cấu hình PC và liên kết
+  chia sẻ snapshot có thể thu hồi.
 
 ## Yêu cầu
 
 - Windows, Flutter stable, Dart và Android SDK nếu chạy Android.
 - Chrome/Edge nếu chạy Web.
 - Node.js 20+ và dependencies trong `backend/node_modules`.
+- Node.js 22+ và npm cho website trong `web_cua_hang/`.
 - LM Studio với model đã tải và Local Server khớp `backend/.env` để chạy các tác vụ AI.
 - Python 3.11 và môi trường `.venv-ai-training` chỉ cần nếu train/eval local.
 - Huấn luyện có notebook riêng cho Google Colab; cần đăng nhập Google, bật GPU
@@ -82,6 +98,11 @@ flutter pub get
 ```powershell
 cd backend
 npm install
+```
+
+```powershell
+cd web_cua_hang
+npm ci
 ```
 
 Tạo `backend/.env` từ [backend/.env.example](./backend/.env.example), rồi điền
@@ -120,7 +141,20 @@ API docs: <http://localhost:3000/docs> · OpenAPI:
 <http://localhost:3000/openapi.json>
 
 SQL Server là máy chủ từ xa nên không cần bật dịch vụ SQL cục bộ. API kiểm tra
-schema đã sẵn sàng rồi mới mở cổng; API không tự tạo bảng khi khởi động.
+schema đã sẵn sàng rồi mới mở cổng; API không tự tạo hoặc đổi bảng khi khởi
+động. Nó có bước ghi lặp an toàn để thêm ví dụ AI đã duyệt và cập nhật khuyến
+nghị PSU của một số GPU trong catalog SQL.
+
+Website cần schema marketplace bổ sung. Với database đã có schema PCBuild cốt
+lõi, chạy migration bổ sung một lần sau khi xác nhận đúng database đích:
+
+```powershell
+cd backend
+npm run migrate:marketplace -- --target=<TEN_DATABASE_TREN_MSSQL>
+```
+
+Migration chỉ thêm hai cột hồ sơ và chín bảng Chợ PC/cộng đồng; không chuyển
+hoặc xóa dữ liệu catalog hay tài khoản hiện có.
 
 Với database PCBuild cũ, dừng backend rồi nâng cấp một lần bằng lệnh dưới đây.
 Script xác nhận đúng `PCBuildLocal`, đối chiếu số dòng trong transaction và giữ
@@ -174,6 +208,20 @@ flutter run -d <emulator-id> --dart-define=API_BASE_URL=http://10.0.2.2:3000
 `http://<IP-may-tinh>:3000`, hoặc URL HTTPS của tunnel. Không dùng `localhost`
 trên điện thoại; cần cho phép kết nối qua firewall nếu dùng LAN. Backend gọi
 model qua endpoint `LM_STUDIO_URL` trong cấu hình backend.
+
+## Chạy website Chợ PC
+
+Chạy chế độ phát triển với proxy REST tới backend:
+
+```powershell
+cd web_cua_hang
+npm run dev -- --host 0.0.0.0
+```
+
+Vite mở ở `http://localhost:5173`; API và ảnh được chuyển tiếp tới cổng 3000.
+Để tạo bản phát hành, chạy `npm ci`, `npm run typecheck`, `npm run build`.
+Backend phục vụ `web_cua_hang/dist` tại `/`, nên demo chung không cần máy chủ
+website riêng.
 
 ## Dữ liệu và giới hạn AI
 
@@ -242,12 +290,12 @@ flutter run -d chrome --dart-define=API_BASE_URL=https://<URL-backend-ngrok>
 hoặc địa chỉ LAN. Dừng API bằng `Ctrl+C`; dừng ngrok bằng `Ctrl+C` trong cửa sổ
 tunnel. Không ghi URL tunnel hoặc nội dung YAML vào mã nguồn.
 
-## Kế hoạch mở rộng marketplace và cộng đồng
+## Thiết kế marketplace và cộng đồng
 
-Kiến trúc, MVP, API và các giai đoạn triển khai website mua bán/trao đổi/build PC
-được ghi trong [docs/marketplace-community-roadmap.md](./docs/marketplace-community-roadmap.md).
-Brief tiếng Việt để tạo giao diện trong Figma ở
-[docs/figma-marketplace-brief.txt](./docs/figma-marketplace-brief.txt).
+Hướng dẫn website hiện tại ở [web_cua_hang/README.md](./web_cua_hang/README.md).
+Roadmap và quyết định kiến trúc được lưu ở
+[docs/marketplace-community-roadmap.md](./docs/marketplace-community-roadmap.md).
+Brief giao diện tiếng Việt ở [docs/figma-marketplace-brief.txt](./docs/figma-marketplace-brief.txt).
 
 ## Kiểm tra và build
 
@@ -265,9 +313,15 @@ cd backend
 npm test
 node --check server.js
 npm run test:sql-integration
+npm run test:marketplace-integration
 ```
 
-Kết quả kiểm tra trên máy demo ngày 2026-12-05 (Flutter 3.47.2):
+Website: `npm run typecheck` và `npm run build` trong `web_cua_hang/`.
+Lượt kiểm tra hiện tại đạt backend 53/53, Flutter 23/23, `flutter analyze` sạch,
+website typecheck/build và tích hợp marketplace trực tiếp với SQL/API. Tích hợp
+dùng tài khoản kiểm thử `.invalid` rồi dọn dữ liệu sau lượt chạy.
+
+Kết quả kiểm tra trước đây trên máy demo ngày 2026-12-05 (Flutter 3.47.2):
 
 - `flutter analyze`: không có lỗi hoặc cảnh báo.
 - `flutter test`: đạt 23/23.
@@ -316,6 +370,8 @@ backend/dich_vu/                      Tài khoản/bảo mật, AI, tương thí
 backend/kho_sql.js                    Điểm gom các thao tác SQL
 backend/kho_sql/                      Truy vấn SQL theo tài khoản/giá/build/hoạt động
 backend/kiem_thu/                     Kiểm thử tự động backend
+web_cua_hang/                         Website React/TypeScript Chợ PC và cộng đồng
+backend/marketplace-schema.sql        Schema bổ sung cho Chợ PC và cộng đồng
 training/                             Notebook và công cụ huấn luyện ngoại tuyến
 android/, ios/, web/, windows/...     Thư mục nền tảng do Flutter/SDK yêu cầu
 ```
