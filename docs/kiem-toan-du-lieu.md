@@ -4,8 +4,9 @@
 
 **Cơ sở dữ liệu:** `PCBuildLocal` trên SQL Server `sql2025`
 
-**Phạm vi:** quyền SQL, cấu trúc compact, tính toàn vẹn dữ liệu, corpus AI và
-catalog 17 linh kiện. Không đọc hoặc ghi thông tin tài khoản thật ra log/tài liệu.
+**Phạm vi:** quyền SQL, cấu trúc compact, tính toàn vẹn dữ liệu, tương thích
+build đã lưu, corpus AI và catalog 17 linh kiện. Không đọc hoặc ghi thông tin
+tài khoản thật ra log/tài liệu.
 
 ## Kết quả quyền truy cập và backup
 
@@ -55,6 +56,14 @@ Các hàng người dùng được kiểm tra về khóa và định dạng, kh�
 nguồn chuẩn để xác minh sự thật bên ngoài. Nội dung riêng của tài khoản không
 được đưa vào báo cáo.
 
+Kiểm tra chỉ đọc cả 16 build đã lưu bằng cùng hàm tương thích của backend và
+catalog SQL: 0 JSON/shape lỗi, 0 mã linh kiện thiếu hoặc sai loại trong 46 linh
+kiện đã chọn, 0 cấu hình không tương thích và 0 cảnh báo. Có 4 cấu hình đủ dữ
+liệu để kết luận tương thích; 11 cấu hình còn dưới 6 loại linh kiện nên ở trạng
+thái `partial`, 1 cấu hình khác đã chọn từ 6 loại nhưng chưa có tản nhiệt nên
+tiêu chí `COOLER_SOCKET` chưa kiểm tra được. `partial` không được tính là đã xác
+nhận tương thích toàn bộ.
+
 ## Corpus tham khảo và SFT
 
 - Tái chạy kiểm tra manifest và so hash từng dòng: 45.525/45.525 bản ghi tham
@@ -70,6 +79,12 @@ nguồn chuẩn để xác minh sự thật bên ngoài. Nội dung riêng của
   về GitHub/dataset, 97 URL còn lại trỏ tới Newegg hoặc trang hãng. Đây là nguồn
   provenance, không phải xác nhận live cho từng linh kiện. Việc đối chiếu hãng
   và cửa hàng hiện tại trong báo cáo áp dụng riêng cho 17 sản phẩm catalog.
+- README upstream mô tả `docyx/pc-part-dataset` là dữ liệu được scrape từ
+  PCPartPicker, có 66.778 mục và lần cập nhật cuối 23/07/2025. SQL giữ snapshot
+  đã ghim cùng ngày, lọc còn 45.428 dòng; URL provenance ở các dòng này trỏ về
+  repository, không phải trang hãng riêng cho từng mặt hàng. Vì vậy đây là dữ
+  liệu lịch sử, không có cơ sở để coi giá trị từng dòng là thông tin hiện hành
+  ngoài thị trường. [README nguồn](https://github.com/docyx/pc-part-dataset#readme).
 - Kiểm tra HEAD ngày 15/12/2026 cho đủ 97 URL trong nhóm iBlessi: 33 trang hãng
   trả HTTP 200; 56 URL Newegg và 7 URL G.Skill bị HTTP 403; 1 URL `pg.asrock.com`
   lỗi HTTP/2. 403 có thể do chống bot, không chứng minh URL/sản phẩm đã mất.
