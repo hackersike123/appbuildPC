@@ -31,7 +31,7 @@ const REFERENCES = [
   { id: 'psu-750', price: 2590000, url: 'https://baoanpc.com/psu-nguon-may-tinh/nguon-may-tinh-cooler-master-mwe-gold-750-v2-750w-80-plus-gold-mau-den-full-modular-pv405.html', availability: 'available', match: 'exact' },
   { id: 'psu-650', price: null, url: 'https://cellphones.com.vn/nguon-may-tinh-corsair-rm650e.html', availability: 'out_of_stock', match: 'variant_uncertain' },
   { id: 'ram-16-ddr5', price: 5790000, url: 'https://lephung.vn/san-pham/ram-5-corsair-16gb-5200-cmk-c40', availability: 'contact', match: 'exact' },
-  { id: 'ram-32-ddr5', price: 14509000, url: 'https://trivietpc.vn/ram-desktop-kingston-fury-beast-32gb-ddr5-kf556c40bbk2-32/', availability: 'available', match: 'exact' },
+  { id: 'ram-32-ddr5', price: 13959000, catalogPrice: 13959000, url: 'https://trivietpc.vn/ram-desktop-kingston-fury-beast-32gb-ddr5-kf556c40bbk2-32/', availability: 'available', match: 'exact' },
   { id: 'ssd-nv2', price: 1600000, url: 'https://techspace.vn/o-cung-ssd-kingston-nv2-1tb-pcie-4-0-x4', availability: 'available', match: 'exact' },
   { id: 'ssd-sn770', price: 2190000, url: 'https://gearvn.com/products/ssd-wd-black-sn770-1tb-m-2-nvme-pcie-gen4', availability: 'unknown', match: 'exact' },
 ];
@@ -164,11 +164,12 @@ async function apply(pool) {
       const result = await transaction.request()
         .input('id', sql.NVarChar(32), item.id)
         .input('price', sql.BigInt, item.price)
+        .input('catalogPrice', sql.BigInt, item.catalogPrice ?? null)
         .input('url', sql.NVarChar(1000), item.url)
         .input('availability', sql.NVarChar(16), item.availability)
         .input('match', sql.NVarChar(24), item.match)
         .input('checkedOn', sql.NVarChar(10), CHECKED_ON)
-        .query(`UPDATE dbo.linh_kien SET gia_tham_khao_ban_le=@price, url_tham_khao_ban_le=@url,
+        .query(`UPDATE dbo.linh_kien SET gia=COALESCE(@catalogPrice,gia), gia_tham_khao_ban_le=@price, url_tham_khao_ban_le=@url,
                   ngay_kiem_tra_tham_khao_ban_le=CONVERT(date,@checkedOn,23),
                   tinh_trang_tham_khao_ban_le=@availability, do_khop_tham_khao_ban_le=@match
                 WHERE ma_linh_kien=@id; SELECT @@ROWCOUNT AS rowsAffected;`);
@@ -185,6 +186,13 @@ async function apply(pool) {
     const counts = verified.recordset[0];
     if (Number(counts.productCount) !== REFERENCES.length || Number(counts.referencedProducts) !== REFERENCES.length || Number(counts.physicalTables) !== 13 || Number(counts.views) !== 30) {
       throw new Error('Kiểm tra trong transaction không khớp; rollback migration.');
+    }
+    const priceAlignment = await transaction.request().query(`
+      SELECT COUNT(*) AS mismatches FROM dbo.products
+      WHERE retailReferencePrice IS NOT NULL AND price <> retailReferencePrice;
+    `);
+    if (Number(priceAlignment.recordset[0]?.mismatches) !== 0) {
+      throw new Error('Giá estimate chưa khớp báo giá có nguồn; rollback migration.');
     }
     await transaction.commit();
   } catch (error) {

@@ -135,7 +135,7 @@ liên hệ hoặc chưa xác nhận tồn kho vẫn được giữ trạng thái
 | `psu-750` | 2.590.000đ | [Bảo An PC: MWE Gold 750 V2 2.590.000đ](https://baoanpc.com/psu-nguon-may-tinh/nguon-may-tinh-cooler-master-mwe-gold-750-v2-750w-80-plus-gold-mau-den-full-modular-pv405.html) | Đúng V2 full modular; trang ghi còn hàng và bảo hành 60 tháng; tên/estimate SQL đã làm rõ theo biến thể. |
 | `psu-650` | 1.790.000đ | [CellphoneS: Corsair RM650e](https://cellphones.com.vn/nguon-may-tinh-corsair-rm650e.html) | Trang báo hết hàng, không có giá; giữ estimate cũ và không coi đó là giá hiện hành. |
 | `ram-16-ddr5` | 5.790.000đ | [Lê Phụng: Corsair CMK16GX5M1B5200C40](https://lephung.vn/san-pham/ram-5-corsair-16gb-5200-cmk-c40) | Đúng 1×16GB DDR5-5200 CL40; trang cập nhật 15/12/2026 nhưng yêu cầu liên hệ kiểm tra hàng. SQL đã ghi SKU và estimate theo giá niêm yết. |
-| `ram-32-ddr5` | 14.509.000đ | [Trí Việt: Kingston KF556C40BBK2-32](https://trivietpc.vn/ram-desktop-kingston-fury-beast-32gb-ddr5-kf556c40bbk2-32/) | Đúng kit 2×16GB DDR5-5600 CL40, trang ghi còn hàng; SQL đã ghi SKU và estimate theo giá niêm yết. |
+| `ram-32-ddr5` | 13.959.000đ | [Trí Việt: Kingston KF556C40BBK2-32](https://trivietpc.vn/ram-desktop-kingston-fury-beast-32gb-ddr5-kf556c40bbk2-32/) | Đối chiếu lại trực tiếp ngày 15/12/2026: đúng kit 2×16GB DDR5-5600 CL40, giá 13.959.000đ và có sẵn tại Hà Nội. Giảm estimate và báo giá SQL 550.000đ so với lần kiểm tra trước. |
 | `ssd-nv2` | 1.600.000đ | [TechSpace: NV2 1TB 1.600.000đ](https://techspace.vn/o-cung-ssd-kingston-nv2-1tb-pcie-4-0-x4) | Đúng NV2 1TB, trang ghi còn hàng; estimate SQL đã cập nhật. |
 | `ssd-sn770` | 2.190.000đ | [GEARVN: SN770 1TB 2.190.000đ](https://gearvn.com/products/ssd-wd-black-sn770-1tb-m-2-nvme-pcie-gen4) | Trang hiện ghi đúng model 1 TB và giá 2.190.000đ; estimate đã căn theo báo giá. Tồn kho vẫn `unknown` vì trang không xác nhận rõ. |
 
@@ -163,6 +163,17 @@ quyền cho tài khoản runtime. Backup cuối sau migration
 `PCBuildLocal_audit_complete_20261214T182802.932Z.bak` qua
 `RESTORE VERIFYONLY WITH CHECKSUM`; `DBCC CHECKDB` và kiểm tra constraint chạy
 lại sau backup đều không báo lỗi.
+
+Đối chiếu lại trực tiếp trang Trí Việt ngày 15/12 cho đúng SKU
+`KF556C40BBK2-32` cho thấy giá mới 13.959.000đ, có sẵn tại Hà Nội. Đã sửa cả
+giá estimate `dbo.linh_kien.gia` và báo giá nguồn từ 14.509.000đ; API runtime
+đọc lại cả hai trường ở mức 13.959.000đ. Migration kiểm tra không còn estimate
+lệch báo giá trong 16 sản phẩm có giá nguồn. `DBCC CHECKDB` và
+`DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS` sau cập nhật không báo lỗi; schema
+vẫn 13 bảng/30 view, 17 sản phẩm, 17 URL, 16 báo giá, 0 dòng market và 0 khóa
+ngoại/CHECK lỗi hoặc chưa tin cậy. Backup mới nhất sau cập nhật là
+`/var/opt/mssql/data/PCBuildLocal_final_retail_refresh_20261214T184220Z.bak`,
+`COPY_ONLY` có checksum và qua `RESTORE VERIFYONLY WITH CHECKSUM`.
 
 Ngày 15/12, file dữ liệu/nhật ký lúc bắt đầu là 200/264 MB; dung lượng đã dùng
 lần lượt khoảng 60/16 MB. Sau hai lần thu gọn có backup và checkpoint, file dữ
@@ -213,6 +224,11 @@ khóa hoặc thông tin xác thực vào kho mã.
   `npm run test:sql-integration` và `npm run test:marketplace-integration` qua.
   Tài khoản runtime đọc lại 17 sản phẩm; truy vấn đối chiếu xác nhận 17/17 URL
   có ngày đúng, 16/16 estimate có báo giá khớp giá niêm yết và metadata lưu đúng.
+- Sau khi đối chiếu lại giá kit Kingston, backend `npm test` tiếp tục qua 60/60;
+  `migrate:retail-references --dry-run` xác nhận target, 13 bảng, 30 view và 17
+  sản phẩm. `test:sql-integration` đọc lại 45.525 reference, 2.000 mẫu SFT và 17
+  sản phẩm trên `PCBuildLocal`; API runtime trả 17 sản phẩm, 16 báo giá và 0
+  estimate lệch giá nguồn. Model bị stub trong lượt SQL integration này.
 - Các file backend thay đổi đã qua `node --check`. Migration đổi ngày ISO sang
   SQL `DATE` bằng style 23; bài kiểm thử khóa hành vi này cùng trạng thái AK400
   và nguồn/mức khớp SKU Gigabyte.
