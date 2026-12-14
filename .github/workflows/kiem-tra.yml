@@ -92,7 +92,17 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           flutter build web
-          flutter build apk --debug
+          for attempt in 1 2 3; do
+            if flutter build apk --debug; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            delay=$((attempt * 20))
+            echo "Gradle chưa tải xong thư viện; thử lại sau ${delay} giây."
+            sleep "$delay"
+          done
           flutter build linux
 
       - name: Build Windows
