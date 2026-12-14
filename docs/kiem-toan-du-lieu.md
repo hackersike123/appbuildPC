@@ -66,6 +66,10 @@ nguồn chuẩn để xác minh sự thật bên ngoài. Nội dung riêng của
   thông số còn đúng với phiên bản sản phẩm hoặc ngày hiện tại. Backend chỉ dùng
   bản ghi `reference` làm ngữ cảnh; catalog, giá và tương thích vận hành vẫn lấy
   từ SQL catalog.
+- Cả 45.525 dòng đều có URL nguồn; 45.428 URL của `docyx/pc-part-dataset` trỏ
+  về GitHub/dataset, 97 URL còn lại trỏ tới Newegg hoặc trang hãng. Đây là nguồn
+  provenance, không phải xác nhận live cho từng linh kiện. Việc đối chiếu hãng
+  và cửa hàng hiện tại trong báo cáo áp dụng riêng cho 17 sản phẩm catalog.
 - Đối chiếu chỉ đọc với tệp iBlessi tại commit
   [`3daf3d0d6d0bb90c54f94364980d2115a894aea9`](https://huggingface.co/datasets/iBlessi/pc-builder-parts-2026/resolve/3daf3d0d6d0bb90c54f94364980d2115a894aea9/pc-builder-parts.json):
   tệp có 126 mục, 125 mục qua điều kiện URL nguồn HTTP(S), 1 mục bị loại do thiếu
