@@ -22,6 +22,8 @@ Node.js API :3000 ------> SQL Server từ xa
 - Nếu một linh kiện chưa có giá khu vực trong `dbo.market`, app hiển thị giá
   catalog ước tính từ `dbo.products.price` với nhãn riêng. Giá ước tính không
   được dùng làm biến động, lịch sử hoặc cảnh báo giá thị trường.
+- Báo giá của một cửa hàng được lưu riêng với URL, ngày kiểm tra, tình trạng
+  hàng và mức khớp SKU. Báo giá đơn lẻ không thay cho giá thị trường khu vực.
 - Chat, tư vấn và nhận diện ảnh đều chạy trên LM Studio với prompt chuyên
   PCBUILD. AI Build dùng dữ liệu SQL; nếu không ghép được bằng luật tương thích,
   LM Studio chọn phương án dự phòng từ catalog SQL rút gọn.

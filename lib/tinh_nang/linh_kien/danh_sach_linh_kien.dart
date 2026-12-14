@@ -1,5 +1,36 @@
 part of '../../main.dart';
 
+String? retailReferenceSummary(Map<String, dynamic> item) {
+  final url = item['retailReferenceUrl']?.toString();
+  if (url == null || url.isEmpty) return null;
+  final quote = parseApiNumber(item['retailReferencePrice']);
+  final availability = switch (item['retailReferenceAvailability']?.toString()) {
+    'available' => 'trang ghi còn hàng',
+    'contact' => 'cần liên hệ kiểm tra',
+    'out_of_stock' => 'trang ghi hết hàng',
+    _ => 'chưa xác minh tồn kho',
+  };
+  final rawDate = item['retailReferenceCheckedOn']?.toString();
+  String? date;
+  if (rawDate != null && rawDate.length >= 10) {
+    final parts = rawDate.substring(0, 10).split('-');
+    if (parts.length == 3) date = '${parts[2]}/${parts[1]}/${parts[0]}';
+  }
+  final match = item['retailReferenceMatch'] == 'variant_uncertain'
+      ? 'biến thể chưa chốt'
+      : item['retailReferenceMatch'] == 'unverified'
+      ? 'chưa xác minh SKU'
+      : null;
+  final host = Uri.tryParse(url)?.host;
+  return [
+    'Báo giá tham khảo: ${quote == null ? 'chưa có giá' : formatVnd(quote)}',
+    availability,
+    ?(date == null ? null : 'kiểm tra $date'),
+    ?match,
+    ?host,
+  ].join(' · ');
+}
+
 class ProductListScreen extends StatefulWidget {
   const ProductListScreen({
     super.key,
@@ -60,6 +91,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
           id: id,
           powerW: (parseApiNumber(item['power']) ?? 0).toInt(),
           priceSource: item['priceSource']?.toString() ?? 'missing',
+          retailReferenceSummary: retailReferenceSummary(item),
         );
       }).toList();
     } catch (error) {

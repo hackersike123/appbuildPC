@@ -186,7 +186,7 @@ async function main() {
         await pool.request().input('id', sql.NVarChar(64), listingId).query("DELETE FROM dbo.tuong_tac WHERE ma_doi_tuong = @id; DELETE FROM dbo.anh_tin_dang WHERE ma_tin_dang = @id; DELETE FROM dbo.noi_dung WHERE ma_noi_dung = @id AND loai_noi_dung=N'listing'");
       }
       for (const userId of users) {
-        await pool.request().input('id', sql.NVarChar(64), userId).query("DELETE FROM dbo.tuong_tac WHERE ma_nguoi_dung = @id; DELETE FROM dbo.anh_tin_dang WHERE ma_nguoi_tai = @id; DELETE FROM dbo.bao_cao_noi_dung WHERE ma_nguoi_bao_cao = @id OR ma_dieu_phoi_vien = @id; DELETE FROM dbo.users WHERE id = @id");
+        await pool.request().input('id', sql.NVarChar(64), userId).query("DELETE FROM dbo.tuong_tac WHERE ma_nguoi_dung = @id; DELETE FROM dbo.anh_tin_dang WHERE ma_nguoi_tai = @id; DELETE FROM dbo.bao_cao_noi_dung WHERE ma_nguoi_bao_cao = @id OR ma_dieu_phoi_vien = @id; DELETE FROM dbo.nguoi_dung WHERE ma_nguoi_dung = @id");
       }
     } catch (error) {
       if (passed) throw error;

@@ -203,6 +203,39 @@ chia sẻ, tin nhắn đề nghị, ứng viên scan và lịch sử điều ph�
 buộc hợp lệ. Ảnh tin đăng giữ thành bảng riêng để quản lý file và thời hạn.
 ERD và kiểm kê dữ liệu nằm trong [docs/database.md](../docs/database.md).
 
+Giá catalog ước tính (`dbo.linh_kien.gia`) tách biệt với báo giá một cửa hàng.
+Năm cột `gia_tham_khao_ban_le`, `url_tham_khao_ban_le`,
+`ngay_kiem_tra_tham_khao_ban_le`, `tinh_trang_tham_khao_ban_le` và
+`do_khop_tham_khao_ban_le` nằm ngay trong `linh_kien`, không tạo bảng thứ 14.
+API trả cả hai giá trị; app ghi rõ tình trạng hàng, ngày kiểm tra và biến thể
+chưa chốt. Báo giá một cửa hàng không được chuyển vào `gia_thi_truong`.
+
+Chạy migration sau khi dừng API và tạo bản sao SQL `COPY_ONLY, CHECKSUM`. Tài
+khoản quản trị kiểm tra bản sao bằng `RESTORE VERIFYONLY ... WITH CHECKSUM`, rồi
+truyền đúng đường dẫn máy chủ vào `--verified-backup-path`:
+
+```powershell
+cd backend
+npm run migrate:retail-references -- --target=PCBuildLocal --dry-run
+npm run migrate:retail-references -- --target=PCBuildLocal --apply --verified-backup-path=/var/opt/mssql/data/<TEN_BAN_SAO_DA_XAC_MINH>.bak
+```
+
+API runtime dùng `pcbuild_runtime`, chỉ có quyền đọc dữ liệu, ghi các bảng
+nghiệp vụ và cập nhật một số cột nhãn/thông số do startup duy trì. Tài khoản
+`pcbuild_app` không thuộc `db_owner`, không được tạo/đổi schema, quản trị database
+hoặc tạo database trên server. Cấu hình quyền có dry-run và chỉ áp dụng rõ ràng:
+
+```powershell
+npm run configure:runtime-permissions -- --target=PCBuildLocal --dry-run
+npm run configure:runtime-permissions -- --target=PCBuildLocal --apply
+```
+
+Migration schema cần tài khoản DBA riêng; không cấp lại `db_owner` cho API để
+chạy migration. Trước lệnh `--apply`, thiết lập `MSSQL_USER` và
+`MSSQL_PASSWORD` của DBA chỉ trong phiên PowerShell hiện tại; giữ nguyên
+`backend/.env` với tài khoản runtime để script kiểm tra lại quyền sau khi đổi.
+Không ghi thông tin quản trị vào `backend/.env` hoặc Git.
+
 Để chuyển database `PCBuildLocal` đang dùng schema 22 bảng, hãy dừng API, chạy
 dry run, sau đó apply. Migration tạo backup `COPY_ONLY` có checksum, đối chiếu
 số dòng và tạm giữ nguồn dưới tiền tố `pcbuild_precompact_`. Chạy cleanup sau

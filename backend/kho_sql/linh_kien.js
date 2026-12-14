@@ -9,7 +9,9 @@ async function listProducts(filter = {}) {
            WHEN COALESCE(p.price, 0) > 0 THEN N'catalog_estimate'
            ELSE N'missing' END AS priceSource,
       p.power, p.socket, p.ram, p.form, p.length, p.gpuLength, p.watts,
-      p.recommendedPsuW, p.recommendedPsuSource
+      p.recommendedPsuW, p.recommendedPsuSource, p.retailReferencePrice,
+      p.retailReferenceUrl, p.retailReferenceCheckedOn, p.retailReferenceAvailability,
+      p.retailReferenceMatch
     FROM dbo.products p
     LEFT JOIN dbo.market m ON m.productId = p.id AND m.areaId = @areaId`;
   const conditions = [];
@@ -45,7 +47,9 @@ async function getProductById(id, areaId = 'hcm') {
                         WHEN COALESCE(p.price, 0) > 0 THEN N'catalog_estimate'
                         ELSE N'missing' END AS priceSource,
                    p.power, p.socket, p.ram, p.form, p.length, p.gpuLength, p.watts,
-                   p.recommendedPsuW, p.recommendedPsuSource
+                   p.recommendedPsuW, p.recommendedPsuSource, p.retailReferencePrice,
+                   p.retailReferenceUrl, p.retailReferenceCheckedOn, p.retailReferenceAvailability,
+                   p.retailReferenceMatch
             FROM dbo.products p
             LEFT JOIN dbo.market m ON m.productId = p.id AND m.areaId = @areaId
             WHERE p.id = @id`);

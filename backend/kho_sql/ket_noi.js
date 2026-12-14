@@ -95,6 +95,11 @@ async function ensureFeatureSchema() {
        OR COL_LENGTH(N'dbo.de_nghi', N'tin_nhan_json') IS NULL
        OR COL_LENGTH(N'dbo.bao_cao_noi_dung', N'lich_su_json') IS NULL
        OR COL_LENGTH(N'dbo.hoi_thoai_tin_nhan', N'loai_dong') IS NULL
+       OR COL_LENGTH(N'dbo.linh_kien', N'gia_tham_khao_ban_le') IS NULL
+       OR COL_LENGTH(N'dbo.linh_kien', N'url_tham_khao_ban_le') IS NULL
+       OR COL_LENGTH(N'dbo.linh_kien', N'ngay_kiem_tra_tham_khao_ban_le') IS NULL
+       OR COL_LENGTH(N'dbo.linh_kien', N'tinh_trang_tham_khao_ban_le') IS NULL
+       OR COL_LENGTH(N'dbo.linh_kien', N'do_khop_tham_khao_ban_le') IS NULL
        OR OBJECT_ID(N'dbo.tin_dang', N'V') IS NULL
        OR OBJECT_ID(N'dbo.anh_tin_dang', N'U') IS NULL
        OR OBJECT_ID(N'dbo.de_nghi', N'U') IS NULL
@@ -108,7 +113,7 @@ async function ensureFeatureSchema() {
        OR OBJECT_ID(N'dbo.thong_bao', N'V') IS NULL
        OR OBJECT_ID(N'dbo.yeu_cau_ho_tro', N'V') IS NULL
        OR OBJECT_ID(N'dbo.khu_vuc', N'V') IS NULL
-      THROW 51001, N'Thiếu schema PCBuild compact. Hãy chạy backend/migrate_compact_schema.js theo hướng dẫn.', 1;
+      THROW 51001, N'Thiếu schema PCBuild compact hoặc metadata giá bán lẻ. Hãy chạy migration backend theo hướng dẫn.', 1;
     IF OBJECT_ID(N'dbo.users', N'V') IS NULL OR OBJECT_ID(N'dbo.products', N'V') IS NULL
       THROW 51000, N'Thiếu các view tương thích API trong schema PCBuild.', 1;
   `);

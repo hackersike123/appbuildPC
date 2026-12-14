@@ -12,6 +12,7 @@ class Product {
     this.id = '',
     this.powerW = 0,
     this.priceSource = 'missing',
+    this.retailReferenceSummary,
   });
   final String name;
   final String price;
@@ -23,4 +24,5 @@ class Product {
   final String id;
   final int powerW;
   final String priceSource;
+  final String? retailReferenceSummary;
 }

@@ -30,7 +30,19 @@ CREATE TABLE dbo.linh_kien (
   chieu_dai_gpu_toi_da_mm INT NULL,
   cong_suat_w INT NULL,
   nguon_de_xuat_toi_thieu_w INT NULL,
-  tai_lieu_nguon NVARCHAR(500) NULL
+  tai_lieu_nguon NVARCHAR(500) NULL,
+  gia_tham_khao_ban_le BIGINT NULL,
+  url_tham_khao_ban_le NVARCHAR(1000) NULL,
+  ngay_kiem_tra_tham_khao_ban_le DATE NULL,
+  tinh_trang_tham_khao_ban_le NVARCHAR(16) NULL,
+  do_khop_tham_khao_ban_le NVARCHAR(24) NULL,
+  CONSTRAINT CK_linh_kien_retail_reference_price CHECK (gia_tham_khao_ban_le IS NULL OR gia_tham_khao_ban_le > 0),
+  CONSTRAINT CK_linh_kien_retail_reference_availability CHECK (tinh_trang_tham_khao_ban_le IS NULL OR tinh_trang_tham_khao_ban_le IN (N'available', N'contact', N'out_of_stock', N'unknown')),
+  CONSTRAINT CK_linh_kien_retail_reference_match CHECK (do_khop_tham_khao_ban_le IS NULL OR do_khop_tham_khao_ban_le IN (N'exact', N'variant_uncertain', N'unverified')),
+  CONSTRAINT CK_linh_kien_retail_reference_metadata CHECK (
+    (url_tham_khao_ban_le IS NULL AND ngay_kiem_tra_tham_khao_ban_le IS NULL AND tinh_trang_tham_khao_ban_le IS NULL AND do_khop_tham_khao_ban_le IS NULL AND gia_tham_khao_ban_le IS NULL)
+    OR (url_tham_khao_ban_le IS NOT NULL AND ngay_kiem_tra_tham_khao_ban_le IS NOT NULL AND tinh_trang_tham_khao_ban_le IS NOT NULL AND do_khop_tham_khao_ban_le IS NOT NULL)
+  )
 );
 GO
 
@@ -282,7 +294,7 @@ CREATE VIEW dbo.users AS SELECT ma_nguoi_dung AS id,ten AS name,email,ma_khu_vuc
 GO
 CREATE VIEW dbo.areas AS SELECT ma_khu_vuc AS id,ten_khu_vuc AS name FROM dbo.khu_vuc;
 GO
-CREATE VIEW dbo.products AS SELECT ma_linh_kien AS id,nhom AS type,ten_linh_kien AS name,gia AS price,dien_tieu_thu_w AS power,de_cam_cpu AS socket,loai_ram AS ram,khuon_dang AS form,chieu_dai_mm AS length,chieu_dai_gpu_toi_da_mm AS gpuLength,cong_suat_w AS watts,nguon_de_xuat_toi_thieu_w AS recommendedPsuW,tai_lieu_nguon AS recommendedPsuSource FROM dbo.linh_kien;
+CREATE VIEW dbo.products AS SELECT ma_linh_kien AS id,nhom AS type,ten_linh_kien AS name,gia AS price,dien_tieu_thu_w AS power,de_cam_cpu AS socket,loai_ram AS ram,khuon_dang AS form,chieu_dai_mm AS length,chieu_dai_gpu_toi_da_mm AS gpuLength,cong_suat_w AS watts,nguon_de_xuat_toi_thieu_w AS recommendedPsuW,tai_lieu_nguon AS recommendedPsuSource,gia_tham_khao_ban_le AS retailReferencePrice,url_tham_khao_ban_le AS retailReferenceUrl,ngay_kiem_tra_tham_khao_ban_le AS retailReferenceCheckedOn,tinh_trang_tham_khao_ban_le AS retailReferenceAvailability,do_khop_tham_khao_ban_le AS retailReferenceMatch FROM dbo.linh_kien;
 GO
 CREATE VIEW dbo.builds AS SELECT ma_cau_hinh AS id,ma_nguoi_dung AS userId,ten_cau_hinh AS name,ngan_sach AS budget,ma_khu_vuc AS areaId,linh_kien_json AS components,phien_ban AS version,trang_thai AS status,cap_nhat_luc AS updatedAt FROM dbo.cau_hinh;
 GO

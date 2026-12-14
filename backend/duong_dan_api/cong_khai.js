@@ -175,7 +175,7 @@ module.exports = async function handlePublicRoutes(context) {
     if (products.length !== ids.length) return send(res, 404, { error: 'PRODUCT_NOT_FOUND' });
     return send(res, 200, {
       products,
-      fields: ['name', 'type', 'price', 'priceSource', 'power', 'socket', 'ram', 'form', 'length', 'watts'],
+      fields: ['name', 'type', 'price', 'priceSource', 'retailReferencePrice', 'retailReferenceUrl', 'retailReferenceCheckedOn', 'retailReferenceAvailability', 'retailReferenceMatch', 'power', 'socket', 'ram', 'form', 'length', 'watts'],
       updatedAt: new Date().toISOString(),
       source: 'backend-market-catalog'
     });

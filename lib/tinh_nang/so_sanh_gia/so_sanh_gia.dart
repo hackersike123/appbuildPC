@@ -226,7 +226,7 @@ class _CompareProductsScreenState extends State<CompareProductsScreen> {
                           },
                     title: Text(item['name'].toString()),
                     subtitle: Text(
-                      '${item['type']} • ${!hasPrice ? 'Chưa có giá SQL' : '${isEstimate ? '≈ ' : ''}${formatVnd(price)}${isEstimate ? ' · ước tính' : ''}'}',
+                      '${item['type']} • ${!hasPrice ? 'Chưa có giá SQL' : '${isEstimate ? '≈ ' : ''}${formatVnd(price)}${isEstimate ? ' · ước tính' : ''}'}${retailReferenceSummary(item) == null ? '' : '\n${retailReferenceSummary(item)}'}',
                     ),
                   );
                 }, childCount: visible.length),
@@ -353,6 +353,15 @@ class _ComparedProductCardState extends State<ComparedProductCard> {
               fontWeight: FontWeight.bold,
             ),
           ),
+          if (retailReferenceSummary(widget.product) case final reference?) ...[
+            const SizedBox(height: 4),
+            Text(reference, style: const TextStyle(color: muted, fontSize: 10)),
+            if (widget.product['retailReferenceUrl'] != null)
+              SelectableText(
+                widget.product['retailReferenceUrl'].toString(),
+                style: const TextStyle(color: mint, fontSize: 9),
+              ),
+          ],
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,

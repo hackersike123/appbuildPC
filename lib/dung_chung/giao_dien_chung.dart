@@ -432,12 +432,14 @@ class ComponentRow extends StatelessWidget {
     required this.type,
     required this.name,
     required this.price,
+    this.subtitle,
     this.onTap,
     this.onDelete,
   });
   final String type;
   final String name;
   final String price;
+  final String? subtitle;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
   @override
@@ -471,6 +473,13 @@ class ComponentRow extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: muted, fontSize: 9),
+                    ),
                 ],
               ),
             ),
@@ -549,6 +558,15 @@ class ProductCard extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+                if (product.retailReferenceSummary != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    product.retailReferenceSummary!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: muted, fontSize: 9),
+                  ),
+                ],
               ],
             ),
           ),

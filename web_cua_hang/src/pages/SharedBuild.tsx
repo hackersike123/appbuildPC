@@ -4,7 +4,18 @@ import { api } from "../api";
 import { money } from "../data";
 import { EmptyState, Spinner } from "../components/ui";
 
-interface SnapshotProduct { id: string; type: string; name: string; price?: number; priceSource?: string }
+interface SnapshotProduct {
+  id: string;
+  type: string;
+  name: string;
+  price?: number;
+  priceSource?: string;
+  retailReferencePrice?: number | null;
+  retailReferenceUrl?: string | null;
+  retailReferenceCheckedOn?: string | null;
+  retailReferenceAvailability?: "available" | "contact" | "out_of_stock" | "unknown" | null;
+  retailReferenceMatch?: "exact" | "variant_uncertain" | "unverified" | null;
+}
 interface BuildSnapshot {
   id: string;
   name: string;
@@ -17,6 +28,12 @@ interface BuildSnapshot {
 }
 
 const categoryNames: Record<string, string> = { CPU: "CPU", MAINBOARD: "Mainboard", GPU: "Card đồ họa", RAM: "RAM", SSD: "Ổ lưu trữ", PSU: "Nguồn", CASE: "Vỏ máy", "TẢN NHIỆT": "Tản nhiệt" };
+const availabilityLabels: Record<string, string> = {
+  available: "trang ghi còn hàng",
+  contact: "cần liên hệ kiểm tra",
+  out_of_stock: "trang ghi hết hàng",
+  unknown: "chưa xác minh tồn kho",
+};
 
 export default function SharedBuild({ token }: { token: string }) {
   const [snapshot, setSnapshot] = useState<BuildSnapshot | null>(null);
@@ -44,7 +61,21 @@ export default function SharedBuild({ token }: { token: string }) {
     <section className="panel panel-padding mt-6">
       <h2>Linh kiện trong cấu hình</h2>
       <div className="table-scroll"><table className="components-table"><thead><tr><th>Hạng mục</th><th>Linh kiện</th><th>Giá tham khảo lúc chia sẻ</th></tr></thead>
-        <tbody>{parts.map(([type, item]) => <tr key={type}><td>{categoryNames[type] || type}</td><td><strong>{item.name}</strong></td><td>{item.price && item.price > 0 ? money(Number(item.price)) : "Chưa có giá"}</td></tr>)}</tbody>
+        <tbody>{parts.map(([type, item]) => <tr key={type}>
+          <td>{categoryNames[type] || type}</td>
+          <td><strong>{item.name}</strong></td>
+          <td>
+            <div>{item.price && item.price > 0 ? money(Number(item.price)) : "Chưa có giá"}</div>
+            {item.retailReferenceUrl && <small style={{ color: "#a9b4c0", display: "block" }}>
+              Báo giá một cửa hàng: {item.retailReferencePrice ? money(Number(item.retailReferencePrice)) : "chưa công bố"}
+              {item.retailReferenceAvailability ? ` · ${availabilityLabels[item.retailReferenceAvailability] || "chưa xác minh tồn kho"}` : ""}
+              {item.retailReferenceCheckedOn ? ` · kiểm tra ${new Intl.DateTimeFormat("vi-VN").format(new Date(item.retailReferenceCheckedOn))}` : ""}
+              {item.retailReferenceMatch === "variant_uncertain" ? " · biến thể chưa chốt" : ""}
+              {item.retailReferenceMatch === "unverified" ? " · chưa xác minh SKU" : ""}
+              {" · "}<a href={item.retailReferenceUrl} target="_blank" rel="noreferrer">Nguồn</a>
+            </small>}
+          </td>
+        </tr>)}</tbody>
       </table></div>
       <div className="build-components-footer"><Info size={15} /><span>{snapshot.disclaimer}</span></div>
       <div className="account-section-heading mt-5"><strong>Tổng giá tham khảo: {money(Number(snapshot.totalPrice || 0))}</strong><span>Ngân sách chủ build: {money(Number(snapshot.budget || 0))}</span></div>

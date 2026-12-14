@@ -29,6 +29,7 @@ class _BuildTabState extends State<BuildTab> {
     'TẢN NHIỆT': 'Chọn tản nhiệt',
   };
   final prices = <String, double>{};
+  final retailReferences = <String, String>{};
   Timer? _compatibilityDebounce;
   Map<String, dynamic>? liveCompatibility;
   bool checkingCompatibility = false;
@@ -91,6 +92,7 @@ class _BuildTabState extends State<BuildTab> {
     selectedIds.clear();
     powers.clear();
     prices.clear();
+    retailReferences.clear();
     selected.updateAll(
       (type, _) => type == 'PSU' ? 'Chọn nguồn' : 'Chọn $type',
     );
@@ -112,6 +114,10 @@ class _BuildTabState extends State<BuildTab> {
         }
         selectedIds[type] = item['id']?.toString() ?? '';
         powers[type] = (parseApiNumber(item['power']) ?? 0).toInt();
+        final reference = retailReferenceSummary(
+          Map<String, dynamic>.from(item),
+        );
+        if (reference != null) retailReferences[type] = reference;
       }
     }
     if (mounted) setState(() {});
@@ -151,6 +157,11 @@ class _BuildTabState extends State<BuildTab> {
       setState(() {
         selected[type] = result.name;
         prices[type] = productPriceInMillions(result.price);
+        if (result.retailReferenceSummary case final reference?) {
+          retailReferences[type] = reference;
+        } else {
+          retailReferences.remove(type);
+        }
         missingPriceTypes.remove(type);
         if (result.priceSource == 'market') {
           estimatePriceTypes.remove(type);
@@ -278,6 +289,7 @@ class _BuildTabState extends State<BuildTab> {
           missingPriceTypes.remove(type);
           estimatePriceTypes.remove(type);
           selectedIds.remove(type);
+          retailReferences.remove(type);
           loadedBuild = updatedBuild;
           saved = false;
         });
@@ -325,6 +337,7 @@ class _BuildTabState extends State<BuildTab> {
             selectedIds.clear();
             powers.clear();
             prices.clear();
+            retailReferences.clear();
             missingPriceTypes.clear();
             estimatePriceTypes.clear();
             selected.updateAll(
@@ -476,6 +489,7 @@ class _BuildTabState extends State<BuildTab> {
                   : estimatePriceTypes.contains(item.key)
                   ? '~${prices[item.key]!.toStringAsFixed(2).replaceAll('.', ',')}tr'
                   : '${prices[item.key]!.toStringAsFixed(2).replaceAll('.', ',')}tr',
+              subtitle: retailReferences[item.key],
               onTap: () => _choose(item.key),
               onDelete: item.value.startsWith('Chọn')
                   ? null
