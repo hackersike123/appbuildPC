@@ -2,6 +2,7 @@ const sqlModels = require('../kho_sql');
 const { send } = require('../dich_vu/http');
 const { completionText, hasVisibleSkuEvidence, requestVisionWithLmStudio } = require('../dich_vu/ai');
 const { parseModelJson } = require('../dich_vu/cau_hinh_pc');
+const { normalizeVisionImage } = require('../dich_vu/anh_vision');
 
 module.exports = async function handleScanRoutes(context) {
   const { req, res, method, url, parts, body, user, id } = context;
@@ -23,6 +24,12 @@ module.exports = async function handleScanRoutes(context) {
     if (!imageData || imageData.length > 6_000_000 || !['image/jpeg', 'image/png', 'image/webp'].includes(imageMimeType)) {
       return send(res, 422, { error: 'INVALID_SCAN_IMAGE', message: 'Ảnh không hợp lệ hoặc vượt quá dung lượng cho phép.' });
     }
+    let visionImage;
+    try {
+      visionImage = await normalizeVisionImage(imageData, imageMimeType);
+    } catch (error) {
+      return send(res, error.statusCode || 422, { error: 'INVALID_SCAN_IMAGE', message: error.message });
+    }
     try {
       const catalog = await sqlModels.listProducts({ areaId: user.areaId });
       const system = [
@@ -35,7 +42,7 @@ module.exports = async function handleScanRoutes(context) {
         { role: 'system', content: system },
         { role: 'user', content: [
           { type: 'text', text: 'Phân tích ảnh và đọc nguyên văn nhãn/model/SKU nhìn thấy được.' },
-          { type: 'image_url', image_url: { url: `data:${imageMimeType};base64,${imageData}` } }
+          { type: 'image_url', image_url: { url: `data:${visionImage.imageMimeType};base64,${visionImage.imageBase64}` } }
         ] }
       ];
       const vision = await requestVisionWithLmStudio(

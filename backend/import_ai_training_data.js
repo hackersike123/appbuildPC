@@ -14,7 +14,7 @@ const SFT_FILE = path.join(REPO_ROOT, 'training', 'data', 'pc_external_parts_sft
 const MANIFEST_FILE = path.join(REPO_ROOT, 'training', 'data', 'external_parts_2026', 'manifest.json');
 const DATASET_NAME = 'open_parts_2026_v1';
 const TRAINING_DATASET_NAME = 'pc_external_parts_sft_2026';
-const ALLOWED_TARGETS = new Set(['PCBuildLocal', 'PCBuildLocal_AIDataTest']);
+const ALLOWED_TARGETS = new Set(['PCBuildLocal_AIDataTest']);
 const BATCH_SIZE = 750;
 const MAX_AI_TABLE_ROWS = 10000;
 
@@ -497,7 +497,7 @@ function parseArgs(argv) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
-    console.log('Usage: node backend/import_ai_training_data.js --target <PCBuildLocal|PCBuildLocal_AIDataTest> --verified-backup-path <server-path> --apply');
+    console.log('Usage: node backend/import_ai_training_data.js --target <PCBuildLocal_AIDataTest> --verified-backup-path <server-path> --apply');
     return;
   }
   if (!options.target || !options.verifiedBackupPath) throw new Error('Target database and verified server backup path are required.');

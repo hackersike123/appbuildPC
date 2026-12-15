@@ -57,7 +57,7 @@ async function getState(pool) {
         JOIN sys.database_principals member ON member.principal_id=drm.member_principal_id
         JOIN sys.database_principals role ON role.principal_id=drm.role_principal_id
         WHERE member.name=@appUser AND role.name=N'${ROLE}') AS runtimeRoleMembership,
-      (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND is_ms_shipped=0) AS physicalTables,
+      (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND is_ms_shipped=0 AND name<>N'sysdiagrams') AS physicalTables,
       (SELECT COUNT(*) FROM sys.views WHERE schema_id=SCHEMA_ID(N'dbo')) AS views;
   `);
   const state = result.recordset[0];

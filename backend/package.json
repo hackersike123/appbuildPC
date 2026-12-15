@@ -19,6 +19,7 @@
   "dependencies": {
     "dotenv": "^18.0.7",
     "mssql": "^12.7.10",
-    "nodemailer": "^10.0.16"
+    "nodemailer": "^10.0.16",
+    "sharp": "^0.35.6"
   }
 }

@@ -84,3 +84,14 @@ test('compact migration requires explicit target, keeps a rollback dry-run and c
   assert.match(migration, /physicalTables: 13/);
   assert.match(migration, /--cleanup-backup/);
 });
+
+test('schema inventories ignore the optional empty SSMS diagram support table', () => {
+  const permissionSource = fs.readFileSync(path.join(__dirname, '..', 'configure_runtime_permissions.js'), 'utf8');
+  const retailSource = fs.readFileSync(path.join(__dirname, '..', 'migrate_retail_references.js'), 'utf8');
+  const compactSource = fs.readFileSync(path.join(__dirname, '..', 'migrate_compact_schema.js'), 'utf8');
+  const capSource = fs.readFileSync(path.join(__dirname, '..', 'cap_ai_table_rows.js'), 'utf8');
+  const seedSource = fs.readFileSync(path.join(__dirname, '..', 'seed_demo_data.js'), 'utf8');
+  for (const source of [permissionSource, retailSource, compactSource, capSource, seedSource, schemaSource]) {
+    assert.match(source, /name\s*<>\s*N'sysdiagrams'/i);
+  }
+});

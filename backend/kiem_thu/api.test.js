@@ -305,7 +305,10 @@ test('unconfirmed vision scans label uncertain OCR and never accept an out-of-ca
   const response = createMockResponse();
   await handleScanRoutes({
     req: {}, res: response, method: 'POST', parts: ['api', 'v1', 'ai', 'scan'],
-    body: { imageBase64: Buffer.from('sample').toString('base64'), imageMimeType: 'image/jpeg' },
+    body: {
+      imageBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZL8AAAAASUVORK5CYII=',
+      imageMimeType: 'image/png',
+    },
     user: { id: 'qa-user', areaId: 'hcm' }, id: () => 'qa-scan'
   });
 

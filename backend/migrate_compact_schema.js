@@ -44,7 +44,7 @@ function sourceName(table, prefix = '') {
 async function tableNames(pool, prefix = '') {
   const result = await pool.request()
     .input('prefix', sql.NVarChar(64), prefix)
-    .query("SELECT name FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND (@prefix=N'' OR name LIKE @prefix+N'%') ORDER BY name");
+    .query("SELECT name FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND name<>N'sysdiagrams' AND (@prefix=N'' OR name LIKE @prefix+N'%') ORDER BY name");
   return result.recordset.map((row) => row.name);
 }
 
@@ -341,7 +341,7 @@ async function verifyMapping(connection, prefix, sourceCounts) {
 
 async function compactCounts(pool) {
   const r = await pool.request().query(`
-    SELECT (SELECT COUNT_BIG(*) FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND name NOT LIKE N'${BACKUP_PREFIX}%') AS tables,
+    SELECT (SELECT COUNT_BIG(*) FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND name<>N'sysdiagrams' AND name NOT LIKE N'${BACKUP_PREFIX}%') AS tables,
            (SELECT COUNT_BIG(*) FROM dbo.noi_dung) AS contentRows,
            (SELECT COUNT_BIG(*) FROM dbo.du_lieu_ai) AS aiRows,
            (SELECT COUNT_BIG(*) FROM dbo.su_kien_nguoi_dung) AS eventRows;

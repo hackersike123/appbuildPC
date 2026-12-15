@@ -117,7 +117,7 @@ async function main() {
   try {
     const identity = await pool.request().query('SELECT DB_NAME() AS databaseName');
     if (identity.recordset[0]?.databaseName !== TARGET_DATABASE) throw new Error('Database kết nối không khớp target đã xác nhận.');
-    const tableCount = await pool.request().query("SELECT COUNT_BIG(*) AS n FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo')");
+    const tableCount = await pool.request().query("SELECT COUNT_BIG(*) AS n FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo') AND name<>N'sysdiagrams'");
     if (Number(tableCount.recordset[0]?.n) !== 13) throw new Error('Database chưa dùng schema PCBuild compact 13 bảng; hãy chạy migration có kiểm soát trước.');
 
     const catalogResult = await pool.request().query(`

@@ -8,6 +8,12 @@
 build đã lưu, corpus AI và catalog 17 linh kiện. Không đọc hoặc ghi thông tin
 tài khoản thật ra log/tài liệu.
 
+**Trạng thái hiện tại:** `PCBuildLocal` có 13 bảng nghiệp vụ, 30 view, 15 khóa
+ngoại tin cậy; không còn object diagram của SSMS. `du_lieu_ai` có 8 ví dụ được
+duyệt, 0 dòng tham khảo và 0 mẫu huấn luyện. Các mốc cũ phía dưới ghi lại trạng
+thái trước những lần xóa; phần cập nhật mới nhất ở cuối báo cáo là nguồn chuẩn
+cho hiện trạng.
+
 ## Kết quả quyền truy cập và backup
 
 - SSH tới máy SQL hoạt động; SQL Server chạy trong container `sql2025`.
@@ -64,27 +70,25 @@ thái `partial`, 1 cấu hình khác đã chọn từ 6 loại nhưng chưa có 
 tiêu chí `COOLER_SOCKET` chưa kiểm tra được. `partial` không được tính là đã xác
 nhận tương thích toàn bộ.
 
-## Corpus tham khảo và SFT
+## Corpus tham khảo và SFT ngoại tuyến
 
-- Tái chạy kiểm tra manifest và so hash từng dòng: 45.525/45.525 bản ghi tham
-  khảo khớp nguồn, không thiếu hoặc thừa dòng, 0 hash sai; gồm 45.428 dòng từ
-  `docyx/pc-part-dataset` và 97 dòng từ `iBlessi/pc-builder-parts`.
-- 2.000/2.000 mẫu SFT khớp câu hỏi, câu trả lời, thứ tự và provenance trong tệp
-  nguồn; 0 dòng thiếu/thừa hoặc sai hash. Hash được tính bằng importer hiện tại.
-- Hash chứng minh dữ liệu SQL khớp ảnh chụp nguồn; nó không chứng minh từng
-  thông số còn đúng với phiên bản sản phẩm hoặc ngày hiện tại. Backend chỉ dùng
-  bản ghi `reference` làm ngữ cảnh; catalog, giá và tương thích vận hành vẫn lấy
-  từ SQL catalog.
+- Các tệp ngoại tuyến giữ 45.525 bản tham khảo và 2.000 mẫu SFT; manifest cùng
+  hash khớp snapshot nguồn. SQL runtime hiện không lưu hai corpus này; chỉ còn 8
+  ví dụ hướng dẫn đã duyệt. `test:sql-integration` xác nhận 0 dòng `reference`,
+  0 dòng `training`, và so sánh 8 ví dụ runtime với nguồn.
+- Hash chứng minh tệp khớp snapshot đã ghim, không chứng minh thông số từng món
+  còn đúng với phiên bản sản phẩm hoặc ngày hiện tại. Catalog và giá vận hành
+  vẫn lấy từ SQL; model không dùng corpus tham khảo cũ làm dữ liệu trực tiếp.
 - Cả 45.525 dòng đều có URL nguồn; 45.428 URL của `docyx/pc-part-dataset` trỏ
   về GitHub/dataset, 97 URL còn lại trỏ tới Newegg hoặc trang hãng. Đây là nguồn
   provenance, không phải xác nhận live cho từng linh kiện. Việc đối chiếu hãng
   và cửa hàng hiện tại trong báo cáo áp dụng riêng cho 17 sản phẩm catalog.
 - README upstream mô tả `docyx/pc-part-dataset` là dữ liệu được scrape từ
-  PCPartPicker, có 66.778 mục và lần cập nhật cuối 23/07/2025. SQL giữ snapshot
-  đã ghim cùng ngày, lọc còn 45.428 dòng; URL provenance ở các dòng này trỏ về
-  repository, không phải trang hãng riêng cho từng mặt hàng. Vì vậy đây là dữ
-  liệu lịch sử, không có cơ sở để coi giá trị từng dòng là thông tin hiện hành
-  ngoài thị trường. [README nguồn](https://github.com/docyx/pc-part-dataset#readme).
+  PCPartPicker, có 66.778 mục và lần cập nhật cuối 23/07/2025. Tệp ngoại tuyến
+  giữ snapshot đã ghim cùng ngày, lọc còn 45.428 dòng; URL provenance ở các
+  dòng này trỏ về repository, không phải trang hãng riêng cho từng mặt hàng.
+  Đây là dữ liệu lịch sử, không phải giá trị hiện hành ngoài thị trường.
+  [README nguồn](https://github.com/docyx/pc-part-dataset#readme).
 - Quét đủ 45.428 dòng PCPartPicker trong JSONL đã nạp: không dòng nào có URL
   HTTP trong thông số hoặc trường `url`/`source`/`link`; 45.428 provenance đều
   dùng cùng URL repository. Điều này xác nhận không có liên kết sản phẩm riêng
@@ -99,6 +103,18 @@ nhận tương thích toàn bộ.
   PCPartPicker, không phải nguồn hãng; chủ dataset cảnh báo có thể lỗi parse,
   thiếu hoặc cũ. Kết quả chỉ giúp tìm ứng viên/URL để kiểm tra tiếp, không được
   dùng làm xác nhận sự thật. [Dataset phụ](https://huggingface.co/datasets/Doshiba/pcpartpicker-parts-dataset).
+- Trước khi corpus bị xóa khỏi runtime, hậu kiểm 7.895 dòng PCPartPicker khi đó
+  còn trong SQL, ghép chính xác theo nhóm và tên với cùng snapshot phụ: 3.153
+  dòng có một ứng viên và URL trang sản
+  phẩm PCPartPicker; 4.205 dòng có từ hai ứng viên tên trùng; 532 quạt case không
+  có nhóm tương ứng trong snapshot phụ; 5 dòng còn lại không ghép được. Đây chỉ là
+  khả năng tìm trang ứng viên, không phải xác nhận của hãng và không giải quyết
+  các tên trùng.
+- Trong 860 bo mạch chủ ghép được duy nhất theo nhóm/tên, có 19 giá trị
+  `max_memory` khác snapshot phụ. Cả 19 đều được phủ bởi hiệu chỉnh runtime đã
+  kiểm tra riêng với URL hãng; kiểm tra chương trình xác nhận 19/19 có ghi chú
+  hiệu chỉnh, không còn trường hợp bỏ sót. Snapshot tham khảo và hash SQL vẫn
+  được giữ nguyên; truy vấn tham khảo phải nêu rõ đây là ảnh chụp lịch sử.
 - Xác minh trực tiếp một sai số do bước đối chiếu phụ phát hiện: bản ghi GPU
   `MAXSUN iCraft`/`Arc B580` trong snapshot 2025 ghi `length: 241`, trong khi
   trang hãng MAXSUN cho model `Intel Arc B580 iCraft 12G` ghi kích thước
@@ -367,10 +383,17 @@ tham khảo khi người dùng yêu cầu rõ.
 | `cooler-ak400` | DeepCool AK400 hỗ trợ AM5 | [DeepCool AK400](https://www.deepcool.com/products/Cooling/cpuaircoolers/AK400-Performance-CPU-Cooler-1700-AM5/2021/15222.shtml) |
 | `psu-650` | Corsair RM650e, công suất tổng 650 W | [Corsair RM650e](https://www.corsair.com/ca/en/explorer/diy-builder/power-supply-units/corsair-rme-series-2025/) |
 | `psu-750` | Cooler Master MWE Gold 750 V2, công suất 750 W | [Cooler Master MWE Gold 750 V2](https://www.coolermaster.com/en-global/products/mwe-gold-750-v2-full-modular.html) |
-| `ram-16-ddr5` | Corsair Vengeance DDR5 16 GB; catalog chưa ghi SKU/tốc độ/số thanh | [Corsair Vengeance 16 GB DDR5](https://www.corsair.com/ww/en/p/memory/cmk16gx5m1b5200z40/vengeance-16gb-1x16gb-ddr5-dram-5200mts-cl40-amd-expo-%26-intel-xmp-memory-kit-cmk16gx5m1b5200z40) |
-| `ram-32-ddr5` | Kingston FURY Beast DDR5 32 GB; catalog chưa ghi SKU/tốc độ/số thanh | [Kingston FURY Beast DDR5](https://www.kingston.com/en/memory/gaming/kingston-fury-beast-ddr5-memory) |
+| `ram-16-ddr5` | Corsair Vengeance 1×16 GB DDR5-5200 CL40, SKU `CMK16GX5M1B5200C40`, Intel XMP 3.0 | [Corsair SKU CMK16GX5M1B5200C40](https://www.corsair.com/ww/en/p/memory/cmk16gx5m1b5200c40/vengeance-16gb-1x16gb-ddr5-dram-5200mhz-c40-memory-kit-black-cmk16gx5m1b5200c40) |
+| `ram-32-ddr5` | Kingston FURY Beast 2×16 GB DDR5-5600 CL40, SKU `KF556C40BBK2-32`, XMP 3.0 | [Kingston SKU KF556C40BBK2-32](https://www.kingston.com/en/memory/search?partid=KF556C40BBK2-32) |
 | `ssd-nv2` | Kingston NV2 1 TB, M.2 2280, PCIe 4.0 x4 | [Kingston NV2](https://www.kingston.com/datasheets/snv2s_en.pdf) |
 | `ssd-sn770` | WD_BLACK SN770 1 TB, PCIe Gen4 | [WD_BLACK SN770](https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/internal-drives/wd-black-ssd/product-brief-wd-black-sn770-nvme-ssd.pdf) |
+
+Hai tốc độ DDR5-5200/5600 ở trên là profile ép xung, không phải tốc độ SPD mặc
+định: tài liệu Corsair và Kingston ghi SPD JEDEC 4800. Main Gigabyte B650 AORUS
+Elite AX công bố hỗ trợ cả XMP và EXPO; MSI B650M Gaming Plus WiFi công bố EXPO.
+Vì vậy tên catalog nay ghi rõ XMP; việc đạt tốc độ profile còn tùy CPU, main,
+BIOS và danh sách QVL. Bộ kiểm tra tương thích hiện xác nhận loại DDR5, không
+cam kết mức ép xung cụ thể.
 
 ### Đối chiếu giá bán lẻ tại Việt Nam ngày 15/12/2026
 
@@ -667,3 +690,80 @@ khóa hoặc thông tin xác thực vào kho mã.
   Lần kiểm tra ADB mới nhất không thấy điện thoại hoặc emulator; APK đã build
   nhưng lượt này chưa cài lên điện thoại thứ hai. Các target desktop/mobile còn
   lại cần runner phù hợp như mô tả trong README.
+
+### Tái kiểm tra tiếp theo ngày 15/12/2026
+
+- Truy vấn chỉ đọc trực tiếp xác nhận SQL Server `sql2025`, database
+  `PCBuildLocal`, tài khoản runtime `pcbuild_app` thuộc `pcbuild_runtime`, không
+  thuộc `sysadmin`/`db_owner`. Tất cả 13 bảng vẫn dưới 10.000 dòng; bảng AI có
+  đúng 10.000. Lệnh xem trước `cap:ai-table` đề xuất xóa 0 dòng.
+- Chạy lại `npm run test:sql-integration`: 7.992/7.992 bản tham khảo được so
+  từng trường và hash với snapshot đã ghim; 2.000/2.000 mẫu SFT khớp; metadata
+  báo giá của 17/17 sản phẩm khớp SQL. `DBCC CHECKDB` và
+  `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS` chạy bằng tài khoản quản trị
+  trong container đều trả mã thoát 0, không phát hiện lỗi.
+- Kiểm tra lại nguồn xác nhận 7.895 dòng docyx chỉ có provenance chung của
+  repository, không có URL nhà sản xuất theo từng sản phẩm và không có ngày xác
+  minh riêng. Hash xác nhận bản SQL khớp snapshot 2025, nhưng không xác nhận
+  thông số ngoài đời. Vì vậy chưa thể kết luận toàn bộ corpus tham khảo 7.992
+  dòng là chính xác hiện hành; mục tiêu đối chiếu thực tế cho mọi dòng vẫn còn
+  dang dở.
+
+### Cập nhật mới nhất: dọn object SSMS và đối chiếu lại dữ liệu ngày 15/12/2026
+
+- Kết nối SSH tới máy Linux và SQL Server container `sql2025` thành công. Quyền
+  SQL runtime được xác nhận qua đúng `.env` cục bộ: `pcbuild_app` thuộc
+  `pcbuild_runtime`, không phải `db_owner`. Dry-run `configure:runtime-permissions`
+  qua với 13 bảng và 30 view; không cấp thêm quyền.
+- Tạo backup trước khi xóa object sơ đồ
+  `PCBuildLocal_pre_diagram_cleanup_20261215T055153Z.bak` và backup trước khi
+  cập nhật nhãn RAM `PCBuildLocal_pre_memory_profile_note_20261215T055535Z.bak`.
+  Cả hai dùng `COPY_ONLY`, `CHECKSUM` và qua `RESTORE VERIFYONLY WITH CHECKSUM`.
+- Bảng `dbo.sysdiagrams` có 0 dòng; cùng bảy thủ tục và một hàm SSMS không được
+  ứng dụng sử dụng đã được gỡ trong transaction. Tổng cộng 9 object hỗ trợ
+  diagram bị xóa. SQL hiện có 13 bảng nghiệp vụ, 30 view, không còn object tên
+  diagram; khi bật Database Diagrams, SSMS có thể tạo lại nhóm này.
+- `DBCC CHECKDB` không báo lỗi. `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS`
+  không trả vi phạm; 15/15 khóa ngoại và mọi check constraint đều bật/tin cậy.
+  Kiểm tra lại 8 cột JSON có dữ liệu: 0 giá trị sai định dạng; 0 liên kết mồ côi
+  ở bình luận, ảnh, đề nghị, tương tác, báo cáo, tin nhắn, khu vực người dùng/
+  build/cảnh báo; 0 ứng viên scan trỏ tới linh kiện không tồn tại; 0 giá âm.
+  Kiểm kê hiện tại:
+  `anh_tin_dang` 4, `bao_cao_noi_dung` 2, `cau_hinh` 16, `de_nghi` 1,
+  `du_lieu_ai` 8, `gia_thi_truong` 0, `hoi_thoai_tin_nhan` 66,
+  `ket_qua_quet` 2, `linh_kien` 17, `nguoi_dung` 27, `noi_dung` 9,
+  `su_kien_nguoi_dung` 18 và `tuong_tac` 4. Không bảng nào vượt 10.000 dòng.
+- `gia_thi_truong` rỗng vì các giá cũ không có nguồn xác minh đã được xóa; vẫn
+  giữ bảng vì API dùng nó cho giá theo khu vực, lịch sử và cảnh báo. Ba tài
+  khoản `@pcbuild.invalid` và các build/nội dung demo được giữ làm fixture giải
+  thích sản phẩm; đây không phải dữ liệu người dùng thật.
+- `du_lieu_ai` hiện chỉ giữ 8 ví dụ hướng dẫn đã duyệt; có 0 dòng tham khảo và
+  0 mẫu SFT trong database. Hai corpus offline còn ở tệp cục bộ với 45.525 bản
+  tham khảo và 2.000 mẫu SFT; không dùng hash snapshot làm bằng chứng thông số
+  ngoài đời và không nạp chúng vào prompt runtime.
+- Đối chiếu tài liệu hãng cho đủ 17 sản phẩm catalog. Bài SQL integration hiện
+  so tên, nhóm, giá catalog, socket, loại RAM, form factor, công suất, kích
+  thước, GPU clearance và nguồn PSU hãng theo từng sản phẩm; 17/17 khớp snapshot
+  đã kiểm tra. Metadata giá bán lẻ của 17/17 sản phẩm cũng khớp nguồn URL, ngày,
+  giá, tình trạng và độ khớp SKU. Giá là ảnh chụp cửa hàng ngày 15/12/2026,
+  không đại diện giá trung bình thị trường; database hiện có 0 giá thị trường.
+- Sửa tên hiển thị hai sản phẩm RAM để ghi đúng SKU và profile XMP. Tài liệu
+  hãng cho biết tốc độ 5200/5600 là profile, SPD mặc định là DDR5-4800; board
+  Gigabyte được xác nhận hỗ trợ cả XMP và EXPO, board MSI công bố EXPO. Tên
+  catalog giờ không ngụ ý mọi CPU/BIOS đều đạt tốc độ profile.
+- Đối chiếu lại 16 build đã lưu với catalog bằng cùng hàm tương thích backend:
+  0 linh kiện thiếu/sai loại, 0 trường component lạ, 0 cấu hình lỗi/cảnh báo;
+  4 build đủ dữ liệu để kết luận tương thích và 12 ở trạng thái `partial` vì
+  còn tiêu chí chưa thể kiểm tra. `partial` không được xem là tương thích hoàn
+  toàn.
+- `npm test`: 83/83; `npm run test:sql-integration`: qua, so 17 sản phẩm và
+  metadata bán lẻ, 8 ví dụ AI, xác nhận 0 corpus trong SQL và không có dòng
+  nào vượt 10.000. `npm run test:marketplace-integration` qua xác thực, upload,
+  tin đăng, lưu tin, đề nghị/tin nhắn, cộng đồng, điều phối, chia sẻ build và
+  CSRF; script tự dọn fixture thử nghiệm. `cap:ai-table` dry-run đề xuất xóa 0
+  dòng; permission dry-run thành công. API `/health` trả
+  `{"ok":true,"service":"pcbuild-api"}`.
+- Backup cuối `PCBuildLocal_final_data_audit_20261215T055939Z.bak` nằm ngoài Git,
+  dùng `COPY_ONLY`, `COMPRESSION`, `CHECKSUM` và qua `RESTORE VERIFYONLY WITH
+  CHECKSUM`. Không đưa cấu hình, mật khẩu, khóa SSH hoặc dữ liệu tài khoản thật
+  vào repository.

@@ -13,9 +13,14 @@ React Chợ PC ──────────┘                     └──�
 ```
 
 SQL Server là nguồn chuẩn cho tài khoản, catalog, giá, cấu hình PC, tương thích,
-lịch sử quét và dữ liệu Chợ PC. Schema runtime hiện có **13 bảng vật lý**. Các
+lịch sử quét và dữ liệu Chợ PC. Schema runtime hiện có **13 bảng nghiệp vụ**. Các
 view tiếng Anh và một số view tiếng Việt giữ hợp đồng truy vấn cũ cho API; view
 chỉ đọc dữ liệu từ bảng gốc và không lưu thêm bản sao.
+
+Database `PCBuildLocal` đã gỡ nhóm hỗ trợ sơ đồ do SSMS tạo: bảng
+`dbo.sysdiagrams` rỗng, bảy thủ tục và một hàm. Nhóm này không có dữ liệu và
+backend không gọi tới. Nếu bật Database Diagrams trong SSMS, SSMS có thể tạo
+lại các object này; bộ kiểm kê vẫn bỏ qua `sysdiagrams`.
 
 ## Sơ đồ 13 bảng vật lý
 
@@ -176,7 +181,7 @@ mới của dữ liệu đã chỉnh sửa và kiểm tra lại checksum. Quyề
 | Giá thị trường | 0 | Đã xóa 51 giá và 85 ảnh chụp không có nguồn xác minh; app dùng giá catalog có nhãn ước tính |
 | Hội thoại/tin nhắn/hỗ trợ | 66 | 58 dòng hội thoại, 6 tin nhắn, 2 yêu cầu hỗ trợ |
 | Kết quả quét | 2 | Có 6 ứng viên nhận diện |
-| Dữ liệu AI | 10.000 | 8 ví dụ, 7.992 tham khảo được giữ lại, 2.000 mẫu train; đã xóa 37.533 tham khảo ngoài hạn mức ngày 15/12/2026 |
+| Dữ liệu AI | 8 | 8 ví dụ hướng dẫn runtime đã duyệt; corpus tham khảo và SFT được giữ ở tệp offline, không lưu trùng trong SQL |
 | Nội dung Chợ PC/cộng đồng | 9 | 4 tin đăng, 3 bài viết và 2 bình luận |
 | Ảnh tin đăng | 4 | Fixture dùng ảnh minh họa có sẵn |
 | Đề nghị | 1 | Có 2 tin nhắn trong JSON |
@@ -186,9 +191,11 @@ mới của dữ liệu đã chỉnh sửa và kiểm tra lại checksum. Quyề
 Kiểm kê đầy đủ, phương pháp kiểm hash corpus, kiểm tra nguồn hãng và các sửa
 đã áp dụng được ghi trong [báo cáo kiểm toán dữ liệu](./kiem-toan-du-lieu.md).
 
-Trước lần giới hạn ngày 15/12/2026, bảng AI có 47.533 dòng. Hiện bảng giữ đúng
-10.000 dòng theo chính sách, còn tệp nguồn 45.525 dòng vẫn được giữ nguyên tại
-máy demo, không đưa vào Git, để tái lập và kiểm hash.
+Trước lần giới hạn ngày 15/12/2026, bảng AI có 47.533 dòng. Lần dọn tiếp theo
+đã xóa 7.992 bản tham khảo lịch sử và 2.000 mẫu SFT khỏi database runtime vì
+không dùng trong luồng app và chưa đủ căn cứ xác minh từng SKU ngoài đời. Tệp
+nguồn cùng manifest vẫn được giữ nguyên cục bộ để kiểm hash/huấn luyện ngoại
+luồng; chỉ 8 ví dụ runtime đã duyệt còn trong SQL.
 
 Fixture có ID `pcbuild-demo-*`, tiêu đề `[DEMO]`, và email miền `.invalid`. Nó
 không dùng tài khoản thật. Mật khẩu tạo ngẫu nhiên chỉ lưu cục bộ trong

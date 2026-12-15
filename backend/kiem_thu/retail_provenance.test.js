@@ -31,6 +31,7 @@ test('retail reference migration is target guarded and records all catalog produ
   assert.equal(references.length, 17);
   assert.match(retailMigration, /CHECKED_ON = '2026-12-15'/);
   assert.match(retailMigration, /physicalTables\) !== 13/);
+  assert.match(retailMigration, /name<>N'sysdiagrams'/i);
   assert.match(retailMigration, /id: 'cooler-ak400', price: 590000,[^\n]+availability: 'available', match: 'variant_uncertain'/);
   assert.match(retailMigration, /id: 'gpu-4060-gigabyte', price: 7999000, catalogPrice: 7999000, url: 'https:\/\/qvc\.vn\/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc-8gd\.html', availability: 'out_of_stock', match: 'exact'/);
   assert.match(retailMigration, /id: 'ram-32-ddr5', price: 13959000, catalogPrice: 13959000,[^\n]+availability: 'available', match: 'exact'/);

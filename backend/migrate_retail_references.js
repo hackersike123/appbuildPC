@@ -93,7 +93,7 @@ async function verifyBackupRecord(pool, backupPath) {
 async function verifyInventory(pool) {
   const result = await pool.request().query(`
     SELECT DB_NAME() AS databaseName,
-      (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND is_ms_shipped=0) AS physicalTables,
+      (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND is_ms_shipped=0 AND name<>N'sysdiagrams') AS physicalTables,
       (SELECT COUNT(*) FROM sys.views WHERE schema_id=SCHEMA_ID(N'dbo')) AS views,
       (SELECT COUNT(*) FROM dbo.linh_kien) AS products,
       (SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID(N'dbo.linh_kien') AND name IN (${COLUMNS.map((name) => `N'${name}'`).join(',')})) AS metadataColumns;
@@ -179,7 +179,7 @@ async function apply(pool) {
       SELECT COUNT(*) AS productCount,
         SUM(CASE WHEN retailReferenceUrl IS NOT NULL THEN 1 ELSE 0 END) AS referencedProducts,
         SUM(CASE WHEN retailReferencePrice IS NOT NULL THEN 1 ELSE 0 END) AS quotedProducts,
-        (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND is_ms_shipped=0) AS physicalTables,
+        (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND is_ms_shipped=0 AND name<>N'sysdiagrams') AS physicalTables,
         (SELECT COUNT(*) FROM sys.views WHERE schema_id=SCHEMA_ID(N'dbo')) AS views
       FROM dbo.products;
     `);
@@ -218,7 +218,7 @@ async function main() {
       SELECT COUNT(*) AS productCount,
         SUM(CASE WHEN retailReferenceUrl IS NOT NULL THEN 1 ELSE 0 END) AS referencedProducts,
         SUM(CASE WHEN retailReferencePrice IS NOT NULL THEN 1 ELSE 0 END) AS quotedProducts,
-        (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND is_ms_shipped=0) AS physicalTables,
+        (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID(N'dbo') AND is_ms_shipped=0 AND name<>N'sysdiagrams') AS physicalTables,
         (SELECT COUNT(*) FROM sys.views WHERE schema_id=SCHEMA_ID(N'dbo')) AS views
       FROM dbo.products;
     `);

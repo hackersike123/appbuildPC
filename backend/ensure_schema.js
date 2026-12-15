@@ -27,7 +27,7 @@ async function main() {
   try {
     const identity = await pool.request().query('SELECT DB_NAME() AS databaseName');
     if (identity.recordset[0]?.databaseName !== database) throw new Error('Database kết nối không khớp với xác nhận.');
-    const objects = await pool.request().query("SELECT COUNT_BIG(*) AS total FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo')");
+    const objects = await pool.request().query("SELECT COUNT_BIG(*) AS total FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo') AND name<>N'sysdiagrams'");
     if (Number(objects.recordset[0].total) > 0) {
       throw new Error('Database đã có bảng; dùng migrate_schema_tieng_viet.js cho schema PCBuild cũ.');
     }

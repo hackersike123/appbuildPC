@@ -75,9 +75,9 @@ test('existing identical rows are skipped and conflicting IDs abort', () => {
   assert.throws(() => decideInsert('old-hash', 'new-hash'), /content mismatch/i);
 });
 
-test('import target is restricted to the primary or isolated clone', () => {
-  assert.equal(assertAllowedTarget('PCBuildLocal'), 'PCBuildLocal');
+test('import target is restricted to the isolated AI test database', () => {
   assert.equal(assertAllowedTarget('PCBuildLocal_AIDataTest'), 'PCBuildLocal_AIDataTest');
+  assert.throws(() => assertAllowedTarget('PCBuildLocal'), /refusing/i);
   assert.throws(() => assertAllowedTarget('master'), /refusing/i);
 });
 

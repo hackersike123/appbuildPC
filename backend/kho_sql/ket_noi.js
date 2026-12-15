@@ -160,4 +160,4 @@ async function ensureFeatureSchema() {
 // ADDITIONAL FUNCTIONS
 // -----------------------------------------------------------------
 
-module.exports = { sql, getPool, ensureFeatureSchema };
+module.exports = { sql, getPool, ensureFeatureSchema, PC_AI_EXAMPLES };

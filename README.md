@@ -34,11 +34,13 @@ Node.js API :3000 ------> SQL Server từ xa
 
 ## Cấu trúc SQL
 
-Schema PCBuild hiện dùng 13 bảng vật lý: `nguoi_dung`, `linh_kien`, `cau_hinh`,
+Schema PCBuild hiện dùng 13 bảng nghiệp vụ: `nguoi_dung`, `linh_kien`, `cau_hinh`,
 `su_kien_nguoi_dung`, `gia_thi_truong`, `hoi_thoai_tin_nhan`, `ket_qua_quet`,
 `du_lieu_ai`, `noi_dung`, `anh_tin_dang`, `de_nghi`, `tuong_tac` và
-`bao_cao_noi_dung`. Khu vực được cung cấp bởi view cố định; 30 view tương thích
-giữ nguyên tên truy vấn mà API và website đang sử dụng.
+`bao_cao_noi_dung`. Database demo đã gỡ bảng `dbo.sysdiagrams` rỗng cùng các
+thủ tục/hàm hỗ trợ sơ đồ SSMS; nếu bật Database Diagrams, SSMS có thể tạo lại
+chúng. Khu vực được cung cấp bởi view cố định; 30 view tương thích giữ nguyên
+tên truy vấn mà API và website đang sử dụng.
 
 Các bảng được gộp theo loại dữ liệu có cùng vòng đời: cảnh báo và thông báo;
 hội thoại, tin nhắn và yêu cầu hỗ trợ; ví dụ/tham khảo/huấn luyện AI; tin đăng,
@@ -312,7 +314,7 @@ npm run test:marketplace-integration
 ```
 
 Website: `npm run typecheck` và `npm run build` trong `web_cua_hang/`.
-Lượt kiểm tra ngày 2026-12-15 đạt backend 81/81, Flutter 23/23, `flutter analyze`
+Lượt kiểm tra ngày 2026-12-15 đạt backend 85/85, Flutter 23/23, `flutter analyze`
 sạch, website typecheck/build và tích hợp trực tiếp với SQL/API. Tích hợp
 marketplace dùng tài khoản `.invalid` rồi tự dọn dữ liệu kiểm thử.
 
@@ -320,36 +322,48 @@ marketplace dùng tài khoản `.invalid` rồi tự dọn dữ liệu kiểm th
 - `flutter build web --release`: thành công.
 - `flutter build apk --release`: thành công; cài và mở ứng dụng trên Redmi
   23117RK66C, Android 16. Điện thoại gọi health qua tunnel backend và nhận HTTP
-  200; giữ nguyên dữ liệu đăng nhập đã có trên máy, không gửi thông tin đó.
+  200. APK được cài bằng `adb install -r`, không xóa dữ liệu ứng dụng.
+- `flutter build windows --release` và `flutter run -d windows --release` đều
+  thành công sau khi bổ sung Build Tools 2022, workload C++, MSVC v142 và SDK.
+  Cửa sổ PCBuild mở tới màn hình chọn khu vực thủ công.
 - `npm run typecheck` và `npm run build` trong `web_cua_hang/`: thành công.
-- Backend `npm test`: 81/81; `npm run test:sql-integration` so sánh từng trường
-  của 7.992 bản tham khảo còn lưu (từ snapshot nguồn 45.525), 2.000 mẫu SFT và
-  metadata bán lẻ của 17 sản phẩm;
-  kiểm thử này không gọi model thật.
+- Backend `npm test`: 85/85; `npm audit`: 0 lỗ hổng; `npm run test:sql-integration` xác nhận 0 bản tham
+  khảo và 0 mẫu train trong SQL runtime, 8 ví dụ AI đã duyệt và metadata của 17
+  sản phẩm. Kiểm thử này dùng mock cho LM Studio.
 - `npm run test:marketplace-integration`: qua đăng nhập, upload ảnh, tin đăng,
   lưu tin, đề nghị/tin nhắn, cộng đồng, điều phối, chia sẻ build và CSRF.
+- Chạy thêm tích hợp với `PCBUILD_TEST_LM_STUDIO=true` đã xác nhận chat thật,
+  nhận diện ảnh GPU WebP mẫu qua backend trong 29 giây, tạo cấu hình từ catalog
+  SQL và nhánh fallback từ chối ngân sách không khả thi bằng `NO_VALID_BUILD`.
+  Backend chuẩn hóa WebP sang JPEG cho LM Studio và giữ ảnh gốc trong lịch sử quét.
 - Sau migration, database có 13 bảng vật lý, 30 view, 15 khóa ngoại được xác
   nhận tin cậy; không còn bảng lưu tạm. Dữ liệu catalog, giá, corpus và JSON được
-  đối chiếu; API, `/docs` và `/openapi.json` trả HTTP 200.
-- LM Studio cổng `3105` liệt kê hai model; chat thật qua backend và HTTPS tunnel
-  ngrok thành công. Tunnel chỉ công khai backend; Local Server LM Studio ở loopback.
-- Hậu kiểm ngày 15/12/2026: `dbo.du_lieu_ai` đã giới hạn đúng 10.000 dòng,
-  gồm 7.992 tham khảo, 2.000 SFT và 8 ví dụ; `DBCC CHECKDB`, constraint và
-  so sánh SQL từng trường đều đạt. Chi tiết ở
+  đối chiếu. Chi tiết ở [tài liệu database](./docs/database.md).
+- SQL hậu kiểm: `DBCC CHECKDB` sạch, không có vi phạm constraint hoặc khóa ngoại
+  chưa được tin cậy. Bảng `sysdiagrams` và 8 đối tượng hỗ trợ sơ đồ SSMS đã gỡ.
+  `dbo.du_lieu_ai` có 8 ví dụ; giới hạn 10.000 dòng không cần xóa thêm. Bảng
+  `gia_thi_truong` đang trống nên 17 sản phẩm hiện dùng giá catalog ước tính.
+  API, `/docs` và `/openapi.json` trả HTTP 200. Chi tiết ở
   [báo cáo kiểm toán dữ liệu](./docs/kiem-toan-du-lieu.md).
+- LM Studio cổng `3105` nạp model `qwen3-vl-8b-instruct`; chat, nhận diện ảnh
+  và AI Build fallback đã được gọi thật qua backend. Local Server chỉ lắng nghe
+  loopback, còn ngrok chỉ chuyển tiếp API.
+- APK đã cài và mở trên Redmi `23117RK66C`, Android 16. Điện thoại gọi API qua
+  HTTPS ngrok và nhận health 200. Lượt này ADB chỉ thấy một điện thoại.
 - Chưa thử chụp ảnh trực tiếp bằng camera vật lý trong lượt này. Không gửi SMTP
   thật và không chạy huấn luyện model.
 
 Giới hạn build cục bộ:
 
-- `flutter build windows --release` chưa chạy được vì máy thiếu Visual Studio với
-  workload Desktop development with C++. Lần kiểm tra mới nhất không thấy điện
-  thoại nào qua ADB và không có emulator; APK đã build nhưng cần kết nối lại máy
-  để cài/kiểm tra, gồm cả điện thoại thứ hai.
-- Không thể build Linux trên Windows này hoặc build macOS/iOS nếu không có runner
-  Linux/macOS và Xcode tương ứng. GitHub Actions trong
-  `.github/workflows/kiem-tra.yml` chạy analyzer/test cùng Web, Android, Linux,
-  Windows, macOS và iOS trên runner phù hợp mỗi khi đẩy nhánh `developer`.
+- `flutter build linux --release` đã thành công trong Ubuntu 24.04 qua Docker,
+  dùng Flutter 3.47.2. Binary giữ được tiến trình giao diện 10 giây trong Xvfb
+  sau khi cài GTK/GLES. Đây là smoke test với màn hình ảo, chưa kiểm chứng tăng
+  tốc GPU hay thao tác desktop thực tế. WSL Ubuntu trên máy vẫn thiếu đĩa ảo.
+- `flutter doctor -v` còn cảnh báo Android SDK license chưa xác nhận và có hai
+  binary ADB trong PATH. Android APK vẫn build, cài và mở được trên thiết bị.
+- Build macOS/iOS cần runner macOS và Xcode. GitHub Actions trong
+  `.github/workflows/kiem-tra.yml` có job cho các nền tảng này, nhưng lượt kiểm
+  tra tại máy này chưa có kết quả từ runner đó.
 - iOS được build không ký trong CI; phát hành hoặc cài trên thiết bị thật cần
   chứng chỉ, cấu hình phân phối và bước kiểm tra riêng.
 

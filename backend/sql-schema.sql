@@ -1,4 +1,4 @@
--- Schema PCBuild compact: 13 bang vat ly; cac ten cu duoc giu bang view.
+-- Schema PCBuild compact: 13 bang nghiep vu; dbo.sysdiagrams la bang phu SSMS va khong tinh vao inventory.
 
 CREATE TABLE dbo.nguoi_dung (
   ma_nguoi_dung NVARCHAR(64) NOT NULL CONSTRAINT PK_nguoi_dung PRIMARY KEY,

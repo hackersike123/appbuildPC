@@ -70,12 +70,11 @@ Sau khi nạp corpus tham khảo vào SQL, kiểm tra riêng luồng SQL → bac
 npm run test:sql-integration
 ```
 
-Test này chỉ đọc SQL và dùng mock cho LM Studio; nó so sánh từng trường của cả
-7.992 bản tham khảo còn lưu (được chọn ổn định từ snapshot nguồn 45.525 dòng),
-2.000 mẫu SFT và metadata bán lẻ của 17 sản phẩm (giá, URL, ngày kiểm tra, tồn
-kho, mức khớp SKU và giá estimate) với snapshot đã kiểm chứng. Nó cũng xác nhận
-backend đưa đúng nguồn/ngày snapshot/thông số vào prompt, nhưng không chạy suy
-luận trên model thật.
+Test này chỉ đọc SQL và dùng mock cho LM Studio. Nó xác nhận corpus tham khảo và
+mẫu SFT chỉ còn ở tệp offline có manifest/hash hợp lệ, database runtime chỉ có
+8 ví dụ đã duyệt, và metadata bán lẻ của 17 sản phẩm (giá, URL, ngày kiểm tra,
+tồn kho, mức khớp SKU và giá estimate) khớp snapshot đã kiểm tra. Test không gọi
+suy luận model thật.
 
 Kiểm thử marketplace kết nối SQL và API thật, tạo tài khoản thử nghiệm dùng
 email `.invalid`, xác minh đăng nhập, tải ảnh, tin đăng, lưu tin, trao đổi,
@@ -86,14 +85,22 @@ cộng đồng, kiểm duyệt, snapshot cấu hình và CSRF; cuối lượt t�
 npm run test:marketplace-integration
 ```
 
-Nếu cần xác minh model local thật, khởi động LM Studio rồi bật lượt chat thật:
+Nếu cần xác minh model local thật, khởi động Local Server trong LM Studio trên
+cổng `3105`, nạp model đã cấu hình rồi bật lượt kiểm thử live:
 
 ```powershell
 $env:PCBUILD_TEST_LM_STUDIO = 'true'
 npm run test:marketplace-integration
+Remove-Item Env:PCBUILD_TEST_LM_STUDIO
 ```
 
-Chỉ chạy lệnh này khi API hoạt động và database đích đã được xác nhận.
+Lượt live kiểm tra chat, nhận diện ảnh GPU WebP mẫu, tạo cấu hình từ
+catalog SQL và nhánh AI Build fallback với ngân sách không thể đáp ứng. Tài
+Backend chuyển ảnh WebP sang JPEG trước khi gửi cho LM Studio, giữ nguyên ảnh gốc
+trong lịch sử quét. Thời gian nhận diện đo được khoảng 29 giây. Tài khoản thử dùng
+email `.invalid`; bản ghi quét được xóa theo tài khoản khi dọn dữ liệu. Chỉ chạy
+khi API đang hoạt động, database đích đã được xác nhận, model đã nạp và có đủ
+catalog SQL.
 
 Swagger UI mở tại `http://localhost:3000/docs`. OpenAPI JSON ở
 `http://localhost:3000/openapi.json`.
@@ -192,10 +199,12 @@ trong catalog nhân 1,3 cộng 100W dự phòng, và mức sàn 450W. API trả 
 
 ### Cấu trúc SQL Server
 
-Schema runtime có 13 bảng vật lý: `nguoi_dung`, `linh_kien`, `cau_hinh`,
+Schema runtime có 13 bảng nghiệp vụ: `nguoi_dung`, `linh_kien`, `cau_hinh`,
 `su_kien_nguoi_dung`, `gia_thi_truong`, `hoi_thoai_tin_nhan`, `ket_qua_quet`,
 `du_lieu_ai`, `noi_dung`, `anh_tin_dang`, `de_nghi`, `tuong_tac` và
-`bao_cao_noi_dung`. Khu vực là view tĩnh. Ba mươi view tương thích như
+`bao_cao_noi_dung`. Database demo đã gỡ nhóm hỗ trợ sơ đồ SSMS (bảng rỗng
+`dbo.sysdiagrams`, bảy thủ tục và một hàm); SSMS có thể tạo lại nếu bật Database
+Diagrams. Khu vực là view tĩnh. Ba mươi view tương thích như
 `dbo.products`, `dbo.market`, `dbo.messages` và `dbo.ai_training_examples`
 chuyển tiếp sang bảng vật lý, không lưu bản sao.
 
@@ -322,39 +331,29 @@ node --env-file=.env -e "const sql=require('mssql'); sql.connect({server:process
 
 ### Corpus tham khảo/training AI
 
-`training/data/external_parts_2026/pc_parts_reference_full.jsonl` và các ví dụ
-SFT được nhập vào `dbo.du_lieu_ai` với loại `reference` hoặc `training`.
-Các view `dbo.ai_external_parts_reference` và `dbo.ai_training_examples` giữ
-hợp đồng đọc riêng. Importer kiểm tra SHA-256/row count theo manifest,
-giữ nguồn/commit/license/ngày snapshot, từ chối trường giá/chi phí, ghi trong
-transaction và kiểm tra lại số dòng. Trước khi chạy, tạo full backup trên SQL
-Server và xác nhận nó bằng `RESTORE VERIFYONLY ... WITH CHECKSUM`.
+`training/data/external_parts_2026/pc_parts_reference_full.jsonl` và mẫu SFT là
+tệp offline. Backend kiểm tra manifest/SHA-256 của chúng khi chạy kiểm toán;
+database PCBuildLocal không lưu bản sao hai corpus này. SQL runtime chỉ giữ 8 ví dụ
+hướng dẫn đã duyệt. Phần lớn corpus lịch sử không có URL hãng riêng cho từng SKU,
+nên không được truy xuất để trả lời câu hỏi sản phẩm.
 
 `RESTORE VERIFYONLY` cần quyền tạo database ở server scope. Hãy chạy bước này
 bằng tài khoản quản trị SQL hoặc tài khoản backup được cấp quyền tạm thời rồi
 thu hồi; không cấp quyền đó thường trực cho `pcbuild_app`, vì runtime không cần
 tạo hay khôi phục database.
 
-Backend chỉ truy xuất tập `reference` làm ngữ cảnh bổ sung. Tập tham khảo là ảnh
-chụp có nguồn, không phải catalog vận hành hoặc dữ liệu đã xác minh lại từng
-SKU; giá, tồn kho, tương thích và thông số dùng cho build phải tiếp tục lấy từ
-SQL catalog hiện hành. Tập `training` được lưu để kiểm tra/huấn luyện ngoại
-luồng và không được nạp vào suy luận runtime.
+Catalog, giá, tồn kho, tương thích và thông số dùng cho build lấy từ SQL catalog
+hiện hành. Tệp corpus offline được giữ nguyên để kiểm tra/huấn luyện ngoài luồng;
+không nhập chúng vào database demo/runtime.
 
 ### Giới hạn số dòng mỗi bảng SQL
 
-Mọi bảng vật lý trong SQL Server được giữ tối đa 10.000 dòng. Công cụ
-`cap_ai_table_rows.js` kiểm tra danh sách bảng trước khi thay đổi và chỉ tiếp
-tục nếu `dbo.du_lieu_ai` là bảng duy nhất vượt ngưỡng. Trước khi xóa, DBA tạo
-full backup `COPY_ONLY, CHECKSUM` trên SQL Server và xác nhận bằng
-`RESTORE VERIFYONLY ... WITH CHECKSUM`. Lệnh yêu cầu truyền đường dẫn `.bak` đã
-xác minh, rồi xóa trong transaction và xác nhận lại số dòng của cả 13 bảng.
-
-Để giữ nguyên tập SFT và ví dụ runtime, công cụ bảo toàn mọi dòng training, mọi
-dòng example và các reference gắn với SFT hoặc có ngày kiểm chứng. Phần reference
-còn lại được lấy mẫu ổn định, chia theo tỷ trọng từng loại linh kiện. Với dữ
-liệu hiện tại, bảng giữ 2.000 training, 8 example và 7.992 reference. URL nguồn
-chung của snapshot không được tính là kiểm chứng riêng cho từng sản phẩm.
+Mọi bảng nghiệp vụ trong SQL Server được giữ tối đa 10.000 dòng. Công cụ
+`cap_ai_table_rows.js` kiểm kê 13 bảng nghiệp vụ, xác minh nguồn offline và chỉ
+giữ 8 ví dụ runtime. Khi còn reference/training trong SQL, dry-run báo số dòng
+sẽ xóa; apply cần full backup `COPY_ONLY, CHECKSUM` đã qua
+`RESTORE VERIFYONLY ... WITH CHECKSUM`, rồi xóa trong transaction và kiểm tra
+lại số dòng của cả 13 bảng.
 
 Xem trước kế hoạch và chỉ áp dụng khi đầu ra đúng với mục tiêu:
 
@@ -367,19 +366,19 @@ Tham số backup chỉ chấp nhận file `PCBuildLocal_*.bak` trong thư mục 
 đã cấu hình. DBA cần chạy `RESTORE VERIFYONLY ... WITH CHECKSUM` thành công
 trước khi dùng `--apply`.
 
-Importer corpus cũng dùng cùng chính sách chọn reference và xóa dòng cũ ngoài
-tập được giữ lại, nên lần nhập sau không làm bảng tăng lại quá 10.000 dòng.
-Lệnh importer vẫn yêu cầu full backup SQL Server đã được xác minh trước khi ghi.
+Importer chỉ phục vụ database kiểm thử cô lập. Nó yêu cầu full backup SQL Server
+đã được xác minh trước khi ghi và từ chối `PCBuildLocal` để tránh đưa corpus
+chưa xác minh trở lại database runtime.
 
 ```powershell
 cd backend
-node import_ai_training_data.js --target PCBuildLocal --verified-backup-path /var/opt/mssql/backup/<verified-backup>.bak --apply
+node import_ai_training_data.js --target PCBuildLocal_AIDataTest --verified-backup-path /var/opt/mssql/backup/<verified-backup>.bak --apply
 npm run test:sql-integration
 ```
 
-Importer chỉ cho phép database `PCBuildLocal` hoặc `PCBuildLocal_AIDataTest`;
-không ghi corpus vào catalog thương mại. Integration test xác nhận SQL read và
-prompt routing, không gọi model thật.
+Importer chỉ cho phép database `PCBuildLocal_AIDataTest`, không ghi corpus vào
+database runtime. Integration test xác nhận SQL read và prompt routing, không
+gọi model thật.
 
 Khởi động API:
 

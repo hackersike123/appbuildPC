@@ -67,6 +67,36 @@ async function main() {
       assert.equal(aiResponse.status, 200, 'Backend phải kết nối LM Studio qua API chat');
       assert.ok(typeof answer === 'string' && answer.trim().length > 0, 'LM Studio phải trả câu trả lời');
       console.log('✓ Chat thật qua backend tới LM Studio hoạt động.');
+
+      const scanImage = await fs.readFile(path.join(__dirname, '..', '..', 'web_cua_hang', 'public', 'images', 'gpu.webp'));
+      const scanStartedAt = Date.now();
+      const scanResponse = await call('/api/v1/ai/scan', {
+        method: 'POST', cookie: seller.cookie,
+        body: {
+          imageBase64: scanImage.toString('base64'),
+          imageMimeType: 'image/webp',
+        },
+      });
+      assert.equal(scanResponse.status, 201, scanResponse.data?.message || 'LM Studio phải xử lý ảnh qua API scan');
+      assert.ok(typeof scanResponse.data?.analysis === 'string' && scanResponse.data.analysis.trim().length > 0, 'Backend phải lưu kết quả nhận diện ảnh');
+      assert.ok(['recognized', 'awaiting_confirmation', 'unrecognized'].includes(scanResponse.data?.status), 'Kết quả scan phải dùng trạng thái hợp lệ');
+      console.log(`✓ LM Studio phân tích ảnh GPU mẫu qua backend trong ${((Date.now() - scanStartedAt) / 1000).toFixed(1)} giây.`);
+
+      const buildResponse = await call('/api/v1/ai/generate-build', {
+        method: 'POST', cookie: seller.cookie,
+        body: { budget: 30_000_000, purpose: 'máy chơi game và làm việc', areaId },
+      });
+      assert.equal(buildResponse.status, 200, buildResponse.data?.message || 'Backend phải tạo cấu hình từ catalog SQL');
+      assert.equal(Object.keys(buildResponse.data?.components || {}).length, 8, 'Cấu hình phải có đủ tám nhóm linh kiện');
+      console.log('✓ Tạo cấu hình qua backend và catalog SQL hoạt động.');
+
+      const fallbackResponse = await call('/api/v1/ai/generate-build', {
+        method: 'POST', cookie: seller.cookie,
+        body: { budget: 1, purpose: 'cấu hình PC gaming', areaId },
+      });
+      assert.equal(fallbackResponse.status, 422, 'Ngân sách bất khả thi phải bị từ chối');
+      assert.equal(fallbackResponse.data?.error, 'NO_VALID_BUILD', 'LM Studio fallback phải từ chối khi không thể đủ tám linh kiện trong ngân sách');
+      console.log('✓ AI Build fallback từ chối ngân sách không thể đáp ứng.');
     }
 
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZL8AAAAASUVORK5CYII=', 'base64');
@@ -214,6 +244,10 @@ async function call(route, options = {}) {
 }
 
 main().catch((error) => {
-  console.error('Marketplace SQL integration failed:', error.code || error.name || 'Error');
+  if (process.env.PCBUILD_TEST_VERBOSE === 'true') {
+    console.error(error.stack || error.message);
+  } else {
+    console.error('Marketplace SQL integration failed:', error.code || error.name || 'Error');
+  }
   process.exitCode = 1;
 });
