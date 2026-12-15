@@ -366,6 +366,10 @@ Giới hạn build cục bộ:
   backend, website, Flutter trên Ubuntu cho Web/Android/Linux, Windows, và
   macOS/iOS. Workflow chạy `flutter analyze`, `flutter test`, cùng build theo
   từng runner. Xem [kết quả CI](https://github.com/hackersike123/appbuildPC/actions/runs/49489715370).
+- Run 43 chỉ gồm cập nhật tài liệu. Bốn job backend, website, Windows và
+  macOS/iOS đều thành công; Ubuntu bị Maven Central trả HTTP 429 khi tải Kotlin
+  BOM, kể cả sau các lần thử lại. Đây là lỗi giới hạn tải dependency trên runner.
+  Cùng build Android/Linux/Web đã thành công ở run 42.
 - iOS được build không ký trong CI; phát hành hoặc cài trên thiết bị thật cần
   chứng chỉ, cấu hình phân phối và bước kiểm tra riêng.
 
