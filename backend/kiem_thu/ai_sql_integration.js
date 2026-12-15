@@ -6,7 +6,7 @@ const dotenv = require('dotenv');
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 const corpusImporter = require('../import_ai_training_data');
 const { REFERENCES: expectedRetailReferences, CHECKED_ON: retailCheckedOn } = require('../migrate_retail_references');
-const { manifest, rawRecords, examples, recordsById } = corpusImporter.loadSourceData();
+const { rawRecords, examples, recordsById } = corpusImporter.loadSourceData();
 
 const target = String(process.env.MSSQL_DATABASE || '');
 if (!['PCBuildLocal', 'PCBuildLocal_AIDataTest'].includes(target)) {
@@ -20,6 +20,19 @@ const sqlModels = require('../kho_sql');
 const { getPool, sql } = require('../kho_sql/ket_noi');
 const handleAiRoutes = require('../duong_dan_api/tu_van_ai');
 let activePool = null;
+const PHYSICAL_TABLES = [
+  'dbo.anh_tin_dang', 'dbo.bao_cao_noi_dung', 'dbo.cau_hinh', 'dbo.de_nghi',
+  'dbo.du_lieu_ai', 'dbo.gia_thi_truong', 'dbo.hoi_thoai_tin_nhan', 'dbo.ket_qua_quet',
+  'dbo.linh_kien', 'dbo.nguoi_dung', 'dbo.noi_dung', 'dbo.su_kien_nguoi_dung', 'dbo.tuong_tac',
+];
+
+function countBy(items, getKey) {
+  return items.reduce((counts, item) => {
+    const key = getKey(item);
+    counts[key] = (counts[key] || 0) + 1;
+    return counts;
+  }, {});
+}
 
 function createMockResponse() {
   return {
@@ -41,12 +54,23 @@ function createMockResponse() {
 async function main() {
   const pool = await getPool();
   activePool = pool;
+  const inventory = await pool.request().query(`
+    SELECT s.name + N'.' + t.name AS table_name
+    FROM sys.tables AS t
+    JOIN sys.schemas AS s ON s.schema_id=t.schema_id
+    WHERE t.is_ms_shipped=0
+    ORDER BY s.name, t.name;
+  `);
+  assert.deepEqual(inventory.recordset.map((row) => row.table_name), PHYSICAL_TABLES, 'SQL physical table inventory');
   const counts = await pool.request()
     .input('referenceDataset', sql.NVarChar(64), 'open_parts_2026_v1')
     .input('trainingDataset', sql.NVarChar(64), 'pc_external_parts_sft_2026')
     .query(`
       SELECT (SELECT COUNT_BIG(*) FROM dbo.ai_external_parts_reference WHERE datasetName=@referenceDataset AND enabled=1) AS reference_count,
              (SELECT COUNT_BIG(*) FROM dbo.ai_training_examples WHERE datasetName=@trainingDataset AND enabled=1) AS training_count,
+             (SELECT COUNT_BIG(*) FROM dbo.du_lieu_ai) AS total_ai_rows,
+             (SELECT COUNT_BIG(*) FROM dbo.du_lieu_ai WHERE loai_du_lieu=N'reference' AND ten_tap_du_lieu<>@referenceDataset) AS other_reference_rows,
+             (SELECT COUNT_BIG(*) FROM dbo.du_lieu_ai WHERE loai_du_lieu<>N'reference') AS non_reference_rows,
              (SELECT COUNT_BIG(*) FROM dbo.products) AS products_count,
              (SELECT COUNT_BIG(*) FROM dbo.market) AS market_count;
       SELECT sourceDataset, COUNT_BIG(*) AS row_count
@@ -59,15 +83,32 @@ async function main() {
       FROM dbo.ai_training_examples WHERE datasetName=@trainingDataset AND enabled=1;
     `);
   const countRow = counts.recordset[0];
-  assert.equal(Number(countRow.reference_count), 45525, 'SQL reference row count');
+  assert.ok(Number(countRow.total_ai_rows) <= corpusImporter.MAX_AI_TABLE_ROWS, 'du_lieu_ai must stay under the physical table cap');
+  const referenceLimit = corpusImporter.MAX_AI_TABLE_ROWS
+    - Number(countRow.other_reference_rows)
+    - Number(countRow.non_reference_rows);
+  const retainedReferences = corpusImporter.selectReferenceRecords(rawRecords, examples, referenceLimit);
+  assert.equal(Number(countRow.reference_count), retainedReferences.length, 'SQL reference retention count');
   assert.equal(Number(countRow.training_count), 2000, 'SQL training example row count');
   const bySource = Object.fromEntries(counts.recordsets[1].map((row) => [row.sourceDataset, Number(row.row_count)]));
   const byCategory = Object.fromEntries(counts.recordsets[2].map((row) => [row.category, Number(row.row_count)]));
-  assert.deepEqual(bySource, manifest.records.by_source, 'SQL source provenance distribution');
-  assert.deepEqual(byCategory, manifest.records.all_sources_by_category, 'SQL category distribution');
+  assert.deepEqual(bySource, countBy(retainedReferences, (row) => row.provenance.source_dataset), 'SQL source provenance distribution');
+  assert.deepEqual(byCategory, countBy(retainedReferences, (row) => row.category), 'SQL retained category distribution');
   assert.equal(Number(counts.recordsets[3][0].unique_ordinals), 2000, 'SFT ordinal uniqueness');
   assert.equal(Number(counts.recordsets[3][0].min_ordinal), 0, 'SFT first ordinal');
   assert.equal(Number(counts.recordsets[3][0].max_ordinal), 1999, 'SFT last ordinal');
+
+  const tableRowCounts = {};
+  for (const tableName of PHYSICAL_TABLES) {
+    const [schema, table] = tableName.split('.');
+    const result = await pool.request().query(`SELECT COUNT_BIG(*) AS row_count FROM [${schema}].[${table}];`);
+    tableRowCounts[tableName] = Number(result.recordset[0].row_count);
+  }
+  assert.equal(PHYSICAL_TABLES.length, 13, 'physical table inventory should match the compact schema');
+  for (const [tableName, rowCount] of Object.entries(tableRowCounts)) {
+    assert.ok(rowCount <= corpusImporter.MAX_AI_TABLE_ROWS, `${tableName} exceeds ${corpusImporter.MAX_AI_TABLE_ROWS} rows`);
+  }
+  assert.equal(tableRowCounts['dbo.du_lieu_ai'], Number(countRow.total_ai_rows), 'AI physical table count');
 
   const referenceRows = await pool.request()
     .input('referenceDataset', sql.NVarChar(64), 'open_parts_2026_v1')
@@ -78,8 +119,8 @@ async function main() {
             WHERE datasetName=@referenceDataset AND enabled=1;`);
   const referenceById = new Map(referenceRows.recordset.map((row) => [row.id, row]));
   assert.equal(referenceById.size, referenceRows.recordset.length, 'SQL reference IDs should be unique');
-  assert.equal(referenceRows.recordset.length, rawRecords.length, 'SQL reference row count must equal the pinned source');
-  for (const record of rawRecords) {
+  assert.equal(referenceRows.recordset.length, retainedReferences.length, 'SQL reference row count must equal the retained source subset');
+  for (const record of retainedReferences) {
     const expected = corpusImporter.toReferenceRow(record);
     const actual = referenceById.get(expected.id);
     assert.ok(actual, `SQL reference should contain ${expected.id}`);
@@ -94,7 +135,7 @@ async function main() {
     assert.equal(actual.lastVerified ?? null, record.provenance.last_verified || null, `SQL reference verification date: ${expected.id}`);
     assert.equal(actual.license, expected.license, `SQL reference license: ${expected.id}`);
   }
-  assert.equal(referenceById.size, rawRecords.length, 'SQL references should have no extra rows');
+  assert.equal(referenceById.size, retainedReferences.length, 'SQL references should have no extra rows');
 
   const trainingRows = await pool.request()
     .input('trainingDataset', sql.NVarChar(64), 'pc_external_parts_sft_2026')
@@ -215,8 +256,11 @@ async function main() {
   }
 
   console.log(JSON.stringify({
-    server: String((await pool.request().query('SELECT @@SERVERNAME AS name;')).recordset[0].name),
     database: target,
+    physicalTableCount: PHYSICAL_TABLES.length,
+    tableRowCounts,
+    aiTableRowLimit: corpusImporter.MAX_AI_TABLE_ROWS,
+    totalAiTableRows: Number(countRow.total_ai_rows),
     referenceRowsReadFromSql: Number(countRow.reference_count),
     referenceRowsComparedFieldByField: referenceById.size,
     trainingRowsReadFromSql: Number(countRow.training_count),

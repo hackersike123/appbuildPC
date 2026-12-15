@@ -11,7 +11,10 @@ const {
   toReferenceRow,
   toTrainingExampleRow,
   decideInsert,
-  assertAllowedTarget
+  assertAllowedTarget,
+  MAX_AI_TABLE_ROWS,
+  selectReferenceRecords,
+  deleteUnretainedReferenceRows
 } = require('../import_ai_training_data');
 
 test('importer reads compact reference columns through the compatibility view', () => {
@@ -81,4 +84,85 @@ test('import target is restricted to the primary or isolated clone', () => {
 test('stable JSON hashing is insensitive to object key order', () => {
   assert.equal(stableJson({ b: 2, a: 1 }), stableJson({ a: 1, b: 2 }));
   assert.equal(sha256Json({ b: 2, a: 1 }), sha256Json({ a: 1, b: 2 }));
+});
+
+test('reference retention keeps SFT sources and verified facts, then balances the remaining category budget', () => {
+  const record = (id, category, lastVerified = null) => ({
+    record_id: id,
+    category,
+    provenance: {
+      source_dataset: 'snapshot/example',
+      source_commit: 'a'.repeat(40),
+      source_url: 'https://example.test/dataset',
+      snapshot_date: '2026-01-01',
+      ...(lastVerified ? { last_verified: lastVerified } : {}),
+      license: 'CC BY 4.0'
+    }
+  });
+  const rawRecords = [
+    record('a-verified', 'case', '2026-01-01'),
+    record('a-sft', 'case'),
+    record('a-1', 'case'),
+    record('a-2', 'case'),
+    record('a-3', 'case'),
+    record('a-4', 'case'),
+    record('b-1', 'gpu'),
+    record('b-2', 'gpu'),
+    record('b-3', 'gpu'),
+    record('b-4', 'gpu')
+  ];
+
+  const retained = selectReferenceRecords(rawRecords, [{ record_id: 'a-sft' }], 6);
+  assert.equal(retained.length, 6);
+  assert.ok(retained.some((item) => item.record_id === 'a-sft'));
+  assert.ok(retained.some((item) => item.record_id === 'a-verified'));
+  assert.equal(retained.filter((item) => item.category === 'case').length, 4);
+  assert.equal(retained.filter((item) => item.category === 'gpu').length, 2);
+  assert.deepEqual(
+    retained.map((item) => item.record_id),
+    selectReferenceRecords(rawRecords, [{ record_id: 'a-sft' }], 6).map((item) => item.record_id),
+  );
+});
+
+test('reference retention refuses to drop a training source or exceed the physical table cap', () => {
+  const rawRecords = [
+    { record_id: 'one', category: 'cpu', provenance: { source_dataset: 'example' } },
+    { record_id: 'two', category: 'gpu', provenance: { source_dataset: 'example' } }
+  ];
+  assert.equal(MAX_AI_TABLE_ROWS, 10000);
+  assert.throws(() => selectReferenceRecords(rawRecords, [{ record_id: 'missing' }], 1), /required retained reference is missing/i);
+  assert.throws(() => selectReferenceRecords(rawRecords, [{ record_id: 'one' }, { record_id: 'two' }], 1), /exceed/i);
+  assert.throws(() => selectReferenceRecords(rawRecords, [], -1), /non-negative integer/i);
+});
+
+test('SQL retention sends one unique JSON ID set in the same transaction request', async () => {
+  let statement = '';
+  const parameters = {};
+  const transaction = {
+    request() {
+      return {
+        input(name, _type, value) {
+          parameters[name] = value;
+          return this;
+        },
+        async query(sqlText) {
+          statement = sqlText;
+          return { recordsets: [[{ retained_count: 2 }], [{ deleted_count: 7 }]] };
+        },
+      };
+    },
+  };
+
+  const result = await deleteUnretainedReferenceRows(transaction, DATASET_NAME, [
+    { id: 'reference-one' },
+    { record_id: 'reference-two' },
+  ]);
+  assert.deepEqual(JSON.parse(parameters.retainedIds), ['reference-one', 'reference-two']);
+  assert.match(statement, /OPENJSON\(@retainedIds\)/);
+  assert.match(statement, /DELETE d[\s\S]*FROM dbo\.du_lieu_ai/);
+  assert.deepEqual(result, { retainedCount: 2, deletedCount: 7 });
+  await assert.rejects(
+    deleteUnretainedReferenceRows(transaction, DATASET_NAME, [{ id: 'duplicate' }, { id: 'duplicate' }]),
+    /present and unique/i,
+  );
 });

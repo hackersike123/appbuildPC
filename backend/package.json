@@ -7,6 +7,7 @@
     "start": "node server.js",
     "test": "node --test",
     "test:sql-integration": "node kiem_thu/ai_sql_integration.js",
+    "cap:ai-table": "node cap_ai_table_rows.js",
     "test:marketplace-integration": "node kiem_thu/marketplace_integration.js",
     "seed:demo-data": "node seed_demo_data.js",
     "migrate:marketplace": "node migrate_marketplace.js",

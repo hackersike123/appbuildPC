@@ -70,11 +70,12 @@ Sau khi nạp corpus tham khảo vào SQL, kiểm tra riêng luồng SQL → bac
 npm run test:sql-integration
 ```
 
-Test này chỉ đọc SQL và dùng mock cho LM Studio; nó so sánh từng trường của toàn
-bộ 45.525 bản tham khảo, 2.000 mẫu SFT và metadata bán lẻ của 17 sản phẩm (giá,
-URL, ngày kiểm tra, tồn kho, mức khớp SKU và giá estimate) với snapshot đã kiểm
-chứng. Nó cũng xác nhận backend đưa đúng nguồn/ngày snapshot/thông số vào prompt,
-nhưng không chạy suy luận trên model thật.
+Test này chỉ đọc SQL và dùng mock cho LM Studio; nó so sánh từng trường của cả
+7.992 bản tham khảo còn lưu (được chọn ổn định từ snapshot nguồn 45.525 dòng),
+2.000 mẫu SFT và metadata bán lẻ của 17 sản phẩm (giá, URL, ngày kiểm tra, tồn
+kho, mức khớp SKU và giá estimate) với snapshot đã kiểm chứng. Nó cũng xác nhận
+backend đưa đúng nguồn/ngày snapshot/thông số vào prompt, nhưng không chạy suy
+luận trên model thật.
 
 Kiểm thử marketplace kết nối SQL và API thật, tạo tài khoản thử nghiệm dùng
 email `.invalid`, xác minh đăng nhập, tải ảnh, tin đăng, lưu tin, trao đổi,
@@ -339,6 +340,36 @@ chụp có nguồn, không phải catalog vận hành hoặc dữ liệu đã x�
 SKU; giá, tồn kho, tương thích và thông số dùng cho build phải tiếp tục lấy từ
 SQL catalog hiện hành. Tập `training` được lưu để kiểm tra/huấn luyện ngoại
 luồng và không được nạp vào suy luận runtime.
+
+### Giới hạn số dòng mỗi bảng SQL
+
+Mọi bảng vật lý trong SQL Server được giữ tối đa 10.000 dòng. Công cụ
+`cap_ai_table_rows.js` kiểm tra danh sách bảng trước khi thay đổi và chỉ tiếp
+tục nếu `dbo.du_lieu_ai` là bảng duy nhất vượt ngưỡng. Trước khi xóa, DBA tạo
+full backup `COPY_ONLY, CHECKSUM` trên SQL Server và xác nhận bằng
+`RESTORE VERIFYONLY ... WITH CHECKSUM`. Lệnh yêu cầu truyền đường dẫn `.bak` đã
+xác minh, rồi xóa trong transaction và xác nhận lại số dòng của cả 13 bảng.
+
+Để giữ nguyên tập SFT và ví dụ runtime, công cụ bảo toàn mọi dòng training, mọi
+dòng example và các reference gắn với SFT hoặc có ngày kiểm chứng. Phần reference
+còn lại được lấy mẫu ổn định, chia theo tỷ trọng từng loại linh kiện. Với dữ
+liệu hiện tại, bảng giữ 2.000 training, 8 example và 7.992 reference. URL nguồn
+chung của snapshot không được tính là kiểm chứng riêng cho từng sản phẩm.
+
+Xem trước kế hoạch và chỉ áp dụng khi đầu ra đúng với mục tiêu:
+
+```powershell
+npm run cap:ai-table -- --target PCBuildLocal
+npm run cap:ai-table -- --target PCBuildLocal --verified-backup-path /var/opt/mssql/data/PCBuildLocal_<backup-da-verify>.bak --apply
+```
+
+Tham số backup chỉ chấp nhận file `PCBuildLocal_*.bak` trong thư mục backup SQL
+đã cấu hình. DBA cần chạy `RESTORE VERIFYONLY ... WITH CHECKSUM` thành công
+trước khi dùng `--apply`.
+
+Importer corpus cũng dùng cùng chính sách chọn reference và xóa dòng cũ ngoài
+tập được giữ lại, nên lần nhập sau không làm bảng tăng lại quá 10.000 dòng.
+Lệnh importer vẫn yêu cầu full backup SQL Server đã được xác minh trước khi ghi.
 
 ```powershell
 cd backend

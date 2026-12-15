@@ -312,7 +312,7 @@ npm run test:marketplace-integration
 ```
 
 Website: `npm run typecheck` và `npm run build` trong `web_cua_hang/`.
-Lượt kiểm tra ngày 2026-12-15 đạt backend 69/69, Flutter 23/23, `flutter analyze`
+Lượt kiểm tra ngày 2026-12-15 đạt backend 81/81, Flutter 23/23, `flutter analyze`
 sạch, website typecheck/build và tích hợp trực tiếp với SQL/API. Tích hợp
 marketplace dùng tài khoản `.invalid` rồi tự dọn dữ liệu kiểm thử.
 
@@ -322,8 +322,9 @@ marketplace dùng tài khoản `.invalid` rồi tự dọn dữ liệu kiểm th
   23117RK66C, Android 16. Điện thoại gọi health qua tunnel backend và nhận HTTP
   200; giữ nguyên dữ liệu đăng nhập đã có trên máy, không gửi thông tin đó.
 - `npm run typecheck` và `npm run build` trong `web_cua_hang/`: thành công.
-- Backend `npm test`: 69/69; `npm run test:sql-integration` so sánh từng trường
-  của 45.525 bản tham khảo, 2.000 mẫu SFT và metadata bán lẻ của 17 sản phẩm;
+- Backend `npm test`: 81/81; `npm run test:sql-integration` so sánh từng trường
+  của 7.992 bản tham khảo còn lưu (từ snapshot nguồn 45.525), 2.000 mẫu SFT và
+  metadata bán lẻ của 17 sản phẩm;
   kiểm thử này không gọi model thật.
 - `npm run test:marketplace-integration`: qua đăng nhập, upload ảnh, tin đăng,
   lưu tin, đề nghị/tin nhắn, cộng đồng, điều phối, chia sẻ build và CSRF.
@@ -332,13 +333,19 @@ marketplace dùng tài khoản `.invalid` rồi tự dọn dữ liệu kiểm th
   đối chiếu; API, `/docs` và `/openapi.json` trả HTTP 200.
 - LM Studio cổng `3105` liệt kê hai model; chat thật qua backend và HTTPS tunnel
   ngrok thành công. Tunnel chỉ công khai backend; Local Server LM Studio ở loopback.
+- Hậu kiểm ngày 15/12/2026: `dbo.du_lieu_ai` đã giới hạn đúng 10.000 dòng,
+  gồm 7.992 tham khảo, 2.000 SFT và 8 ví dụ; `DBCC CHECKDB`, constraint và
+  so sánh SQL từng trường đều đạt. Chi tiết ở
+  [báo cáo kiểm toán dữ liệu](./docs/kiem-toan-du-lieu.md).
 - Chưa thử chụp ảnh trực tiếp bằng camera vật lý trong lượt này. Không gửi SMTP
   thật và không chạy huấn luyện model.
 
 Giới hạn build cục bộ:
 
 - `flutter build windows --release` chưa chạy được vì máy thiếu Visual Studio với
-  workload Desktop development with C++.
+  workload Desktop development with C++. Lần kiểm tra mới nhất không thấy điện
+  thoại nào qua ADB và không có emulator; APK đã build nhưng cần kết nối lại máy
+  để cài/kiểm tra, gồm cả điện thoại thứ hai.
 - Không thể build Linux trên Windows này hoặc build macOS/iOS nếu không có runner
   Linux/macOS và Xcode tương ứng. GitHub Actions trong
   `.github/workflows/kiem-tra.yml` chạy analyzer/test cùng Web, Android, Linux,

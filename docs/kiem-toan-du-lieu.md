@@ -388,10 +388,10 @@ liên hệ hoặc chưa xác nhận tồn kho vẫn được giữ trạng thái
 | `gpu-4060-msi` | 8.450.000đ | [PCStore: MSI RTX 4060 Ventus 2X Black OC, 8.450.000đ](https://pcstore.vn/linh-kien/card-man-hinh-msi-rtx-4060-ventus-2x-black-8gb-oc-7631.html) | Đúng model; estimate đã căn theo giá niêm yết. Trang có luồng mua/giao hàng nhưng không xác nhận tồn kho, nên giữ `unknown`. |
 | `gpu-4060-gigabyte` | 7.999.000đ | [Quốc Việt: Gigabyte RTX 4060 Windforce OC, mã N4060WF2OC_8GD, 7.999.000đ](https://qvc.vn/vga-gigabyte-rtx-4060-windforce-oc-8gb-n4060wf2oc-8gd.html) | Đúng SKU; trang hiện vẫn niêm yết 7.999.000đ nhưng báo tạm hết hàng. Estimate giữ nhãn ước tính; trạng thái SQL là `out_of_stock`, không khẳng định mua được. |
 | `gpu-3060-zotac` | 7.850.000đ | [365PC: Twin Edge 12GB 7.850.000đ](https://365pc.vn/card-man-hinh-zotac-rtx-3060-12g-gddr6-gaming-twin-edge-new-601-15.html) | Đúng model, 224,1 mm, PSU 600W; trang ghi còn hàng và bảo hành 36 tháng. Estimate SQL đã cập nhật theo báo giá này. |
-| `mb-b650-aorus` | 6.899.000đ | [NPCShop: 6.899.000đ](https://npcshop.vn/amd-b650?brand=2&filter=409) | Đúng B650 AORUS Elite AX, trang ghi còn hàng; estimate SQL đã cập nhật. |
+| `mb-b650-aorus` | 6.899.000đ | [NPCShop: 6.899.000đ](https://npcshop.vn/mainboard-gigabyte-b650-aorus-elite-ax-ddr5) | Đúng B650 AORUS Elite AX, trang ghi còn hàng; estimate SQL đã cập nhật. |
 | `mb-b650m` | 3.590.000đ | [Lê Phụng: 3.590.000đ](https://lephung.vn/san-pham/mainboard-msi-b650m-gaming-plus-wifi) | Đúng model, trang cập nhật 14/12/2026 và ghi có sẵn; estimate SQL đã cập nhật. |
 | `case-air-100` | 1.250.000đ | [KCCSHOP: Air 100 ARGB Black 1.250.000đ](https://kccshop.vn/vo-case-montech-air-100-argb-black-c631cnc10003/) | Trang xác nhận SKU C631CNC10003, mATX, GPU tối đa 330 mm và còn hàng; SQL đã ghi rõ biến thể này. |
-| `case-h5-flow` | 1.730.000đ | [Lê Phụng: H5 Flow 1.730.000đ](https://lephung.vn/danh-muc/case/nzxt) | Trang liệt kê H5 Flow với ATX/mATX/ITX, khoảng GPU 365 mm và tản 165 mm, khớp thông số H5 (2022) của NZXT; trang tách H5 Flow 2024 riêng với GPU 410 mm. Cần liên hệ xác nhận hàng. |
+| `case-h5-flow` | 1.730.000đ | [Lê Phụng: H5 Flow 1.730.000đ](https://lephung.vn/san-pham/nzxt-h5-flow-all-black) | Trang sản phẩm ghi ATX/mATX/ITX, khoảng GPU 365 mm và tản 165 mm, khớp H5 Flow (2022); H5 Flow 2024 được niêm yết riêng. Cần liên hệ xác nhận hàng. |
 | `cooler-ak400` | 590.000đ | [KCCSHOP: AK400 590.000đ](https://kccshop.vn/tan-nhiet-cpu-chinh-hang-deepcool-ak400/) | Trang hiện báo còn hàng; estimate đã căn theo giá niêm yết. Giữ `variant_uncertain` vì trang không nêu SKU. |
 | `psu-750` | 2.590.000đ | [Bảo An PC: MWE Gold 750 V2 2.590.000đ](https://baoanpc.com/psu-nguon-may-tinh/nguon-may-tinh-cooler-master-mwe-gold-750-v2-750w-80-plus-gold-mau-den-full-modular-pv405.html) | Đúng V2 full modular; trang ghi còn hàng và bảo hành 60 tháng; tên/estimate SQL đã làm rõ theo biến thể. |
 | `psu-650` | 1.790.000đ | [CellphoneS: Corsair RM650e](https://cellphones.com.vn/nguon-may-tinh-corsair-rm650e.html) | Trang báo hết hàng, không có giá; giữ estimate cũ và không coi đó là giá hiện hành. |
@@ -624,3 +624,46 @@ khóa hoặc thông tin xác thực vào kho mã.
   thị trường hiện tại trong báo cáo chỉ áp dụng cho 17 sản phẩm catalog và
   nguồn hãng/cửa hàng đã nêu; không thể khẳng định đã xác minh thực tế từng
   dòng lịch sử của corpus.
+
+### Hậu kiểm giới hạn bảng AI và kết nối ngày 15/12/2026
+
+- Tạo full backup SQL `PCBuildLocal_post_cap_source_refresh_20261215T040318Z.bak`
+  trên máy chủ sau khi bảng AI đã được giới hạn, dùng `COPY_ONLY`, `CHECKSUM`;
+  `RESTORE VERIFYONLY ... WITH CHECKSUM` xác nhận hợp lệ. Backup nằm ngoài
+  repository. Tài khoản runtime không được cấp quyền quản trị hoặc quyền sửa
+  catalog.
+- Trước khi giới hạn, `dbo.du_lieu_ai` có 47.533 dòng: 45.525 reference,
+  2.000 SFT và 8 ví dụ. Sau transaction, bảng có 10.000 dòng: giữ 7.992
+  reference, toàn bộ 2.000 SFT và 8 ví dụ; xóa 37.533 reference theo xếp hạng
+  SHA-256 ổn định, cân bằng theo 9 nhóm linh kiện. Tệp nguồn vẫn nguyên vẹn.
+- Kiểm tra SQL sau thao tác xác nhận cả 13 bảng vật lý đều không vượt 10.000:
+  `anh_tin_dang` 4, `bao_cao_noi_dung` 2, `cau_hinh` 16, `de_nghi` 1,
+  `du_lieu_ai` 10.000, `gia_thi_truong` 0, `hoi_thoai_tin_nhan` 66,
+  `ket_qua_quet` 2, `linh_kien` 17, `nguoi_dung` 27, `noi_dung` 9,
+  `su_kien_nguoi_dung` 18 và `tuong_tac` 4. `DBCC CHECKDB` và
+  `DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS` không báo lỗi.
+- `npm run test:sql-integration` đọc lại toàn bộ 7.992 reference còn lưu và so
+  từng trường/hash với tập nguồn đã chọn; kiểm tra tương tự 2.000 mẫu SFT, 17
+  báo giá bán lẻ và 17 sản phẩm catalog. Nguồn reference đã giữ có 97 dòng
+  iBlessi và 7.895 dòng docyx. Đây là kiểm tra tính toàn vẹn của ảnh chụp, không
+  phải xác nhận lại ngoài đời cho từng mẫu.
+- Đối chiếu web trực tiếp ngày 15/12 xác nhận model và thông số kỹ thuật của đủ
+  17 sản phẩm catalog với hãng; 16 sản phẩm có giá báo lẻ từ cửa hàng, một PSU
+  hết hàng không có báo giá. Không có giá thị trường trong SQL, vì vậy một giá
+  niêm yết cửa hàng vẫn chỉ là ảnh chụp, không đại diện giá trung bình hay mọi
+  khu vực. URL của B650 AORUS Elite AX và H5 Flow đã được đổi sang trang sản
+  phẩm cụ thể; giá và tình trạng không đổi.
+- Sau kiểm tra live, 3 tài khoản `@pcbuild.invalid` còn lại là fixture demo cố
+  định; tài khoản sinh ngẫu nhiên của lượt tích hợp không còn. Không gửi SMTP.
+- `npm test` đạt 81/81; SQL integration và marketplace integration qua, gồm chat
+  thật từ backend tới LM Studio. Flutter analyzer sạch, 23/23 bài test, build Web
+  và APK release thành công; website typecheck/build thành công. ngrok HTTPS
+  chỉ chuyển tiếp tới API cổng 3000; health qua tunnel trả 200 và Local Server
+  LM Studio cổng 3105 không được công khai.
+- Chạy lại `npm run cap:ai-table -- --target PCBuildLocal` ở chế độ xem trước sau
+  khi đã thu gọn: xác nhận 13 bảng đúng inventory, không bảng nào vượt hạn mức,
+  `du_lieu_ai` giữ đúng 10.000 dòng và không có dòng nào cần xóa thêm.
+- `flutter build windows --release` bị chặn vì thiếu Visual Studio C++ toolchain.
+  Lần kiểm tra ADB mới nhất không thấy điện thoại hoặc emulator; APK đã build
+  nhưng lượt này chưa cài lên điện thoại thứ hai. Các target desktop/mobile còn
+  lại cần runner phù hợp như mô tả trong README.

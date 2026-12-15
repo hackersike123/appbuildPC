@@ -176,7 +176,7 @@ mới của dữ liệu đã chỉnh sửa và kiểm tra lại checksum. Quyề
 | Giá thị trường | 0 | Đã xóa 51 giá và 85 ảnh chụp không có nguồn xác minh; app dùng giá catalog có nhãn ước tính |
 | Hội thoại/tin nhắn/hỗ trợ | 66 | 58 dòng hội thoại, 6 tin nhắn, 2 yêu cầu hỗ trợ |
 | Kết quả quét | 2 | Có 6 ứng viên nhận diện |
-| Dữ liệu AI | 47.533 | 8 ví dụ, 45.525 tham khảo, 2.000 mẫu train |
+| Dữ liệu AI | 10.000 | 8 ví dụ, 7.992 tham khảo được giữ lại, 2.000 mẫu train; đã xóa 37.533 tham khảo ngoài hạn mức ngày 15/12/2026 |
 | Nội dung Chợ PC/cộng đồng | 9 | 4 tin đăng, 3 bài viết và 2 bình luận |
 | Ảnh tin đăng | 4 | Fixture dùng ảnh minh họa có sẵn |
 | Đề nghị | 1 | Có 2 tin nhắn trong JSON |
@@ -185,6 +185,10 @@ mới của dữ liệu đã chỉnh sửa và kiểm tra lại checksum. Quyề
 
 Kiểm kê đầy đủ, phương pháp kiểm hash corpus, kiểm tra nguồn hãng và các sửa
 đã áp dụng được ghi trong [báo cáo kiểm toán dữ liệu](./kiem-toan-du-lieu.md).
+
+Trước lần giới hạn ngày 15/12/2026, bảng AI có 47.533 dòng. Hiện bảng giữ đúng
+10.000 dòng theo chính sách, còn tệp nguồn 45.525 dòng vẫn được giữ nguyên tại
+máy demo, không đưa vào Git, để tái lập và kiểm hash.
 
 Fixture có ID `pcbuild-demo-*`, tiêu đề `[DEMO]`, và email miền `.invalid`. Nó
 không dùng tài khoản thật. Mật khẩu tạo ngẫu nhiên chỉ lưu cục bộ trong
