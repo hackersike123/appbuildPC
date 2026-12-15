@@ -359,11 +359,13 @@ Giới hạn build cục bộ:
   dùng Flutter 3.47.2. Binary giữ được tiến trình giao diện 10 giây trong Xvfb
   sau khi cài GTK/GLES. Đây là smoke test với màn hình ảo, chưa kiểm chứng tăng
   tốc GPU hay thao tác desktop thực tế. WSL Ubuntu trên máy vẫn thiếu đĩa ảo.
-- `flutter doctor -v` còn cảnh báo Android SDK license chưa xác nhận và có hai
-  binary ADB trong PATH. Android APK vẫn build, cài và mở được trên thiết bị.
-- Build macOS/iOS cần runner macOS và Xcode. GitHub Actions trong
-  `.github/workflows/kiem-tra.yml` có job cho các nền tảng này, nhưng lượt kiểm
-  tra tại máy này chưa có kết quả từ runner đó.
+- `flutter doctor -v` vẫn cảnh báo trạng thái license Android chưa rõ và có hai
+  binary ADB trong PATH. APK vẫn build, cài và mở được. Trạng thái này thuộc cấu
+  hình công cụ trên laptop, chưa làm hỏng kiểm thử hoặc build Android.
+- GitHub Actions run 42 trên commit `e3f0c18` hoàn tất thành công cả 5 job:
+  backend, website, Flutter trên Ubuntu cho Web/Android/Linux, Windows, và
+  macOS/iOS. Workflow chạy `flutter analyze`, `flutter test`, cùng build theo
+  từng runner. Xem [kết quả CI](https://github.com/hackersike123/appbuildPC/actions/runs/49489715370).
 - iOS được build không ký trong CI; phát hành hoặc cài trên thiết bị thật cần
   chứng chỉ, cấu hình phân phối và bước kiểm tra riêng.
 
