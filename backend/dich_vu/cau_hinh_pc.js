@@ -1,4 +1,5 @@
 const sqlModels = require('../kho_sql');
+const { verifiedMemoryCorrection } = require('./thong_so_hang');
 const money = (value) => Math.round(Number(value) || 0);
 
 function normalizeQuestion(value) {
@@ -215,21 +216,8 @@ function pcKnowledgePrompt(catalog, areaId, examples = [], activeBuild = null, m
         }
       }
       if (item.category === 'motherboard' && item.sourceDataset === 'docyx/pc-part-dataset') {
-        if (/^ASRock B450 Steel Legend$/i.test(item.name || '') && Number(specs?.max_memory) === 64) {
-          knownLimits.push('Snapshot 2025 ghi bo mạch ASRock B450 Steel Legend tối đa 64 GB; trang hãng hiện ghi 128 GB. Dùng 128 GB khi trả lời thông số hiện hành. Nguồn hãng: https://www.asrock.com/MB/AMD/B450%20Steel%20Legend/index.asp.');
-        }
-        if (/^ASRock Z790 Nova WiFi$/i.test(item.name || '') && Number(specs?.max_memory) === 192) {
-          knownLimits.push('Snapshot 2025 ghi tối đa 192 GB; trang hãng ASRock hiện ghi 256 GB cho Z790 Nova WiFi. Dùng 256 GB khi trả lời thông số hiện hành. Nguồn hãng: https://asrock.com/mb/overview.asp?Model=Z790+Nova+WiFi.');
-        }
-        if (/^Gigabyte B650 AORUS ELITE AX$/i.test(item.name || '') && Number(specs?.max_memory) === 192) {
-          knownLimits.push('Snapshot 2025 ghi tối đa 192 GB; thông số Gigabyte hiện hành ghi 256 GB cho rev. 1.0/1.1 và rev. 1.2. Snapshot không lưu revision bo mạch, nên cần kiểm tra revision in trên PCB trước khi kết luận chính xác cho thiết bị cụ thể. Nguồn hãng rev. 1.0/1.1: https://www.gigabyte.com/se/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/sp; rev. 1.2: https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-12/sp.');
-        }
-        if (/^MSI PRO B850M-A WIFI$/i.test(item.name || '') && Number(specs?.max_memory) === 128) {
-          knownLimits.push('Snapshot 2025 ghi tối đa 128 GB; trang MSI hiện ghi 256 GB cho PRO B850M-A WIFI. Dùng 256 GB khi trả lời thông số hiện hành. Nguồn hãng: https://www.msi.com/Motherboard/PRO-B850M-A-WIFI/Specification.');
-        }
-        if (/^Gigabyte Z890 AORUS TACHYON ICE$/i.test(item.name || '') && Number(specs?.max_memory) === 256) {
-          knownLimits.push('Snapshot 2025 ghi tối đa 256 GB; trang Gigabyte hiện ghi 128 GB với 2 khe DDR5, tối đa 64 GB mỗi khe. Dùng 128 GB khi trả lời thông số hiện hành. Nguồn hãng: https://www.gigabyte.com/Motherboard/Z890-AORUS-TACHYON-ICE/sp.');
-        }
+        const memoryCorrection = verifiedMemoryCorrection(item, specs);
+        if (memoryCorrection) knownLimits.push(memoryCorrection);
         if (/^Asus B850M MAX GAMING WIFI$/i.test(item.name || '') && /^ATX$/i.test(String(specs?.form_factor || ''))) {
           knownLimits.push('Snapshot ghi form factor ATX, nhưng thông số ASUS xác nhận bo mạch này là mATX 24,4 × 24,4 cm. Dùng mATX khi kiểm tra kích thước case. Nguồn hãng: https://www.asus.com/uk/motherboards-components/motherboards/others/b850m-max-gaming-wifi/techspec/.');
         }

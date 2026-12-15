@@ -3,6 +3,39 @@ const test = require('node:test');
 
 const { isStaticPartReferenceRequest, extractReferenceSearchTerms, buildReferenceSearchQuery } = require('../kho_sql/ai_du_lieu');
 const { pcKnowledgePrompt } = require('../dich_vu/cau_hinh_pc');
+const { DATASET, SOURCE_COMMIT, VERIFIED_MEMORY_FACTS, VERIFIED_MEMORY_FACT_COUNT, verifiedMemoryCorrection } = require('../dich_vu/thong_so_hang');
+
+test('ghi đè RAM theo hãng có nguồn kiểm chứng và loại các báo động giả', () => {
+  assert.equal(VERIFIED_MEMORY_FACT_COUNT, 98);
+  assert.equal(VERIFIED_MEMORY_FACTS.length, 98);
+  assert.ok(VERIFIED_MEMORY_FACTS.every((fact) => fact.urls.length > 0
+    && fact.urls.every((url) => /^https:\/\/(www\.)?(asrock\.com|asus\.com|rog\.asus\.com|gigabyte\.com|msi\.com|biostar-usa\.com)\//i.test(url))));
+  for (const fact of VERIFIED_MEMORY_FACTS) {
+    const correction = verifiedMemoryCorrection({
+      category: 'motherboard',
+      name: fact.name,
+      sourceDataset: DATASET,
+      sourceCommit: SOURCE_COMMIT,
+    }, { max_memory: fact.from });
+    assert.match(correction, new RegExp(`ghi tối đa ${fact.to} GB`), fact.name);
+    assert.ok(fact.urls.every((url) => correction.includes(url)), fact.name);
+  }
+
+  const reference = (name, sourceCommit = SOURCE_COMMIT) => ({
+    category: 'motherboard',
+    name,
+    sourceDataset: DATASET,
+    sourceCommit,
+  });
+
+  assert.match(verifiedMemoryCorrection(reference('ASRock Z790 PG-ITX/TB4'), { max_memory: 96 }), /ghi tối đa 128 GB/);
+  assert.match(verifiedMemoryCorrection(reference('MSI PRO B850M-A WIFI'), { max_memory: 128 }), /ghi tối đa 256 GB/);
+  assert.match(verifiedMemoryCorrection(reference('Gigabyte Z890 AORUS TACHYON ICE'), { max_memory: 256 }), /ghi tối đa 128 GB/);
+  assert.equal(verifiedMemoryCorrection(reference('Asus ROG STRIX Z790-I GAMING WIFI'), { max_memory: 96 }), null);
+  assert.equal(verifiedMemoryCorrection(reference('MSI MPG Z790 CARBON WIFI'), { max_memory: 192 }), null);
+  assert.equal(verifiedMemoryCorrection(reference('MSI Z790 GAMING PLUS WIFI'), { max_memory: 192 }), null);
+  assert.equal(verifiedMemoryCorrection(reference('ASRock B450 Steel Legend', 64, 'future-commit'), { max_memory: 64 }), null);
+});
 
 test('static part corpus is retrieved only for explicit reference-data requests', () => {
   assert.equal(isStaticPartReferenceRequest('Theo bộ dữ liệu tham khảo tĩnh trong SQL, 7700X dùng socket nào?'), true);
@@ -239,12 +272,54 @@ test('AI prompt flags manufacturer corrections in the 2025 community snapshot', 
     }],
   );
 
-  assert.match(prompt, /hiện ghi 128 GB/);
-  assert.match(prompt, /hiện ghi 256 GB cho Z790 Nova WiFi/);
+  assert.match(prompt, /ghi tối đa 128 GB/);
+  assert.match(prompt, /Ảnh chụp nguồn năm 2025 ghi 192 GB; trang hãng được đối chiếu ngày 15\/12\/2026 ghi tối đa 256 GB/);
   assert.match(prompt, /256 GB cho rev\. 1\.0\/1\.1 và rev\. 1\.2/);
-  assert.match(prompt, /Snapshot không lưu revision bo mạch/);
+  assert.match(prompt, /Snapshot không lưu revision/);
   assert.match(prompt, /xác nhận bo mạch này là mATX 24,4 × 24,4 cm/);
   assert.match(prompt, /xác định C8 Curve Wood là Full Tower/);
+});
+
+test('prompt nêu giới hạn RAM B450 và BIOSTAR cùng điều kiện phần cứng', () => {
+  const prompt = pcKnowledgePrompt(
+    [],
+    'hcm',
+    [],
+    null,
+    [{ role: 'user', content: 'Dung lượng RAM tối đa hiện tại của các bo này?' }],
+    [{
+      category: 'motherboard',
+      name: 'ASRock B450M Steel Legend',
+      specsJson: '{"max_memory":64,"form_factor":"Micro ATX","socket":"AM4"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }, {
+      category: 'motherboard',
+      name: 'MSI B450 TOMAHAWK',
+      specsJson: '{"max_memory":64,"form_factor":"ATX","socket":"AM4"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }, {
+      category: 'motherboard',
+      name: 'Biostar B650MT',
+      specsJson: '{"max_memory":96,"form_factor":"Micro ATX","socket":"AM5"}',
+      sourceDataset: 'docyx/pc-part-dataset',
+      sourceUrl: 'https://github.com/docyx/pc-part-dataset',
+      sourceCommit: 'c52a04ca9465c83997ed335f7767b09a2005dd26',
+      snapshotDate: '2025-07-23',
+      license: 'MIT',
+    }],
+  );
+
+  assert.match(prompt, /Ảnh chụp nguồn năm 2025 ghi 64 GB; trang hãng được đối chiếu ngày 15\/12\/2026 ghi tối đa 128 GB/);
+  assert.match(prompt, /ComboPI 1\.0\.0\.3 trở lên/);
+  assert.match(prompt, /trang thông số hiện hành ghi 128 GB/);
 });
 
 test('AI prompt applies independently verified B850 and Z890 memory corrections', () => {
@@ -275,8 +350,8 @@ test('AI prompt applies independently verified B850 and Z890 memory corrections'
     }],
   );
 
-  assert.match(prompt, /256 GB cho PRO B850M-A WIFI/);
-  assert.match(prompt, /128 GB với 2 khe DDR5/);
+  assert.match(prompt, /name":"MSI PRO B850M-A WIFI"[\s\S]*?ghi tối đa 256 GB/);
+  assert.match(prompt, /2 khe DDR5, tối đa 64 GB mỗi khe/);
 });
 
 test('AI prompt preserves case snapshot discrepancies and conditional clearances', () => {

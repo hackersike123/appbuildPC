@@ -120,19 +120,33 @@ nhận tương thích toàn bộ.
   không lưu revision phần cứng, prompt nêu giới hạn này và yêu cầu xác định
   revision trước khi kết luận cho bo mạch cụ thể. Nguồn hãng: [rev. 1.0/1.1](https://www.gigabyte.com/se/Motherboard/B650-AORUS-ELITE-AX-rev-10-11/sp),
   [rev. 1.2](https://www.gigabyte.com/Motherboard/B650-AORUS-ELITE-AX-rev-12/sp).
-- Đối chiếu field `max_memory` giữa snapshot phụ PCPartPicker có SHA-256
-  `5e7c8a602951e085a298dc9fc0df72fce3bd190299e16bf7c13ea951d9d1d509` và 4.927
-  bản ghi mainboard ghép được duy nhất theo nhóm + tên không phân biệt hoa/thường:
-  97 giá trị khác nhau. Đây chỉ là danh sách nghi vấn từ dữ liệu scrape, không
-  phải kết luận sự thật. Trang hãng xác nhận thêm hai sai lệch trong snapshot
-  2025: MSI PRO B850M-A WIFI 128 → 256 GB và Gigabyte Z890 AORUS TACHYON ICE
-  256 → 128 GB. Prompt runtime đã bổ sung cảnh báo cho hai model này.
-- Đã kiểm tra phản ví dụ để không áp dụng mù quáng giá trị của snapshot phụ:
-  ASUS ROG Strix Z790-I còn ghi tối đa 96 GB trên trang hãng; snapshot phụ ghi
-  128 GB, trong khi snapshot 2025 đã ghi đúng 96 GB. Vì vậy các sai khác còn
-  lại cần xác minh riêng theo model trước khi sửa. Nguồn hãng: [MSI PRO B850M-A WIFI](https://www.msi.com/Motherboard/PRO-B850M-A-WIFI/Specification),
-  [Gigabyte Z890 AORUS TACHYON ICE](https://www.gigabyte.com/Motherboard/Z890-AORUS-TACHYON-ICE/sp) và
-  [ASUS ROG Strix Z790-I](https://rog.asus.com/motherboards/rog-strix/rog-strix-z790-i-gaming-wifi-model/spec/).
+- Tái chạy đối chiếu `max_memory` từ JSONL nguồn PCPartPicker đã ghim với
+  snapshot phụ PCPartPicker SHA-256
+  `5e7c8a602951e085a298dc9fc0df72fce3bd190299e16bf7c13ea951d9d1d509`, đổi giá
+  trị sang số GB trước khi so sánh và ghép duy nhất theo nhóm + tên không phân
+  biệt hoa/thường: 4.937 cặp khớp duy nhất, 18 nhóm trùng tên bị loại, 100 sai
+  khác số học (84: 192→256; 11: 96→128; 3: 64→128; 1: 256→128; 1: 128→256 GB).
+  Kết quả sửa lại con số 4.927/97 ở lần chạy trước. Đây chỉ là danh sách nghi
+  vấn từ dữ liệu scrape, không phải kết luận sự thật.
+- Đã đối chiếu đủ 100 sai khác với trang thông số/tài liệu hãng theo model.
+  97 trường hợp là sai số trong snapshot 2025: ASRock 17, ASUS 21, Gigabyte
+  33, MSI 23 và BIOSTAR 3. Ba ứng viên còn lại là báo động giả: ASUS ROG STRIX
+  Z790-I, MSI MPG Z790 CARBON WIFI và MSI Z790 GAMING PLUS WIFI; giá trị trong
+  snapshot nguồn 2025 trùng thông số hãng được đối chiếu ngày 15/12/2026. Nguồn:
+  [ASUS ROG STRIX Z790-I](https://rog.asus.com/motherboards/rog-strix/rog-strix-z790-i-gaming-wifi-model/spec/),
+  [MSI MPG Z790 CARBON WIFI](https://www.msi.com/Motherboard/MPG-Z790-CARBON-WIFI/Specification) và
+  [MSI Z790 GAMING PLUS WIFI](https://www.msi.com/Motherboard/Z790-GAMING-PLUS-WIFI/Specification).
+- Runtime có 98 ghi đè thông số đã kiểm tra (97 trường hợp ở trên và riêng
+  Gigabyte B650 AORUS ELITE AX, đã ghi nhận trước đó) trong
+  `backend/dich_vu/thong_so_hang.js`. Mỗi ghi đè chỉ chạy với đúng dataset và
+  commit nguồn `c52a04ca9465c83997ed335f7767b09a2005dd26`, chỉ khi giá trị cũ
+  khớp; prompt kèm URL hãng tương ứng. Bản ghi SQL và hash nguồn không bị sửa.
+  Prompt yêu cầu xác minh revision, BIOS, CPU và QVL trước khi đảm bảo một kit
+  RAM cụ thể. BIOSTAR B650MT có khác biệt giữa hướng dẫn cũ (96 GB) và trang
+  thông số hiện hành (128 GB), nên ghi rõ cần xác minh BIOS/QVL; MSI B450
+  TOMAHAWK nêu điều kiện BIOS dựa trên ComboPI 1.0.0.3 trở lên. Gigabyte B650
+  AORUS ELITE AX có hai link hãng cho rev. 1.0/1.1 và rev. 1.2 vì snapshot
+  không chứa PCB revision.
 - Đối chiếu thêm các trường GPU/case có sai khác trong so sánh exact-name: XFX
   Mercury RX 9070 XT khớp mã `RX-97TMERCB9`; snapshot ghi base/boost 1870/3100
   MHz, nhưng trang XFX cho đúng mã ghi base/game/boost 1660/2400/2970 MHz.
